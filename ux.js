@@ -124,7 +124,7 @@
     window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
+      (function register() {
         navigator.serviceWorker.register('./sw.js').then(function (reg) {
           function watch(w) {
             w.addEventListener('statechange', function () {
@@ -134,7 +134,7 @@
           if (reg.installing) watch(reg.installing);
           reg.addEventListener('updatefound', function () { if (reg.installing) watch(reg.installing); });
         }).catch(function (e) { console.warn('SW', e); });
-      });
+      })();
     }
 
     var deferred = null, btn = null;
