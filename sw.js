@@ -1,5 +1,5 @@
 /* QT & Life service worker — records are local, the shell is cached */
-const CACHE = 'qtlife-v3';
+const CACHE = 'qtlife-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -47,12 +47,16 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).then((r) => {
-      if (r.ok) {
-        const copy = r.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-      }
-      return r;
-    }))
+    caches.match(req).then((cached) => {
+      const network = fetch(req).then((r) => {
+        if (r && r.ok) {
+          const copy = r.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return r;
+      }).catch(() => cached);
+      // stale-while-revalidate: instant from cache, fresh copy for the next visit
+      return cached || network;
+    })
   );
 });
