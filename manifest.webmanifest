@@ -1,0 +1,20 @@
+{
+  "name": "QT & Life — 큐티 기록",
+  "short_name": "QT & Life",
+  "description": "말씀을 묵상하고 오늘의 기록과 실천을 남기는 큐티 저널. 오프라인에서도 기록할 수 있습니다.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f8f6f0",
+  "theme_color": "#28624b",
+  "lang": "ko-KR",
+  "categories": ["lifestyle", "productivity", "books"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

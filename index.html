@@ -224,7 +224,13 @@ header.app-topbar{display:flex;align-items:center;justify-content:space-between;
 .app-topbar .topbar-dropdown button:active{background:var(--soft)}
 @media(max-width:360px){header.app-topbar{padding-left:11px;padding-right:11px;gap:5px}.app-topbar .topbar-brand{gap:7px}.app-topbar .topbar-mark{width:34px;height:34px}.app-topbar .topbar-wordmark strong{font-size:16px}.app-topbar .topbar-wordmark small{font-size:10px}.app-topbar .topbar-actions{gap:4px}.app-topbar .topbar-action,.app-topbar .topbar-more>summary{width:36px;height:36px}}
 body.dark .app-topbar .topbar-action-primary{background:#82cda0;color:#173324;border-color:#82cda0}
-</style></head><body><div class="app"><header class="app-topbar">
+</style><meta name="description" content="말씀을 묵상하고 오늘의 기록과 실천을 남기는 큐티 저널. 오프라인에서도 기록할 수 있습니다.">
+<meta property="og:title" content="QT & Life — 큐티 기록">
+<meta property="og:description" content="말씀을 묵상하고 오늘의 기록과 실천을 남기는 큐티 저널.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./icon-512.png">
+<link rel="stylesheet" href="./ux.css">
+</head><body><div class="app"><header class="app-topbar">
 <div class="topbar-brand"><span class="topbar-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3.5 5.5c3.3-1.1 6.4-.7 8.5 1v13c-2.1-1.7-5.2-2.1-8.5-1zM20.5 5.5c-3.3-1.1-6.4-.7-8.5 1v13c2.1-1.7 5.2-2.1 8.5-1z"/><path d="M16.4 9v5m-2.5-2.5h5"/></svg></span><span class="topbar-wordmark"><strong>QT & Life</strong><small>말씀을 삶으로 실천</small></span></div>
 <div class="topbar-actions">
 <button type="button" class="topbar-action" onclick="openDailyPreview()" aria-label="기록 미리보기" title="기록 미리보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg></button>
@@ -1027,4 +1033,6 @@ document.addEventListener('dblclick', function(event){
  setInterval(()=>{if(!document.hidden)checkQTVersion()},60000);
 })();
 </script>
+<script src="./ux.js" defer></script>
 </body></html>
+
