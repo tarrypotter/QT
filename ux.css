@@ -69,7 +69,7 @@ h3{letter-spacing:-.5px}
 /* nav */
 .nav{background:rgba(255,255,255,.96);backdrop-filter:blur(18px);box-shadow:0 -8px 26px #2c4d370d}
 .nav button{position:relative;transition:color .18s ease}
-.nav button.active:before{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);width:36px;height:28px;border-radius:10px;background:var(--soft)}
+.nav button.active{color:var(--brand-deep)}
 .nav button svg,.nav button span{position:relative;z-index:1}
 
 /* PWA */
