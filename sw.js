@@ -1,5 +1,5 @@
 /* QT & Life service worker — records are local, the shell is cached */
-const CACHE = 'qtlife-v4';
+const CACHE = 'qtlife-v5';
 const ASSETS = [
   './',
   './index.html',
