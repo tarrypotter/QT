@@ -403,7 +403,7 @@
         if (currentMinute !== -1) html += '</div>';
         currentMinute = m;
         html += '<div class="minute" data-minute-box="' + m + '">' +
-          '<button type="button" class="minute-head" data-minute="' + m + '">' + clock(m * 60) + ' · ' + m + '분</button>';
+          '<button type="button" class="minute-head" data-minute="' + m + '">' + clock(m * 60) + '</button>';
       }
       html += cueHtml(cue, i);
     });
@@ -451,7 +451,7 @@
         '<div class="transcript" id="transcript" tabindex="0" role="region" aria-label="설교 스크립트"><div class="transcript-empty">스크립트를 불러오는 중…</div></div>' +
         '</aside>' +
         '<div class="divider"><button type="button" class="note-toggle" id="noteToggle">✎ 큐티노트 크게 <span aria-hidden="true">⌃</span></button></div>' +
-        '<section class="note-panel" id="notePanel">' + editorHtml(note, { standalone: false, sermon: sermon }) + '</section>' +
+        '<section class="note-panel" id="notePanel">' + editorHtml(note, { standalone: false, isNew: isNew, sermon: sermon }) + '</section>' +
         '</div>';
 
       var ctx = bindEditor($('#notePanel'), note, { isNew: isNew, sermon: sermon });
