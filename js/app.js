@@ -331,8 +331,7 @@
       '<input id="sermonSearch" type="search" placeholder="제목 · 설교자 · 본문 검색" aria-label="설교 검색"></span>' +
       '<select id="sermonMonth" class="quiet-select" aria-label="기간 선택"><option value="">전체 기간</option>' + monthOpts + '</select>' +
       '</div>' +
-      '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span><span class="spacer"></span>' +
-      '<button type="button" class="btn quiet small" data-help>사용 안내</button></div>' +
+      '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span></div>' +
       '<div class="sermon-grid" id="sermonGrid">' + (list.length ? list.map(sermonCard).join('') :
         '<div class="empty-state"><strong>아직 등록된 설교가 없어요</strong>저장소에 설교 자막이 올라오면 이곳에 나타납니다.</div>') + '</div>' +
       '<p class="privacy-note">기록은 이 브라우저에만 저장됩니다. 다른 기기로 옮기려면 <a href="#/notes">나의 큐티</a>의 저장·공유나 설정의 JSON 백업을 이용해 주세요.</p>' +
