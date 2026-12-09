@@ -461,6 +461,11 @@ body.dark .notice-banner .notice-go { color: #e2cf9f; }
 body.dark .player-status { background: #2b2718; color: #e0cd9c; }
 body.dark .sheet-body .note-box { background: #182220; }
 body.dark .import-summary { background: #1e2c24; border-color: #32463a; }
+body.dark .sheet-body p, body.dark .sheet-body ul, body.dark .sheet-body li { color: #b7c6bb; }
+body.dark .sheet-body h3 { color: #a9d8bd; }
+body.dark .note-form .help { color: #93a598; }
+body.dark .verse-hint .linked { color: #9db0a2; }
+body.dark .note-title::placeholder { color: #4c5a50; }
 body.dark .date-tile { background: linear-gradient(160deg, #2f6b50, #1d4b38); }
 body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(--surface); }
 
@@ -526,6 +531,11 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .sheet-head { padding: 16px 16px 10px; }
   .field-row { align-items: flex-start; flex-direction: column; gap: 8px; }
   .field-row select, .field-row input[type="file"] { max-width: 100%; width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .main-nav a, .main-nav .nav-btn { padding: 8px 7px; font-size: 12px; }
+  .brand-copy strong { font-size: 16px; }
 }
 
 @media (max-width: 380px) {
