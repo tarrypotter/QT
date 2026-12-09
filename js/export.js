@@ -179,9 +179,25 @@ window.QTExport = (function () {
     ctx.fillRect(PAD, y, PW - PAD * 2, 2);
     y += 46;
 
+    var bottom = PH - PAD - 30;
+    var lineH = 46;
+
+    function continuation(label, num) {
+      font(ctx, 21, 700);
+      ctx.fillStyle = '#8b9a90';
+      ctx.fillText(num + '  ' + label + ' · 이어서', PAD, y + 18);
+      y += 38;
+    }
+
     // 본문 섹션
     doc.sections.forEach(function (sec, i) {
-      ensure(60);
+      var lines;
+      font(ctx, 27, 400);
+      lines = wrapText(ctx, sec.body, PW - PAD * 2);
+
+      // 제목과 첫 두 줄이 한 페이지에 들어가지 않으면 새 장에서 시작
+      if (y + 56 + lineH * 2 > bottom) newPage();
+
       font(ctx, 27, 700);
       ctx.fillStyle = BRAND;
       var num = pad2(i + 1);
@@ -191,15 +207,20 @@ window.QTExport = (function () {
       ctx.fillText(sec.label, PAD + 56, y + 25);
       y += 56;
 
-      font(ctx, 27, 400);
-      var lines = wrapText(ctx, sec.body, PW - PAD * 2);
-      lines.forEach(function (line) {
-        ensure(46);
+      for (var j = 0; j < lines.length; j++) {
+        if (y + lineH > bottom) {
+          newPage();
+          continuation(sec.label, num);
+        } else if (j > 0 && lines.length - j === 2 && y + lineH * 2 > bottom) {
+          // 마지막 한 줄만 다음 장에 남지 않도록 두 줄을 함께 넘깁니다.
+          newPage();
+          continuation(sec.label, num);
+        }
         font(ctx, 27, 400);
         ctx.fillStyle = '#2b3a30';
-        if (line) ctx.fillText(line, PAD, y + 30);
-        y += 46;
-      });
+        if (lines[j]) ctx.fillText(lines[j], PAD, y + 30);
+        y += lineH;
+      }
       y += 34;
     });
 
