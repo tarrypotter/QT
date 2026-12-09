@@ -504,13 +504,16 @@
         if (b) { b.textContent = playing ? '❚❚' : '▶'; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); }
       },
       onError: function (msg) {
-        var link = sermon.url ? ' <a href="' + esc(sermon.url) + '" target="_blank" rel="noopener">유튜브에서 열기 ↗</a>' : '';
+        var linkUrl = sermon.url || sermon.media_url;
+        var label = sermon.url ? '유튜브에서 열기 ↗' : '음성 파일 열기 ↗';
+        var link = linkUrl ? ' <a href="' + esc(linkUrl) + '" target="_blank" rel="noopener">' + label + '</a>' : '';
         showStatus(esc(msg) + link);
       }
     });
     if (!QTPlayer.hasPlayer()) {
-      showStatus(sermon.url
-        ? '이 설교의 영상을 앱에서 열 수 없어요. <a href="' + esc(sermon.url) + '" target="_blank" rel="noopener">유튜브에서 열기 ↗</a>'
+      var openUrl = sermon.url || sermon.media_url;
+      showStatus(openUrl
+        ? '이 설교의 영상을 앱에서 열 수 없어요. <a href="' + esc(openUrl) + '" target="_blank" rel="noopener">' + (sermon.url ? '유튜브에서 열기 ↗' : '음성 파일 열기 ↗') + '</a>'
         : '재생할 수 있는 영상·음성 주소가 없어요.');
     }
 
@@ -557,8 +560,13 @@
     }
 
     fetch('captions/' + encodeURIComponent(sermon.videoId) + '.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (r) {
+        if (r.status === 404) return null; // 아직 자막이 등록되지 않은 설교
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
       .then(function (data) {
+        if (data === null) { emptyScript('이 설교의 스크립트가 아직 없어요.'); return; }
         cues = normalizeCues(data);
         if (!cues.length) { emptyScript('이 설교의 스크립트가 아직 없어요.'); return; }
         paintTranscript();
