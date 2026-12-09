@@ -389,9 +389,14 @@ window.QTExport = (function () {
     ctx.fillText(dateLabel(doc.date), W - PAD_X, H - 34);
     ctx.textAlign = 'left';
 
-    return new Promise(function (resolve, reject) {
-      c.toBlob(function (b) { b ? resolve(b) : reject(new Error('이미지를 만들지 못했어요')); }, 'image/png');
-    });
+    // iOS 공유 시트는 클릭 직후(사용자 제스처 안)에 열려야 하므로 동기로 만듭니다.
+    var url = c.toDataURL('image/png');
+    var b64 = url.split(',')[1];
+    var mime = (url.match(/^data:([^;]+)/) || [])[1] || 'image/png';
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
   }
 
   /* ---------- Word (.doc, UTF-8) ---------- */
@@ -451,8 +456,7 @@ window.QTExport = (function () {
     docOf: docOf,
     pdf: function (note, sermon) { return { blob: pdfBlob(docOf(note, sermon)), name: filename(note, sermon, 'pdf') }; },
     png: function (note, sermon) {
-      var doc = docOf(note, sermon);
-      return pngBlob(doc).then(function (b) { return { blob: b, name: filename(note, sermon, 'png') }; });
+      return { blob: pngBlob(docOf(note, sermon)), name: filename(note, sermon, 'png') };
     },
     word: function (note, sermon) { return { blob: wordBlob(docOf(note, sermon)), name: filename(note, sermon, 'doc') }; },
     sections: SECTIONS

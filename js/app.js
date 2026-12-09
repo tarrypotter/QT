@@ -1350,20 +1350,24 @@
             btn.setAttribute('aria-busy', 'true');
             btn.textContent = '만드는 중…';
             var restore = function () { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; };
-            Promise.resolve().then(function () {
+            // 공유 시트는 클릭한 그 순간(사용자 제스처) 안에서 열려야 하므로 동기로 만듭니다.
+            try {
               var out;
               if (kind === 'pdf') out = QTExport.pdf(note, sermon);
               else if (kind === 'word') out = QTExport.word(note, sermon);
               else out = QTExport.png(note, sermon);
-              return Promise.resolve(out);
-            }).then(function (out) {
-              if (!out) throw new Error('파일을 만들지 못했어요');
-              if (share) return shareOrDownload(out.blob, out.name, doc.title);
+              if (!out || !out.blob) throw new Error('파일을 만들지 못했어요');
+              if (share) {
+                Promise.resolve(shareOrDownload(out.blob, out.name, doc.title)).then(restore, restore);
+                return;
+              }
               downloadBlob(out.blob, out.name);
               toast(kind === 'png' ? '이미지를 저장했어요. 사진·다운로드 폴더를 확인해 주세요.' : '파일을 저장했어요. 다운로드 폴더를 확인해 주세요.', 4000);
-            }).catch(function (err) {
+              restore();
+            } catch (err) {
               toast(err && err.message ? err.message : '파일을 만들지 못했어요.', 4200);
-            }).then(restore, restore);
+              restore();
+            }
           });
         });
       }
