@@ -1,21 +1,43 @@
 {
-  "name": "QT & Life — 말씀 큐티 노트",
-  "short_name": "QT & Life",
-  "description": "설교 스크립트를 따라가며 오늘의 큐티를 기록하는 노트. 서버·로그인 없이 내 기기에만 저장됩니다.",
+  "name": "세종월드교회 큐티노트 ver2",
+  "short_name": "큐티노트 ver2",
+  "description": "로그인 없이 내 기기에만 저장되는 로컬 큐티 앱. 설교 스크립트를 따라가며 큐티를 적고 PDF·Word·이미지로 나눠요. (ver1 멀티노트는 로그인·DB·제출 기능이 있는 버전입니다.)",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#f5f7f5",
   "theme_color": "#25614a",
   "lang": "ko-KR",
   "dir": "ltr",
-  "categories": ["lifestyle", "productivity", "books"],
+  "categories": [
+    "lifestyle",
+    "productivity",
+    "books"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

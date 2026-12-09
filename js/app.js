@@ -1,4 +1,4 @@
-/* QT & Life — 말씀과 큐티 노트
+/* 큐티노트 ver2 — 말씀과 큐티 노트
    서버·로그인·제출 없이 이 브라우저에만 저장되는 로컬 큐티 앱. */
 (function () {
   'use strict';
@@ -241,8 +241,10 @@
     }
   }
 
+  var VER1_URL = 'https://qt-life-sermon-20261109.web.app/';
+
   function setTitle(text) {
-    document.title = text ? text + ' · QT & Life' : 'QT & Life · 말씀과 큐티 노트';
+    document.title = text ? text + ' · 큐티노트 ver2' : '큐티노트 ver2 · 세종월드교회';
   }
 
   function render() {
@@ -321,9 +323,9 @@
     return '<div class="home">' +
       '<button type="button" class="notice-banner" data-help>' +
       '<span aria-hidden="true">📢</span>' +
-      '<span><strong>이 앱은 내 브라우저에만 저장돼요.</strong> 기기를 바꾸기 전에 JSON 백업을 해 두세요.</span>' +
+      '<span><strong>큐티노트 ver2</strong>는 로그인 없이 이 기기에만 저장돼요. 기기를 바꾸기 전에 JSON 백업을 해 두세요.</span>' +
       '<span class="notice-go">사용 안내 ›</span></button>' +
-      '<p class="eyebrow">DAILY WALK</p>' +
+      '<p class="eyebrow">SEJONG WORLD CHURCH · DAILY WALK</p>' +
       '<h1 class="home-title">말씀을 듣고, 오늘을 기록합니다</h1>' +
       '<p class="home-sub">설교 스크립트를 따라가며 큐티를 적어 보세요. 로그인 없이 이 기기에만 저장됩니다.</p>' +
       '<div class="filters">' +
@@ -1023,6 +1025,8 @@
       eyebrow: 'GUIDE',
       title: '📢 사용 안내',
       body:
+        '<div class="note-box"><b>ver1(멀티노트)은 로그인·DB·제출 기능이 있는 버전이고, 지금 보시는 ver2는 로그인 없이 내 기기에만 저장되는 로컬 버전입니다.</b><br>' +
+        '<a href="' + VER1_URL + '" target="_blank" rel="noopener">ver1(세종월드교회 멀티노트) 바로가기 ↗</a></div>' +
         '<div class="note-box warn"><b>기록은 이 기기에만 저장돼요.</b><br>서버도 로그인도 없습니다. 작성한 큐티는 이 브라우저(localStorage)에만 남아요. 기기를 바꾸거나 브라우저 기록·캐시를 지우면 기록도 사라지니, 그 전에 꼭 JSON 백업을 해 두세요.</div>' +
         '<h3>1. 기기 저장과 백업</h3>' +
         '<ul><li><b>설정 → JSON 백업 저장</b>으로 모든 큐티를 파일 하나로 내려받아요.</li>' +
@@ -1072,9 +1076,11 @@
         '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn quiet" data-legacy>이전 기록 가져오기</button></div>' +
 
         '<h3>앱</h3>' +
+        '<div class="field-row"><div><div class="label">버전</div><div class="desc">ver1(멀티노트) · 로그인·DB·제출 기능이 있는 버전</div></div>' +
+        '<a class="btn ghost small" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 바로가기 ↗</a></div>' +
         '<div class="field-row"><div><div class="label">홈 화면 추가</div><div class="desc">아이폰 공유 → 홈 화면에 추가 / 안드로이드 ⋮ → 앱 설치</div></div>' +
         '<button type="button" class="btn quiet small" data-install>안내 보기</button></div>' +
-        '<div class="field-row"><div><div class="label">이전 버전 앱</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
+        '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
         '<a class="btn ghost small" href="./legacy.html">열기 ↗</a></div>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 

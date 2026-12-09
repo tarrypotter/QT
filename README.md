@@ -1,7 +1,10 @@
-# QT & Life — 말씀과 큐티 노트
+# 세종월드교회 큐티노트 ver2
 
 설교 스크립트를 따라가며 오늘의 큐티를 적는 **로컬 전용** 웹앱. 서버·로그인·제출 기능이 없고,
 작성한 기록은 이 브라우저(`localStorage`)에만 저장됩니다.
+
+- **ver2 (이 저장소)** — 로그인 없이 내 기기에만 저장되는 로컬 버전
+- **ver1 (멀티노트)** — 로그인·DB·제출 기능이 있는 버전: https://qt-life-sermon-20261109.web.app/
 
 - 라이브: https://tarrypotter.github.io/QT/
 - 이전 버전(v5.5 전체 기능: 실천 체크·성장 기록·발표문 등): https://tarrypotter.github.io/QT/legacy.html

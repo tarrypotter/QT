@@ -1,4 +1,4 @@
-/* QT & Life — 내보내기 (PDF / Word / 이미지)
+/* 큐티노트 ver2 — 내보내기 (PDF / Word / 이미지)
    한글이 깨지지 않도록 PDF·이미지는 브라우저 캔버스로 그려 만들고,
    Word는 UTF-8 HTML 문서(.doc)로 만듭니다. */
 window.QTExport = (function () {
@@ -124,7 +124,7 @@ window.QTExport = (function () {
       x.fillRect(PAD, 58, 96, 8);
       font(x, 22, 700);
       x.fillStyle = MUTED;
-      x.fillText('QT & LIFE', PAD + 112, 68);
+      x.fillText('큐티노트 ver2', PAD + 112, 68);
       x.textAlign = 'right';
       x.fillText(dateLabel(doc.date), PW - PAD, 68);
       x.textAlign = 'left';
@@ -315,7 +315,7 @@ window.QTExport = (function () {
     ctx.fillRect(PAD_X, 52, 84, 7);
     font(ctx, 19, 700);
     ctx.fillStyle = MUTED;
-    ctx.fillText('QT & LIFE', PAD_X + 98, 61);
+    ctx.fillText('큐티노트 ver2', PAD_X + 98, 61);
 
     var cy = 104;
     font(ctx, 46, 700);
@@ -410,7 +410,7 @@ window.QTExport = (function () {
       '<p class="meta">' + esc(doc.meta) + '</p>' +
       (doc.linked ? '<p class="linked">설교 · ' + esc(doc.linked) + '</p>' : '') +
       '<div class="rule"></div>' + body +
-      '<div class="foot">한 줄의 큐티가, 오늘의 삶을 바꿉니다. · QT &amp; Life</div>' +
+      '<div class="foot">한 줄의 큐티가, 오늘의 삶을 바꿉니다. · 세종월드교회 큐티노트 ver2</div>' +
       '</body></html>';
 
     return new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
