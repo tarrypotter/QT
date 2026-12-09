@@ -415,6 +415,9 @@
 
   /* ================= 설교 화면 ================= */
   function renderSermon(main, id) {
+    if (!state.sermons.length) {
+      main.innerHTML = '<div class="library"><div class="empty-state">설교를 준비하는 중…</div></div>';
+    }
     return loadSermons().then(function (list) {
       var sermon = list.filter(function (s) { return s.videoId === id; })[0];
       if (!sermon) {
