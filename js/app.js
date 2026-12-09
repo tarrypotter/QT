@@ -1025,8 +1025,11 @@
       eyebrow: 'GUIDE',
       title: '📢 사용 안내',
       body:
-        '<div class="note-box"><b>ver1(멀티노트)은 로그인·DB·제출 기능이 있는 버전이고, 지금 보시는 ver2는 로그인 없이 내 기기에만 저장되는 로컬 버전입니다.</b><br>' +
-        '<a href="' + VER1_URL + '" target="_blank" rel="noopener">ver1(세종월드교회 멀티노트) 바로가기 ↗</a></div>' +
+        '<h3>ver1과 ver2, 무엇이 다른가요?</h3>' +
+        '<p>지금 보고 계신 <b>큐티노트 ver2</b>는 DB와 로그인 기능을 덜어 내고 가볍고 빠르게 만든 라이트 버전이에요. 그래서 큐티는 서버 대신 이 기기에만 저장됩니다.</p>' +
+        '<p><b>ver1(세종월드교회 멀티노트)</b>은 DB와 여러 기능을 넣어 실험하고 테스트해 온 초기 버전이에요. 로그인으로 기록을 보관하거나 부서별 큐티 제출 같은 기능이 필요하면 ver1을 쓰시면 됩니다.</p>' +
+        '<p>설교 등록은 ver1과 ver2가 똑같이 함께 업데이트돼요. 어느 쪽을 열어도 새 설교와 스크립트를 같이 볼 수 있습니다.</p>' +
+        '<div class="note-box"><a href="' + VER1_URL + '" target="_blank" rel="noopener">ver1(멀티노트) 바로가기 ↗</a></div>' +
         '<div class="note-box warn"><b>기록은 이 기기에만 저장돼요.</b><br>서버도 로그인도 없습니다. 작성한 큐티는 이 브라우저(localStorage)에만 남아요. 기기를 바꾸거나 브라우저 기록·캐시를 지우면 기록도 사라지니, 그 전에 꼭 JSON 백업을 해 두세요.</div>' +
         '<h3>1. 기기 저장과 백업</h3>' +
         '<ul><li><b>설정 → JSON 백업 저장</b>으로 모든 큐티를 파일 하나로 내려받아요.</li>' +
@@ -1076,7 +1079,7 @@
         '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn quiet" data-legacy>이전 기록 가져오기</button></div>' +
 
         '<h3>앱</h3>' +
-        '<div class="field-row"><div><div class="label">버전</div><div class="desc">ver1(멀티노트) · 로그인·DB·제출 기능이 있는 버전</div></div>' +
+        '<div class="field-row"><div><div class="label">버전</div><div class="desc">ver1(멀티노트) · DB와 여러 기능을 넣어 테스트한 초기 버전 (설교 등록은 두 버전 함께 업데이트)</div></div>' +
         '<a class="btn ghost small" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 바로가기 ↗</a></div>' +
         '<div class="field-row"><div><div class="label">홈 화면 추가</div><div class="desc">아이폰 공유 → 홈 화면에 추가 / 안드로이드 ⋮ → 앱 설치</div></div>' +
         '<button type="button" class="btn quiet small" data-install>안내 보기</button></div>' +
