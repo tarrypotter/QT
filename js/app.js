@@ -926,6 +926,11 @@
         confirmSheet({ title: '큐티를 삭제할까요?', message: '“' + (n && (n.title || '제목 없는 큐티') || '') + '” 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.', okLabel: '삭제', danger: true })
           .then(function (ok) {
             if (!ok) return;
+            if (n && n.legacy) {
+              // 이전 버전에서 가져온 기록은 다시 저절로 되살아나지 않게 합니다.
+              state.prefs.legacyDeleted = state.prefs.legacyDeleted || {};
+              state.prefs.legacyDeleted[id] = true;
+            }
             state.notes = state.notes.filter(function (x) { return x.id !== id; });
             persist(); updateNavCount(); render(); toast('삭제했어요.');
           });
@@ -1080,11 +1085,11 @@
 
         '<h3>앱</h3>' +
         '<div class="field-row"><div><div class="label">버전</div><div class="desc">ver1(멀티노트) · DB와 여러 기능을 넣어 테스트한 초기 버전 (설교 등록은 두 버전 함께 업데이트)</div></div>' +
-        '<a class="btn ghost small" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 바로가기 ↗</a></div>' +
+        '<a class="btn quiet small" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 바로가기 ↗</a></div>' +
         '<div class="field-row"><div><div class="label">홈 화면 추가</div><div class="desc">아이폰 공유 → 홈 화면에 추가 / 안드로이드 ⋮ → 앱 설치</div></div>' +
         '<button type="button" class="btn quiet small" data-install>안내 보기</button></div>' +
         '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
-        '<a class="btn ghost small" href="./legacy.html">열기 ↗</a></div>' +
+        '<a class="btn quiet small" href="./legacy.html">열기 ↗</a></div>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 
       onMount: function (body) {
@@ -1101,10 +1106,7 @@
           if (file.files && file.files[0]) handleImportFile(file.files[0]);
         });
         $('[data-legacy]', body).addEventListener('click', function () {
-          importLegacyRecords(true).then(function (n) {
-            if (n > 0) toast('이전 버전 큐티 ' + n + '개를 가져왔어요.', 3600);
-            else toast('가져올 이전 기록이 없어요.');
-          });
+          importLegacyRecords(true);
         });
         $('[data-install]', body).addEventListener('click', function () { openHelp(); });
       }
@@ -1259,14 +1261,20 @@
 
   function importLegacyRecords(manual) {
     return openLegacyDB().then(function (db) {
-      if (!db) return 0;
+      if (!db) {
+        state.prefs.legacyCheckedAt = nowISO();
+        persist();
+        return 0;
+      }
       return readLegacyNotes(db).then(function (rows) {
         try { db.close(); } catch (e) {}
         var added = 0;
+        var dismissed = state.prefs.legacyDeleted || {};
+        var skipped = 0;
         rows.forEach(function (r) {
           if (!r) return;
           var id = 'legacy-' + (r.id || uid());
-          if (state.notes.some(function (n) { return n.id === id; })) return;
+          if (state.notes.some(function (n) { return n.id === id; }) || dismissed[id]) { skipped++; return; }
           var n = fromLegacyQtNote(r, id);
           if (isEmptyNote(n)) return;
           state.notes.push(n);
@@ -1275,7 +1283,11 @@
         if (added) { persist(); updateNavCount(); }
         state.prefs.legacyCheckedAt = nowISO();
         persist();
-        if (manual && added) render();
+        if (manual) {
+          if (added) { render(); toast('이전 버전 큐티 ' + added + '개를 가져왔어요.', 3600); }
+          else if (skipped) toast('이미 모두 가져온 기록이에요.');
+          else toast('가져올 이전 기록이 없어요.');
+        }
         return added;
       });
     }).catch(function (e) {
