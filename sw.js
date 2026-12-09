@@ -1,21 +1,24 @@
-/* QT & Life service worker — records are local, the shell is cached */
-const CACHE = 'qtlife-v5';
+/* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
+const CACHE = 'qtlife-v6-20261210';
 const ASSETS = [
   './',
   './index.html',
+  './app.css',
+  './js/app.js',
+  './js/player.js',
+  './js/export.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
   './favicon-32.png',
-  './ux.css',
-  './ux.js'
+  './captions/index.json'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS).catch(() => c.add('./index.html')))
+      .then((c) => Promise.all(ASSETS.map((url) => c.add(url).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -33,8 +36,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // 화면 이동은 네트워크 우선(새 배포 반영), 실패하면 캐시
   if (req.mode === 'navigate') {
-    // network first so a new build is picked up, cache fallback offline
     e.respondWith(
       fetch(req)
         .then((r) => {
@@ -46,6 +50,8 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+
+  // 설교 목록·자막은 캐시 우선 + 뒤에서 갱신
   e.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req).then((r) => {
@@ -55,7 +61,6 @@ self.addEventListener('fetch', (e) => {
         }
         return r;
       }).catch(() => cached);
-      // stale-while-revalidate: instant from cache, fresh copy for the next visit
       return cached || network;
     })
   );

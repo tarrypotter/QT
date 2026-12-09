@@ -1,0 +1,1408 @@
+/* QT & Life — 말씀과 큐티 노트
+   서버·로그인·제출 없이 이 브라우저에만 저장되는 로컬 큐티 앱. */
+(function () {
+  'use strict';
+
+  /* ================= 공통 유틸 ================= */
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+  }
+  function todayISO() {
+    var d = new Date();
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    return p;
+  }
+  function fmtDot(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    return p.length === 3 ? p[0] + '.' + p[1] + '.' + p[2] : iso;
+  }
+  function fmtKo(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-').map(Number);
+    if (p.length !== 3 || !p[0]) return iso;
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    var w = ['일', '월', '화', '수', '목', '금', '토'][d.getUTCDay()];
+    return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일 (' + w + ')';
+  }
+  function monthLabel(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-').map(Number);
+    return p[0] + '년 ' + p[1] + '월';
+  }
+  function clock(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function debounce(fn, ms) {
+    var t;
+    return function () {
+      var args = arguments, self = this;
+      clearTimeout(t);
+      t = setTimeout(function () { fn.apply(self, args); }, ms);
+    };
+  }
+  function nowISO() { return new Date().toISOString(); }
+  function hhmm(iso) {
+    try {
+      return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+
+  var toastTimer;
+  function toast(msg, ms) {
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { el.hidden = true; }, 220);
+    }, ms || 2600);
+  }
+
+  /* ================= 저장소 ================= */
+  var LS_KEY = 'qtlife.v2';
+  var LS_SERMONS = 'qtlife.sermons';
+  var state = {
+    notes: [],
+    prefs: {},
+    sermons: [],
+    route: { name: 'sermons' },
+    editing: null
+  };
+
+  function isNote(n) { return n && typeof n === 'object' && typeof n.id === 'string' && n.id; }
+
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && Array.isArray(d.notes)) state.notes = d.notes.filter(isNote);
+      if (d && d.prefs && typeof d.prefs === 'object') state.prefs = d.prefs;
+    } catch (e) {
+      console.warn('저장된 기록을 읽지 못했어요', e);
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ version: 2, savedAt: nowISO(), notes: state.notes, prefs: state.prefs }));
+      return true;
+    } catch (e) {
+      toast('저장 공간이 부족해요. 설정에서 JSON 백업 후 기록을 정리해 주세요.', 5000);
+      return false;
+    }
+  }
+
+  function newNote(extra) {
+    var base = {
+      id: uid(), sermonId: null, date: todayISO(), title: '', passage: '', passageBody: '',
+      observation: '', summary: '', reflection: '', application: '', prayer: '', thoughtNote: '',
+      createdAt: nowISO(), updatedAt: nowISO()
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { base[k] = extra[k]; });
+    return base;
+  }
+
+  var EMPTY_FIELDS = ['title', 'passage', 'passageBody', 'observation', 'summary', 'reflection', 'application', 'prayer', 'thoughtNote'];
+  function isEmptyNote(n) { return !EMPTY_FIELDS.some(function (k) { return String(n[k] || '').trim(); }); }
+
+  function sortedNotes() {
+    return state.notes.slice().sort(function (a, b) {
+      var da = String(a.date || ''), db = String(b.date || '');
+      if (da !== db) return db.localeCompare(da);
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+  }
+  function noteById(id) {
+    for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === id) return state.notes[i];
+    return null;
+  }
+  function noteForSermon(sermonId) {
+    var list = state.notes.filter(function (n) { return n.sermonId === sermonId && !isEmptyNote(n); });
+    list.sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
+    return list[0] || null;
+  }
+  function noteCountForSermon(sermonId) {
+    return state.notes.filter(function (n) { return n.sermonId === sermonId && !isEmptyNote(n); }).length;
+  }
+
+  function updateNavCount() {
+    var el = $('#navCount');
+    if (!el) return;
+    var n = state.notes.filter(function (x) { return !isEmptyNote(x); }).length;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.hidden = n === 0;
+  }
+
+  /* ================= 테마 ================= */
+  var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    var t = state.prefs.theme || 'system';
+    var dark = t === 'dark' || (t === 'system' && darkQuery && darkQuery.matches);
+    document.body.classList.toggle('dark', !!dark);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#131a16' : '#25614a');
+  }
+  if (darkQuery) {
+    var onScheme = function () { if ((state.prefs.theme || 'system') === 'system') applyTheme(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener('change', onScheme);
+    else if (darkQuery.addListener) darkQuery.addListener(onScheme);
+  }
+
+  /* ================= 설교 데이터 ================= */
+  var loadingSermons = null;
+
+  function normalizeSermons(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (s) { return s && s.videoId && s.title; }).map(function (s) {
+      return {
+        videoId: String(s.videoId),
+        title: String(s.title || ''),
+        date: String(s.date || ''),
+        speaker: String(s.speaker || ''),
+        passage: String(s.passage || ''),
+        source_type: s.source_type === 'audio' ? 'audio' : 'youtube',
+        url: s.url || '',
+        media_url: s.media_url || ''
+      };
+    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  }
+
+  function loadSermons(force) {
+    if (state.sermons.length && !force) return Promise.resolve(state.sermons);
+    if (loadingSermons) return loadingSermons;
+    loadingSermons = fetch('captions/index.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (list) {
+        state.sermons = normalizeSermons(list);
+        if (!state.sermons.length) throw new Error('설교 목록이 비어 있어요');
+        try { localStorage.setItem(LS_SERMONS, JSON.stringify({ at: Date.now(), list: state.sermons })); } catch (e) {}
+        return state.sermons;
+      })
+      .catch(function (err) {
+        try {
+          var cached = JSON.parse(localStorage.getItem(LS_SERMONS) || 'null');
+          if (cached && Array.isArray(cached.list) && cached.list.length) {
+            state.sermons = cached.list;
+            toast('목록을 새로 받지 못해 기기에 있던 목록을 보여드려요.', 3600);
+            return state.sermons;
+          }
+        } catch (e) {}
+        throw err;
+      })
+      .then(function (v) { loadingSermons = null; return v; }, function (e) { loadingSermons = null; throw e; });
+    return loadingSermons;
+  }
+
+  /* ================= 라우터 ================= */
+  function parseHash() {
+    var h = String(location.hash || '').replace(/^#\/?/, '');
+    var parts = h.split('/').filter(Boolean);
+    if (parts[0] === 'sermon' && parts[1]) return { name: 'sermon', id: decodeURIComponent(parts[1]) };
+    if (parts[0] === 'note' && parts[1]) return { name: 'note', id: decodeURIComponent(parts[1]) };
+    if (parts[0] === 'notes') return { name: 'notes' };
+    return { name: 'sermons' };
+  }
+
+  function markNav() {
+    var name = state.route.name === 'sermon' ? 'sermons' : (state.route.name === 'note' || state.route.name === 'notes') ? 'notes' : 'sermons';
+    $$('.main-nav a[data-nav]').forEach(function (a) {
+      if (a.getAttribute('data-nav') === name) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function teardown() {
+    if (window.QTPlayer) QTPlayer.destroy();
+    state.editing = null;
+  }
+
+  function flushEditing() {
+    if (state.editing && typeof state.editing.flush === 'function') {
+      try { state.editing.flush(); } catch (e) {}
+    }
+  }
+
+  function setTitle(text) {
+    document.title = text ? text + ' · QT & Life' : 'QT & Life · 말씀과 큐티 노트';
+  }
+
+  function render() {
+    flushEditing();
+    teardown();
+    var main = $('#main');
+    if (!main) return;
+    var r = parseHash();
+    var prev = state.route;
+    state.route = r;
+    markNav();
+    setTitle(r.name === 'notes' ? '나의 큐티' : (r.name === 'sermon' || r.name === 'note') ? '큐티 작성' : '');
+    if (!(prev.name === r.name && prev.id === r.id)) main.scrollTop = 0;
+
+    Promise.resolve()
+      .then(function () {
+        if (r.name === 'sermon') return renderSermon(main, r.id);
+        if (r.name === 'notes') return renderLibrary(main);
+        if (r.name === 'note') return renderNotePage(main, r.id);
+        return renderHome(main);
+      })
+      .catch(function (e) {
+        console.error(e);
+        main.innerHTML = '<div class="library"><div class="empty-state"><strong>화면을 열지 못했어요</strong>' +
+          esc(e && e.message ? e.message : '알 수 없는 오류') +
+          '<div style="margin-top:14px"><a class="btn quiet small" href="#/sermons">설교 목록으로</a></div></div></div>';
+      });
+  }
+
+  /* ================= 홈(설교 목록) ================= */
+  function sermonCard(s) {
+    var p = String(s.date || '').split('-');
+    var has = noteCountForSermon(s.videoId);
+    var search = [s.title, s.speaker, s.passage, s.date].join(' ').toLowerCase();
+    return '<a class="sermon-card" href="#/sermon/' + encodeURIComponent(s.videoId) + '" data-search="' + esc(search) + '">' +
+      '<span class="date-tile"><b>' + esc(p[2] || '') + '</b><small>' + esc(p[1] ? Number(p[1]) + '월' : '') + '</small></span>' +
+      '<span class="card-body">' +
+      '<strong>' + esc(s.title) + '</strong>' +
+      '<span class="card-meta">' + esc([s.passage, s.speaker].filter(Boolean).join(' · ') || fmtDot(s.date)) + '</span>' +
+      '<span class="card-tags">' +
+      (s.source_type === 'audio' ? '<span class="tag audio">음성</span>' : '<span class="tag">유튜브</span>') +
+      (has ? '<span class="tag recorded">큐티 ' + has + '</span>' : '') +
+      '</span></span></a>';
+  }
+
+  function renderHome(main) {
+    var cached = state.sermons;
+    var body = cached.length ? homeHtml(cached) : '<div class="home"><div class="empty-state">설교 목록을 불러오는 중…</div></div>';
+    main.innerHTML = body;
+    if (cached.length) bindHome(main, cached);
+
+    return loadSermons().then(function (list) {
+      if (state.route.name !== 'sermons') return;
+      var changed = !cached.length || cached.length !== list.length || cached[0].videoId !== list[0].videoId;
+      if (changed) {
+        main.innerHTML = homeHtml(list);
+        bindHome(main, list);
+      }
+    }).catch(function (e) {
+      if (state.route.name !== 'sermons') return;
+      main.innerHTML = homeHtml([]) +
+        '<div class="home" style="padding-top:0"><div class="empty-state"><strong>설교 목록을 불러오지 못했어요</strong>' +
+        '네트워크를 확인한 뒤 다시 시도해 주세요.<br><button type="button" class="btn quiet small" style="margin-top:12px" data-retry>다시 불러오기</button></div></div>';
+      var retry = $('[data-retry]', main);
+      if (retry) retry.onclick = function () { state.sermons = []; render(); };
+    });
+  }
+
+  function homeHtml(list) {
+    var months = {};
+    list.forEach(function (s) { if (s.date) months[String(s.date).slice(0, 7)] = true; });
+    var monthOpts = Object.keys(months).sort().reverse().map(function (m) {
+      return '<option value="' + m + '">' + monthLabel(m + '-01') + '</option>';
+    }).join('');
+
+    return '<div class="home">' +
+      '<button type="button" class="notice-banner" data-help>' +
+      '<span aria-hidden="true">📢</span>' +
+      '<span><strong>이 앱은 내 브라우저에만 저장돼요.</strong> 기기를 바꾸기 전에 JSON 백업을 해 두세요.</span>' +
+      '<span class="notice-go">사용 안내 ›</span></button>' +
+      '<p class="eyebrow">DAILY WALK</p>' +
+      '<h1 class="home-title">말씀을 듣고, 오늘을 기록합니다</h1>' +
+      '<p class="home-sub">설교 스크립트를 따라가며 큐티를 적어 보세요. 로그인 없이 이 기기에만 저장됩니다.</p>' +
+      '<div class="filters">' +
+      '<span class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>' +
+      '<input id="sermonSearch" type="search" placeholder="제목 · 설교자 · 본문 검색" aria-label="설교 검색"></span>' +
+      '<select id="sermonMonth" class="quiet-select" aria-label="기간 선택"><option value="">전체 기간</option>' + monthOpts + '</select>' +
+      '</div>' +
+      '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span><span class="spacer"></span>' +
+      '<button type="button" class="btn quiet small" data-help>사용 안내</button></div>' +
+      '<div class="sermon-grid" id="sermonGrid">' + (list.length ? list.map(sermonCard).join('') :
+        '<div class="empty-state"><strong>아직 등록된 설교가 없어요</strong>저장소에 설교 자막이 올라오면 이곳에 나타납니다.</div>') + '</div>' +
+      '<p class="privacy-note">기록은 이 브라우저에만 저장됩니다. 다른 기기로 옮기려면 <a href="#/notes">나의 큐티</a>의 저장·공유나 설정의 JSON 백업을 이용해 주세요.</p>' +
+      '</div>';
+  }
+
+  function bindHome(main, list) {
+    var q = $('#sermonSearch', main);
+    var month = $('#sermonMonth', main);
+    var grid = $('#sermonGrid', main);
+    if (!grid) return;
+
+    function apply() {
+      var term = (q && q.value || '').trim().toLowerCase();
+      var m = (month && month.value) || '';
+      var shown = 0;
+      $$('.sermon-card', grid).forEach(function (card) {
+        var okText = !term || (card.getAttribute('data-search') || '').indexOf(term) !== -1;
+        var href = card.getAttribute('href') || '';
+        var id = decodeURIComponent(href.split('/').pop());
+        var matched = list.filter(function (s) { return s.videoId === id; })[0];
+        var okMonth = !m || (matched && String(matched.date).slice(0, 7) === m);
+        var ok = okText && okMonth;
+        card.classList.toggle('hidden', !ok);
+        if (ok) shown++;
+      });
+      var cnt = $('#sermonCount', main);
+      if (cnt) cnt.textContent = shown + '편';
+    }
+
+    if (q) q.addEventListener('input', apply);
+    if (month) month.addEventListener('change', apply);
+  }
+
+  /* ================= 스크립트(자막) ================= */
+  function normalizeCues(data) {
+    var arr = Array.isArray(data) ? data : (data && Array.isArray(data.segments) ? data.segments : []);
+    var out = [];
+    arr.forEach(function (s) {
+      if (!s) return;
+      var start = Number(s.start), end = Number(s.end);
+      var text = String(s.text == null ? '' : s.text).replace(/\s+/g, ' ').trim();
+      if (!text || !isFinite(start)) return;
+      if (!isFinite(end) || end <= start) end = start + Math.max(1.2, text.length * 0.16);
+      out.push({ start: start, end: end, text: text });
+    });
+    out.sort(function (a, b) { return a.start - b.start; });
+    return out;
+  }
+
+  function cueHtml(cue, i) {
+    var words = cue.text.split(' ');
+    var spans = words.map(function (w, wi) {
+      return '<span class="w" data-i="' + i + '" data-w="' + wi + '">' + esc(w) + '</span>';
+    }).join(' ');
+    return '<div class="cue" data-idx="' + i + '">' +
+      '<button type="button" class="cue-text" data-cue="' + i + '"><span class="t">' + clock(cue.start) + '</span><span class="words">' + spans + '</span></button>' +
+      '<button type="button" class="quote" data-quote="' + i + '" aria-label="이 문장을 큐티에 인용" title="큐티에 인용">＋</button>' +
+      '</div>';
+  }
+
+  function transcriptHtml(cues) {
+    if (!cues.length) return '';
+    var html = '';
+    var currentMinute = -1;
+    cues.forEach(function (cue, i) {
+      var m = Math.floor(cue.start / 60);
+      if (m !== currentMinute) {
+        if (currentMinute !== -1) html += '</div>';
+        currentMinute = m;
+        html += '<div class="minute" data-minute-box="' + m + '">' +
+          '<button type="button" class="minute-head" data-minute="' + m + '">' + clock(m * 60) + ' · ' + m + '분</button>';
+      }
+      html += cueHtml(cue, i);
+    });
+    if (currentMinute !== -1) html += '</div>';
+    return html;
+  }
+
+  /* ================= 설교 화면 ================= */
+  function renderSermon(main, id) {
+    return loadSermons().then(function (list) {
+      var sermon = list.filter(function (s) { return s.videoId === id; })[0];
+      if (!sermon) {
+        main.innerHTML = '<div class="library"><div class="empty-state"><strong>설교를 찾지 못했어요</strong>' +
+          '목록에 없는 설교예요. <a href="#/sermons">설교 목록으로</a></div></div>';
+        return;
+      }
+      var note = noteForSermon(id);
+      var isNew = false;
+      if (!note) {
+        note = newNote({ sermonId: id, date: sermon.date || todayISO(), passage: sermon.passage || '' });
+        isNew = true;
+      }
+      setTitle(sermon.title);
+
+      main.innerHTML = '<div class="workspace" id="ws">' +
+        '<aside class="script-panel">' +
+        '<div class="script-head"><div class="titles"><p class="eyebrow">SERMON</p><h2>' + esc(sermon.title) + '</h2>' +
+        '<p class="sub">' + esc(fmtDot(sermon.date)) + (sermon.speaker ? ' · ' + esc(sermon.speaker) : '') + (sermon.passage ? ' · ' + esc(sermon.passage) : '') + '</p></div>' +
+        '<a class="icon-btn" href="#/sermons" aria-label="설교 목록으로">‹</a></div>' +
+        '<div class="player" id="playerHost"></div>' +
+        '<div class="player-bar">' +
+        '<button type="button" class="play-btn" id="playBtn" aria-label="재생">▶</button>' +
+        '<button type="button" class="jump-btn" data-jump="-10" aria-label="10초 전">↶10</button>' +
+        '<button type="button" class="jump-btn" data-jump="10" aria-label="10초 후">10↷</button>' +
+        '<input type="range" class="seek" id="seek" min="0" max="0" step="1" value="0" aria-label="재생 위치">' +
+        '<output class="time" id="timeLabel">0:00 / --:--</output>' +
+        '<select class="rate" id="rate" aria-label="재생 속도"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>' +
+        '</div>' +
+        '<div id="playerStatus" hidden></div>' +
+        '<div class="script-tools"><span>스크립트 <strong id="segCount">0</strong></span><span class="grow"></span>' +
+        '<button type="button" class="chip-btn" id="followBtn" aria-pressed="true" title="재생 중인 문장을 자동으로 따라갑니다">따라가기</button>' +
+        '<button type="button" class="chip-btn" id="searchBtn" aria-expanded="false">검색</button></div>' +
+        '<div class="script-search" id="searchBar" hidden><input type="search" id="searchInput" placeholder="스크립트에서 찾기" aria-label="스크립트 검색">' +
+        '<button type="button" id="searchClose" aria-label="검색 닫기">✕</button></div>' +
+        '<div class="transcript" id="transcript" tabindex="0" role="region" aria-label="설교 스크립트"><div class="transcript-empty">스크립트를 불러오는 중…</div></div>' +
+        '</aside>' +
+        '<div class="divider"><button type="button" class="note-toggle" id="noteToggle">✎ 큐티노트 크게 <span aria-hidden="true">⌃</span></button></div>' +
+        '<section class="note-panel" id="notePanel">' + editorHtml(note, { standalone: false, sermon: sermon }) + '</section>' +
+        '</div>';
+
+      var ctx = bindEditor($('#notePanel'), note, { isNew: isNew, sermon: sermon });
+      state.editing = ctx;
+
+      wireWorkspace(sermon, note, ctx);
+    });
+  }
+
+  function wireWorkspace(sermon, note, editorCtx) {
+    var transcript = $('#transcript');
+    var cues = [];
+    var cueEls = [];
+    var activeIndex = -1;
+    var activeWords = [];
+    var activeWord = -1;
+    var follow = state.prefs.follow !== false;
+    var followBtn = $('#followBtn');
+    var seeking = false;
+
+    function setFollow(on) {
+      follow = on;
+      state.prefs.follow = on;
+      if (followBtn) followBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      persist();
+    }
+    if (followBtn) {
+      followBtn.setAttribute('aria-pressed', follow ? 'true' : 'false');
+      followBtn.addEventListener('click', function () { setFollow(!follow); });
+    }
+
+    /* --- 재생기 --- */
+    var host = $('#playerHost');
+    var statusEl = $('#playerStatus');
+    function showStatus(html) {
+      if (!statusEl) return;
+      statusEl.className = 'player-status';
+      statusEl.innerHTML = html;
+      statusEl.hidden = false;
+    }
+    QTPlayer.mount(host, sermon, {
+      onTime: function (t, d) { onTick(t, d); },
+      onState: function (playing) {
+        var b = $('#playBtn');
+        if (b) { b.textContent = playing ? '❚❚' : '▶'; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); }
+      },
+      onError: function (msg) {
+        var link = sermon.url ? ' <a href="' + esc(sermon.url) + '" target="_blank" rel="noopener">유튜브에서 열기 ↗</a>' : '';
+        showStatus(esc(msg) + link);
+      }
+    });
+    if (!QTPlayer.hasPlayer()) {
+      showStatus(sermon.url
+        ? '이 설교의 영상을 앱에서 열 수 없어요. <a href="' + esc(sermon.url) + '" target="_blank" rel="noopener">유튜브에서 열기 ↗</a>'
+        : '재생할 수 있는 영상·음성 주소가 없어요.');
+    }
+
+    var playBtn = $('#playBtn');
+    if (playBtn) playBtn.addEventListener('click', function () { QTPlayer.toggle(); });
+
+    $$('[data-jump]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        QTPlayer.seek(QTPlayer.getTime() + Number(b.getAttribute('data-jump')), true);
+      });
+    });
+
+    var seek = $('#seek');
+    if (seek) {
+      seek.addEventListener('input', function () {
+        seeking = true;
+        var t = Number(seek.value) || 0;
+        var label = $('#timeLabel');
+        if (label) label.textContent = clock(t) + ' / ' + clock(QTPlayer.getDuration());
+      });
+      seek.addEventListener('change', function () {
+        QTPlayer.seek(Number(seek.value) || 0, false);
+        seeking = false;
+      });
+    }
+    var rate = $('#rate');
+    if (rate) rate.addEventListener('change', function () { QTPlayer.setRate(rate.value); });
+
+    /* --- 스크립트 --- */
+    function paintTranscript() {
+      transcript.innerHTML = transcriptHtml(cues);
+      cueEls = $$('.cue', transcript);
+      activeIndex = -1;
+      activeWords = [];
+      var seg = $('#segCount');
+      if (seg) seg.textContent = String(cues.length);
+    }
+
+    function emptyScript(message) {
+      transcript.innerHTML = '<div class="transcript-empty"><span class="q" aria-hidden="true">“</span>' +
+        esc(message) + '<br>영상·음성을 들으며 큐티노트에 기록해 보세요.</div>';
+      var seg = $('#segCount');
+      if (seg) seg.textContent = '0';
+    }
+
+    fetch('captions/' + encodeURIComponent(sermon.videoId) + '.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        cues = normalizeCues(data);
+        if (!cues.length) { emptyScript('이 설교의 스크립트가 아직 없어요.'); return; }
+        paintTranscript();
+      })
+      .catch(function () {
+        emptyScript('이 설교의 스크립트를 불러오지 못했어요.');
+      });
+
+    function findCue(t) {
+      var lo = 0, hi = cues.length - 1, ans = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (cues[mid].start <= t + 0.15) { ans = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      return ans;
+    }
+
+    function scrollToCue(el) {
+      if (!el || !transcript) return;
+      var top = el.offsetTop - transcript.clientHeight * 0.3;
+      transcript.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+
+    function onTick(t, d) {
+      var label = $('#timeLabel');
+      if (label) label.textContent = clock(t) + ' / ' + (d > 0 ? clock(d) : '--:--');
+      if (seek && !seeking) {
+        if (d > 0) seek.max = String(Math.floor(d));
+        seek.value = String(Math.floor(t));
+      }
+      if (!cues.length) return;
+      var i = findCue(t);
+      if (i < 0) i = 0;
+      if (i !== activeIndex) {
+        if (cueEls[activeIndex]) cueEls[activeIndex].classList.remove('active');
+        activeIndex = i;
+        var el = cueEls[i];
+        if (el) {
+          el.classList.add('active');
+          activeWords = $$('.w', el);
+          activeWord = -1;
+          if (follow) scrollToCue(el);
+        }
+      }
+      var cue = cues[activeIndex];
+      if (!cue) return;
+      var next = cues[activeIndex + 1];
+      var end = Math.min(cue.end, next ? next.start : cue.end);
+      var span = Math.max(0.6, end - cue.start);
+      var frac = Math.min(0.999, Math.max(0, (t - cue.start) / span));
+      var n = activeWords.length;
+      if (!n) return;
+      var wi = Math.min(n - 1, Math.floor(frac * n));
+      if (wi !== activeWord) {
+        if (activeWords[activeWord]) activeWords[activeWord].classList.remove('speaking');
+        if (activeWords[wi]) activeWords[wi].classList.add('speaking');
+        activeWord = wi;
+      }
+    }
+
+    transcript.addEventListener('click', function (e) {
+      var quoteBtn = e.target.closest('[data-quote]');
+      if (quoteBtn) {
+        quote(Number(quoteBtn.getAttribute('data-quote')));
+        return;
+      }
+      var w = e.target.closest('.w');
+      if (w) {
+        var i = Number(w.getAttribute('data-i'));
+        var wi = Number(w.getAttribute('data-w'));
+        var cue = cues[i];
+        if (!cue) return;
+        var words = cue.text.split(' ');
+        var chars = 0;
+        for (var k = 0; k < wi; k++) chars += words[k].length + 1;
+        var total = Math.max(1, cue.text.length);
+        var nextCue = cues[i + 1];
+        var endT = Math.min(cue.end, nextCue ? nextCue.start : cue.end);
+        var spanT = Math.max(0.8, endT - cue.start);
+        QTPlayer.seek(cue.start + spanT * Math.min(0.96, chars / total), true);
+        return;
+      }
+      var minuteBtn = e.target.closest('[data-minute]');
+      if (minuteBtn) { QTPlayer.seek(Number(minuteBtn.getAttribute('data-minute')) * 60, true); return; }
+      var cueBtn = e.target.closest('[data-cue]');
+      if (cueBtn) {
+        var c = cues[Number(cueBtn.getAttribute('data-cue'))];
+        if (c) QTPlayer.seek(c.start, true);
+      }
+    });
+
+    /* 사용자가 스크립트를 직접 넘기면 따라가기를 잠시 멈춥니다. */
+    var manual = function () {
+      if (!follow) return;
+      if (!QTPlayer.isPlaying()) return;
+      setFollow(false);
+    };
+    transcript.addEventListener('touchmove', manual, { passive: true });
+    transcript.addEventListener('wheel', manual, { passive: true });
+
+    function quote(i) {
+      var cue = cues[i];
+      if (!cue) return;
+      var ta = $('#notePanel') && $('#notePanel').querySelector('[data-field="observation"]');
+      if (!ta) return;
+      var text = '“' + cue.text + '” (' + clock(cue.start) + ')\n\n';
+      var start = ta.selectionStart || 0, end = ta.selectionEnd || 0;
+      var before = ta.value.slice(0, start);
+      var sep = before && !/\n\s*$/.test(before) ? '\n' : '';
+      ta.value = before + sep + text + ta.value.slice(end);
+      var pos = (before + sep + text).length;
+      try { ta.selectionStart = ta.selectionEnd = pos; } catch (e) {}
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      var ws = $('#ws');
+      if (ws && ws.classList.contains('collapsed')) {
+        toast('내용에 인용했어요. 아래 큐티노트에서 이어서 적어 보세요.');
+      } else {
+        toast('내용에 인용했어요.');
+        ta.focus({ preventScroll: true });
+      }
+    }
+
+    /* --- 스크립트 검색 --- */
+    var searchBtn = $('#searchBtn');
+    var searchBar = $('#searchBar');
+    var searchInput = $('#searchInput');
+    function openSearch(open) {
+      if (!searchBar) return;
+      searchBar.hidden = !open;
+      if (searchBtn) searchBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && searchInput) setTimeout(function () { searchInput.focus(); }, 30);
+      if (!open && searchInput) { searchInput.value = ''; filterScript(''); }
+    }
+    if (searchBtn) searchBtn.addEventListener('click', function () { openSearch(searchBar.hidden); });
+    var searchClose = $('#searchClose');
+    if (searchClose) searchClose.addEventListener('click', function () { openSearch(false); });
+
+    function filterScript(term) {
+      term = (term || '').trim().toLowerCase();
+      var hits = 0;
+      cueEls.forEach(function (el, i) {
+        var ok = !term || cues[i].text.toLowerCase().indexOf(term) !== -1;
+        el.classList.toggle('hidden', !ok);
+        if (ok && term) hits++;
+      });
+      $$('.minute', transcript).forEach(function (box) {
+        var visible = $$('.cue', box).some(function (c) { return !c.classList.contains('hidden'); });
+        box.classList.toggle('hidden', !visible);
+      });
+      var seg = $('#segCount');
+      if (seg) seg.textContent = term ? hits + '개 문장' : String(cues.length);
+    }
+    if (searchInput) searchInput.addEventListener('input', debounce(function () { filterScript(searchInput.value); }, 140));
+
+    /* --- 모바일: 큐티노트 크게 / 스크립트 보기 --- */
+    var ws = $('#ws');
+    var toggle = $('#noteToggle');
+    if (toggle && ws) {
+      toggle.addEventListener('click', function () {
+        var collapsed = ws.classList.toggle('collapsed');
+        toggle.innerHTML = collapsed ? '스크립트 보기 <span aria-hidden="true">⌄</span>' : '✎ 큐티노트 크게 <span aria-hidden="true">⌃</span>';
+        var panel = $('#notePanel');
+        if (panel) panel.scrollTop = 0;
+      });
+    }
+  }
+
+  /* ================= 큐티 편집기 ================= */
+  var FIELDS = [
+    { key: 'passageBody', label: '본문', num: '01', help: '오늘 묵상할 말씀 본문을 적어 주세요.', ph: '성경 말씀 본문을 입력하세요.' },
+    { key: 'observation', label: '내용', num: '02', help: '설교를 들으며 떠오른 생각을 자유롭게 기록하세요.', ph: '말씀의 내용과 깨달음을 적어 보세요.', tall: true },
+    { key: 'summary', label: '요약', num: '03', help: '핵심을 내 언어로 짧게 정리해 보세요.', ph: '오늘 말씀의 핵심을 요약해 주세요.' },
+    { key: 'reflection', label: '느낀점', num: '04', help: '말씀 앞에서 어떤 마음이 들었나요?', ph: '느낀 점을 적어 주세요.' },
+    { key: 'application', label: '적용점', num: '05', help: '오늘 삶에서 해 볼 작은 행동을 적어 주세요.', ph: '오늘 실천할 적용점을 적어 주세요.' },
+    { key: 'prayer', label: '기도', num: '06', help: '말씀을 붙잡고 기도로 응답해 보세요.', ph: '기도 제목을 적어 주세요.' },
+    { key: 'thoughtNote', label: '생각노트', num: '07', help: '더 생각해 보고 싶은 질문이나 메모를 남겨 보세요.', ph: '자유롭게 적어 주세요.' }
+  ];
+
+  function editorHtml(note, opts) {
+    opts = opts || {};
+    var linked = '';
+    if (opts.sermon) {
+      linked = '<span class="linked">설교 · ' + esc(opts.sermon.title) + ' (' + esc(fmtDot(opts.sermon.date)) + ')</span>';
+    }
+    return '<div class="note-top">' +
+      (opts.standalone ? '<a class="btn ghost small" href="#/notes">‹ 나의 큐티</a>' : '<span class="eyebrow">MY JOURNAL</span>') +
+      '<span class="save-status" id="saveStatus">' + (opts.isNew ? '새 큐티' : '저장됨') + '</span>' +
+      '<button type="button" class="btn quiet small" data-export>저장 · 공유</button>' +
+      '</div>' +
+      '<input id="noteTitle" class="note-title" type="text" value="' + esc(note.title || '') + '" placeholder="오늘, 말씀에 머무르다" maxlength="140" aria-label="큐티 제목">' +
+      '<div class="note-meta">' +
+      '<input type="date" id="noteDate" value="' + esc(note.date || todayISO()) + '" aria-label="큐티 날짜">' +
+      '<span aria-hidden="true">·</span>' +
+      '<input type="text" id="notePassage" value="' + esc(note.passage || '') + '" placeholder="말씀 구절을 적어 주세요" aria-label="말씀 구절" maxlength="80">' +
+      '</div>' +
+      '<p class="verse-hint">말씀을 듣는 순간의 마음을, 천천히 기록해 보세요.' + linked + '</p>' +
+      '<form class="note-form" id="noteForm" autocomplete="off">' +
+      FIELDS.map(function (f) {
+        return '<section><label for="f_' + f.key + '"><span class="num">' + f.num + '</span>' + f.label + '</label>' +
+          '<p class="help">' + f.help + '</p>' +
+          '<textarea id="f_' + f.key + '" data-field="' + f.key + '"' + (f.tall ? ' class="tall"' : '') +
+          ' placeholder="' + esc(f.ph) + '" rows="' + (f.tall ? 8 : 4) + '">' + esc(note[f.key] || '') + '</textarea></section>';
+      }).join('') +
+      '</form>' +
+      '<footer class="note-foot"><span>한 줄의 큐티가, 오늘의 삶을 바꿉니다.</span><span id="charCount">0자</span></footer>';
+  }
+
+  function bindEditor(root, note, opts) {
+    opts = opts || {};
+    var status = $('#saveStatus', root);
+    var charEl = $('#charCount', root);
+    var timer = null;
+    var saved = !opts.isNew;
+    var isNew = !!opts.isNew;
+
+    function fieldVal(sel) { var el = $(sel, root); return el ? el.value : ''; }
+
+    function collect() {
+      note.title = fieldVal('#noteTitle');
+      var d = fieldVal('#noteDate');
+      if (d) note.date = d;
+      note.passage = fieldVal('#notePassage');
+      FIELDS.forEach(function (f) { note[f.key] = fieldVal('[data-field="' + f.key + '"]'); });
+      note.updatedAt = nowISO();
+    }
+
+    function countChars() {
+      var n = FIELDS.reduce(function (a, f) { return a + (note[f.key] || '').length; }, 0);
+      if (charEl) charEl.textContent = n.toLocaleString('ko-KR') + '자';
+    }
+    countChars();
+
+    function setStatus(text, ok) {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle('saved', !!ok);
+    }
+
+    var doPersist = debounce(function () {
+      persist();
+      updateNavCount();
+      setStatus('저장됨 ' + hhmm(nowISO()), true);
+    }, 550);
+
+    function onChange() {
+      collect();
+      countChars();
+      if (isNew) {
+        if (isEmptyNote(note)) return;
+        isNew = false;
+        saved = true;
+        state.notes.push(note);
+      }
+      setStatus('저장 중…', false);
+      doPersist();
+    }
+
+    root.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || !(t.id === 'noteTitle' || t.id === 'notePassage' || t.id === 'noteDate' || (t.getAttribute && t.getAttribute('data-field')))) return;
+      onChange();
+    });
+    root.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'noteDate') onChange();
+    });
+
+    var exportBtn = $('[data-export]', root);
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function () {
+        collect();
+        if (isNew && isEmptyNote(note)) { toast('먼저 큐티 내용을 적어 주세요.'); return; }
+        openExportSheet(note, opts.sermon);
+      });
+    }
+
+    var ctx = {
+      note: note,
+      get isNew() { return isNew; },
+      flush: function () {
+        var hadContent = !isEmptyNote(note);
+        collect();
+        if (isNew) {
+          if (isEmptyNote(note)) { return; }
+          isNew = false;
+          state.notes.push(note);
+        }
+        if (!hadContent && isEmptyNote(note)) return;
+        persist();
+        updateNavCount();
+      }
+    };
+    return ctx;
+  }
+
+  /* ================= 나의 큐티 ================= */
+  function noteRow(n) {
+    var p = String(n.date || '').split('-');
+    var excerpt = (n.observation || n.reflection || n.summary || n.application || n.passageBody || '아직 내용이 없어요.').replace(/\s+/g, ' ');
+    var sermon = n.sermonId ? state.sermons.filter(function (s) { return s.videoId === n.sermonId; })[0] : null;
+    var meta = [n.passage, sermon ? sermon.title : ''].filter(Boolean).join(' · ');
+    var search = [n.title, n.passage, n.observation, n.summary, n.reflection, n.application, n.prayer, n.thoughtNote, n.date, sermon ? sermon.title : ''].join(' ').toLowerCase();
+    return '<article class="note-row" data-id="' + esc(n.id) + '" data-search="' + esc(search) + '">' +
+      '<div class="when"><b>' + esc(p[2] || '') + '</b>' + esc(p[1] ? Number(p[1]) + '월' : '') + '<br>' + esc(p[0] || '') + '</div>' +
+      '<div class="body"><a href="#/note/' + encodeURIComponent(n.id) + '"><strong>' + esc(n.title || '제목 없는 큐티') + '</strong></a>' +
+      '<p>' + esc(excerpt.slice(0, 140)) + '</p>' +
+      (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
+      '</div>' +
+      '<div class="actions"><button type="button" class="btn quiet small" data-note-export="' + esc(n.id) + '">저장</button>' +
+      '<button type="button" class="btn ghost small" data-note-del="' + esc(n.id) + '">삭제</button></div>' +
+      '</article>';
+  }
+
+  function renderLibrary(main) {
+    var notes = sortedNotes().filter(function (n) { return !isEmptyNote(n); });
+    var today = todayISO();
+    var thisMonth = today.slice(0, 7);
+    var days = {};
+    notes.forEach(function (n) { days[n.date] = true; });
+    var monthCount = notes.filter(function (n) { return String(n.date || '').slice(0, 7) === thisMonth; }).length;
+
+    main.innerHTML = '<div class="library">' +
+      '<div class="library-head"><div><p class="eyebrow">MY QUIET TIME</p><h1>나의 큐티</h1></div><span class="spacer"></span>' +
+      '<button type="button" class="btn small" data-new-note>＋ 새 큐티</button></div>' +
+      '<div class="stats">' +
+      '<div class="stat"><strong>' + notes.length + '</strong><span>남긴 기록</span></div>' +
+      '<div class="stat"><strong>' + Object.keys(days).length + '</strong><span>큐티한 날</span></div>' +
+      '<div class="stat"><strong>' + monthCount + '</strong><span>이번 달 기록</span></div>' +
+      '</div>' +
+      '<div class="library-filters">' +
+      '<span class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>' +
+      '<input id="noteSearch" type="search" placeholder="제목 · 구절 · 내용으로 찾기" aria-label="큐티 검색"></span>' +
+      '<select id="noteSort" class="quiet-select" aria-label="정렬"><option value="new">최신순</option><option value="old">오래된순</option></select>' +
+      '</div>' +
+      '<div class="note-list" id="noteList">' + (notes.length ? notes.map(noteRow).join('') :
+        '<div class="empty-state"><strong>아직 큐티 기록이 없어요</strong>설교를 골라 첫 큐티를 남겨 보세요.<div style="margin-top:14px"><a class="btn small" href="#/sermons">설교 보러 가기</a></div></div>') +
+      '</div></div>';
+
+    var list = $('#noteList', main);
+    var search = $('#noteSearch', main);
+    var sort = $('#noteSort', main);
+
+    function apply() {
+      var term = (search && search.value || '').trim().toLowerCase();
+      $$('.note-row', list).forEach(function (row) {
+        row.classList.toggle('hidden', !!term && (row.getAttribute('data-search') || '').indexOf(term) === -1);
+      });
+    }
+    if (search) search.addEventListener('input', apply);
+    if (sort) sort.addEventListener('change', function () {
+      var rows = $$('.note-row', list);
+      var old = sort.value === 'old';
+      rows.sort(function (a, b) {
+        var na = noteById(a.getAttribute('data-id')) || {}, nb = noteById(b.getAttribute('data-id')) || {};
+        return old ? String(na.date).localeCompare(String(nb.date)) : String(nb.date).localeCompare(String(na.date));
+      });
+      rows.forEach(function (r) { list.appendChild(r); });
+    });
+
+    var newBtn = $('[data-new-note]', main);
+    if (newBtn) newBtn.addEventListener('click', createStandaloneNote);
+
+    list.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-note-del]');
+      if (del) {
+        var id = del.getAttribute('data-note-del');
+        var n = noteById(id);
+        confirmSheet({ title: '큐티를 삭제할까요?', message: '“' + (n && (n.title || '제목 없는 큐티') || '') + '” 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.', okLabel: '삭제', danger: true })
+          .then(function (ok) {
+            if (!ok) return;
+            state.notes = state.notes.filter(function (x) { return x.id !== id; });
+            persist(); updateNavCount(); render(); toast('삭제했어요.');
+          });
+        return;
+      }
+      var exp = e.target.closest('[data-note-export]');
+      if (exp) {
+        var nn = noteById(exp.getAttribute('data-note-export'));
+        if (!nn) return;
+        var s = nn.sermonId ? state.sermons.filter(function (x) { return x.videoId === nn.sermonId; })[0] : null;
+        openExportSheet(nn, s);
+      }
+    });
+  }
+
+  function createStandaloneNote() {
+    pendingNewNote = newNote({ date: todayISO() });
+    location.hash = '#/note/' + encodeURIComponent(pendingNewNote.id);
+  }
+  var pendingNewNote = null;
+
+  function renderNotePage(main, id) {
+    var note = noteById(id) || (pendingNewNote && pendingNewNote.id === id ? pendingNewNote : null);
+    if (!note) {
+      main.innerHTML = '<div class="library"><div class="empty-state"><strong>기록을 찾지 못했어요</strong>' +
+        '이 기기에 없는 큐티예요. <a href="#/notes">나의 큐티로</a></div></div>';
+      return Promise.resolve();
+    }
+    var sermon = note.sermonId ? state.sermons.filter(function (s) { return s.videoId === note.sermonId; })[0] : null;
+
+    main.innerHTML = '<div class="library" style="max-width:820px">' +
+      '<section class="note-panel" style="height:auto;overflow:visible;padding:0">' +
+      editorHtml(note, { standalone: true, isNew: note === pendingNewNote, sermon: sermon }) +
+      '</section></div>';
+
+    var ctx = bindEditor($('.note-panel', main), note, { isNew: note === pendingNewNote, sermon: sermon });
+    ctx.standalone = true;
+    state.editing = ctx;
+    if (note === pendingNewNote) pendingNewNote = null;
+    if (sermon) {
+      var hint = $('.verse-hint', main);
+      if (hint) {
+        var a = document.createElement('a');
+        a.href = '#/sermon/' + encodeURIComponent(sermon.videoId);
+        a.textContent = '설교와 함께 보기 →';
+        a.style.cssText = 'display:inline-block;margin-top:6px;font-size:12px;font-weight:700';
+        hint.appendChild(a);
+      }
+    }
+    return Promise.resolve();
+  }
+
+  /* ================= 시트(모달) ================= */
+  var sheetResolve = null;
+
+  function openSheet(opts) {
+    var dlg = $('#sheet');
+    if (!dlg) return;
+    $('#sheetEyebrow').textContent = opts.eyebrow || '';
+    $('#sheetTitle').textContent = opts.title || '';
+    var body = $('#sheetBody');
+    body.innerHTML = opts.body || '';
+    if (opts.onMount) opts.onMount(body);
+    if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
+    dlg._onClose = opts.onClose || null;
+    return body;
+  }
+
+  function closeSheet() {
+    var dlg = $('#sheet');
+    if (dlg && dlg.open) dlg.close();
+    else if (dlg) dlg.removeAttribute('open');
+  }
+
+  function confirmSheet(opts) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function (v) { if (done) return; done = true; resolve(v); };
+      openSheet({
+        eyebrow: '확인',
+        title: opts.title || '확인',
+        body: '<p>' + esc(opts.message || '') + '</p><div class="sheet-actions">' +
+          '<button type="button" class="btn ghost" data-cancel>취소</button>' +
+          '<button type="button" class="btn ' + (opts.danger ? 'danger' : '') + '" data-ok>' + esc(opts.okLabel || '확인') + '</button></div>',
+        onMount: function (body) {
+          $('[data-ok]', body).addEventListener('click', function () { closeSheet(); finish(true); });
+          $('[data-cancel]', body).addEventListener('click', function () { closeSheet(); finish(false); });
+        },
+        onClose: function () { finish(false); }
+      });
+    });
+  }
+
+  /* ================= 사용 안내 ================= */
+  function openHelp() {
+    openSheet({
+      eyebrow: 'GUIDE',
+      title: '📢 사용 안내',
+      body:
+        '<div class="note-box warn"><b>기록은 이 기기에만 저장돼요.</b><br>서버도 로그인도 없습니다. 작성한 큐티는 이 브라우저(localStorage)에만 남아요. 기기를 바꾸거나 브라우저 기록·캐시를 지우면 기록도 사라지니, 그 전에 꼭 JSON 백업을 해 두세요.</div>' +
+        '<h3>1. 기기 저장과 백업</h3>' +
+        '<ul><li><b>설정 → JSON 백업 저장</b>으로 모든 큐티를 파일 하나로 내려받아요.</li>' +
+        '<li>새 기기에서는 <b>설정 → JSON 불러오기</b>로 그 파일을 선택하면 그대로 복원돼요(병합/덮어쓰기 선택).</li>' +
+        '<li>아이폰은 파일 앱, 안드로이드는 다운로드 폴더에 저장돼요.</li></ul>' +
+        '<h3>2. 큐티는 PDF · Word · 이미지로 나눠요</h3>' +
+        '<p>제출 기능 대신 파일로 저장·공유해요. 카카오톡·문자로 바로 보낼 수 있어요.</p>' +
+        '<ul><li><b>PDF</b> — 인쇄물처럼 보관, 카톡 문서로 전송</li>' +
+        '<li><b>Word(.doc)</b> — 한글·워드에서 열어 수정</li>' +
+        '<li><b>이미지(PNG)</b> — 카톡·문자로 바로 보내기</li></ul>' +
+        '<p>공유를 지원하지 않는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>' +
+        '<h3>3. 홈 화면에 앱처럼 추가</h3>' +
+        '<p><b>아이폰(Safari)</b> — 하단 <b>공유</b> 버튼 → <b>홈 화면에 추가</b></p>' +
+        '<p><b>안드로이드(Chrome)</b> — 우측 상단 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></p>' +
+        '<div class="note-box">설교는 유튜브(수·금·일)와 음성(목·토)으로 올라와요. 새 설교는 저장소에 자막이 등록되면 이 목록에 나타납니다. 스크립트 단어·문장을 누르면 그 지점으로 이동해요.</div>' +
+        '<div class="sheet-actions"><button type="button" class="btn" data-help-close>확인</button></div>',
+      onMount: function (body) {
+        $('[data-help-close]', body).addEventListener('click', closeSheet);
+      }
+    });
+  }
+
+  /* ================= 설정 ================= */
+  function openSettings() {
+    var theme = state.prefs.theme || 'system';
+    var lastBackup = state.prefs.lastBackupAt ? hhmm(state.prefs.lastBackupAt) : '';
+    var total = state.notes.filter(function (n) { return !isEmptyNote(n); }).length;
+
+    openSheet({
+      eyebrow: 'SETTINGS',
+      title: '설정',
+      body:
+        '<div class="field-row"><div><div class="label">화면 모드</div><div class="desc">밤에 눈이 편한 어두운 화면</div></div>' +
+        '<select id="themeSelect"><option value="system"' + (theme === 'system' ? ' selected' : '') + '>기기 설정에 맞춤</option>' +
+        '<option value="light"' + (theme === 'light' ? ' selected' : '') + '>라이트</option>' +
+        '<option value="dark"' + (theme === 'dark' ? ' selected' : '') + '>다크</option></select></div>' +
+
+        '<h3>기록 백업</h3>' +
+        '<p>이 기기에 저장된 큐티 <b>' + total + '개</b>' + (lastBackup ? ' · 마지막 백업 ' + lastBackup : '') + '</p>' +
+        '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px">' +
+        '<button type="button" class="btn quiet" data-backup>JSON 백업 저장</button>' +
+        '<button type="button" class="btn quiet" data-import>JSON 불러오기</button></div>' +
+        '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
+
+        '<h3>이전 버전 기록</h3>' +
+        '<p>2026년 12월 이전 QT 앱(v5.5)에 저장한 큐티를 이 앱으로 가져옵니다. 원래 기록은 지우지 않아요.</p>' +
+        '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn quiet" data-legacy>이전 기록 가져오기</button></div>' +
+
+        '<h3>앱</h3>' +
+        '<div class="field-row"><div><div class="label">홈 화면 추가</div><div class="desc">아이폰 공유 → 홈 화면에 추가 / 안드로이드 ⋮ → 앱 설치</div></div>' +
+        '<button type="button" class="btn quiet small" data-install>안내 보기</button></div>' +
+        '<div class="field-row"><div><div class="label">이전 버전 앱</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
+        '<a class="btn ghost small" href="./legacy.html">열기 ↗</a></div>' +
+        '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
+
+      onMount: function (body) {
+        var sel = $('#themeSelect', body);
+        sel.addEventListener('change', function () {
+          state.prefs.theme = sel.value;
+          persist();
+          applyTheme();
+        });
+        $('[data-backup]', body).addEventListener('click', downloadBackup);
+        var file = $('#importFile', body);
+        $('[data-import]', body).addEventListener('click', function () { file.click(); });
+        file.addEventListener('change', function () {
+          if (file.files && file.files[0]) handleImportFile(file.files[0]);
+        });
+        $('[data-legacy]', body).addEventListener('click', function () {
+          importLegacyRecords(true).then(function (n) {
+            if (n > 0) toast('이전 버전 큐티 ' + n + '개를 가져왔어요.', 3600);
+            else toast('가져올 이전 기록이 없어요.');
+          });
+        });
+        $('[data-install]', body).addEventListener('click', function () { openHelp(); });
+      }
+    });
+  }
+
+  /* ================= 백업 / 불러오기 ================= */
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
+  }
+
+  function downloadBackup() {
+    var data = {
+      app: 'qt-life', version: 2, exportedAt: nowISO(),
+      notes: state.notes, prefs: { theme: state.prefs.theme || 'system' }
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    downloadBlob(blob, 'qt-life-backup-' + todayISO() + '.json');
+    state.prefs.lastBackupAt = nowISO();
+    persist();
+    toast('JSON 백업 파일을 내려받았어요. 파일 앱에 보관해 주세요.', 4200);
+  }
+
+  function fromLegacyQtNote(r, id) {
+    var q = r.note || {};
+    var content = q.content != null ? q.content : [q.observation, q.interpretation].filter(Boolean).join('\n\n');
+    return {
+      id: id || ('legacy-' + (r.id || uid())),
+      sermonId: null,
+      date: r.localDate || (r.createdAt ? String(r.createdAt).slice(0, 10) : todayISO()),
+      title: String(r.title || ''),
+      passage: String(r.passageRef || ''),
+      passageBody: String(r.passageText || r.passageBody || ''),
+      observation: String(content || ''),
+      summary: String(q.summary || ''),
+      reflection: String(q.feelings || q.reflection || ''),
+      application: String(q.application || ''),
+      prayer: String(q.prayer || ''),
+      thoughtNote: String(q.thoughtNote || ''),
+      createdAt: r.createdAt || nowISO(),
+      updatedAt: r.updatedAt || r.createdAt || nowISO(),
+      legacy: true
+    };
+  }
+
+  function sanitizeNote(n) {
+    if (!isNote(n)) return null;
+    var out = newNote({});
+    Object.keys(out).forEach(function (k) { if (n[k] != null && typeof n[k] !== 'object') out[k] = String(n[k]); });
+    if (n.sermonId) out.sermonId = String(n.sermonId);
+    out.id = String(n.id);
+    return out;
+  }
+
+  function handleImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(String(reader.result || '')); }
+      catch (e) { toast('JSON 파일을 읽지 못했어요. 파일이 깨졌거나 JSON이 아니에요.', 4200); return; }
+
+      var incoming = [];
+      if (data && Array.isArray(data.notes)) {
+        incoming = data.notes.map(sanitizeNote).filter(Boolean);
+      } else if (data && data.stores && Array.isArray(data.stores.qtNotes)) {
+        incoming = data.stores.qtNotes.map(function (r) { return fromLegacyQtNote(r); }).filter(isNote);
+      }
+      if (!incoming.length) { toast('이 파일에서 큐티 기록을 찾지 못했어요.', 4200); return; }
+      askImport(incoming);
+    };
+    reader.onerror = function () { toast('파일을 읽지 못했어요.'); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function askImport(incoming) {
+    openSheet({
+      eyebrow: 'IMPORT',
+      title: 'JSON 불러오기',
+      body: '<div class="import-summary">큐티 <b>' + incoming.length + '개</b>를 찾았어요.<br>지금 이 기기에는 <b>' + state.notes.length + '개</b>가 저장돼 있어요.</div>' +
+        '<p><b>병합</b>은 같은 기록은 파일 내용으로 바꾸고, 새 기록은 추가해요.<br><b>덮어쓰기</b>는 지금 기록을 모두 지우고 파일 기록으로 바꿔요.</p>' +
+        '<div class="sheet-actions"><button type="button" class="btn ghost" data-cancel>취소</button>' +
+        '<button type="button" class="btn quiet" data-over>덮어쓰기</button>' +
+        '<button type="button" class="btn" data-merge>병합</button></div>',
+      onMount: function (body) {
+        var done = function () { closeSheet(); render(); updateNavCount(); };
+        $('[data-cancel]', body).addEventListener('click', closeSheet);
+        $('[data-merge]', body).addEventListener('click', function () {
+          var byId = {};
+          state.notes.forEach(function (n) { byId[n.id] = n; });
+          var added = 0;
+          incoming.forEach(function (n) {
+            if (byId[n.id]) { Object.keys(n).forEach(function (k) { byId[n.id][k] = n[k]; }); }
+            else { state.notes.push(n); added++; }
+          });
+          persist(); done();
+          toast('불러왔어요. 새 기록 ' + added + '개를 추가했어요.', 3600);
+        });
+        $('[data-over]', body).addEventListener('click', function () {
+          confirmSheet({ title: '정말 덮어쓸까요?', message: '지금 이 기기의 큐티 ' + state.notes.length + '개가 지워지고 파일의 기록 ' + incoming.length + '개로 바뀝니다.', okLabel: '덮어쓰기', danger: true })
+            .then(function (ok) {
+              if (!ok) return;
+              state.notes = incoming.slice();
+              persist(); done();
+              toast('파일 기록으로 바꿨어요.', 3200);
+            });
+        });
+      }
+    });
+  }
+
+  /* ---- 이전 버전(IndexedDB) 기록 ---- */
+  function openLegacyDB() {
+    return new Promise(function (resolve) {
+      if (!('indexedDB' in window)) return resolve(null);
+      var req;
+      try { req = indexedDB.open('malssumdaero_qt_life'); } catch (e) { return resolve(null); }
+      var settled = false;
+      req.onupgradeneeded = function () {
+        // DB가 없다는 뜻이므로 새로 만들지 않고 취소합니다.
+        try { req.transaction.abort(); } catch (e) {}
+      };
+      req.onsuccess = function () {
+        if (settled) return;
+        settled = true;
+        var db = req.result;
+        if (!db.objectStoreNames.contains('qtNotes')) { db.close(); return resolve(null); }
+        resolve(db);
+      };
+      req.onerror = function () { if (!settled) { settled = true; resolve(null); } };
+      req.onblocked = function () { if (!settled) { settled = true; resolve(null); } };
+      setTimeout(function () { if (!settled) { settled = true; resolve(null); } }, 2500);
+    });
+  }
+
+  function readLegacyNotes(db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction('qtNotes', 'readonly');
+        var rq = tx.objectStore('qtNotes').getAll();
+        rq.onsuccess = function () { resolve(Array.isArray(rq.result) ? rq.result : []); };
+        rq.onerror = function () { resolve([]); };
+      } catch (e) { resolve([]); }
+    });
+  }
+
+  function importLegacyRecords(manual) {
+    return openLegacyDB().then(function (db) {
+      if (!db) return 0;
+      return readLegacyNotes(db).then(function (rows) {
+        try { db.close(); } catch (e) {}
+        var added = 0;
+        rows.forEach(function (r) {
+          if (!r) return;
+          var id = 'legacy-' + (r.id || uid());
+          if (state.notes.some(function (n) { return n.id === id; })) return;
+          var n = fromLegacyQtNote(r, id);
+          if (isEmptyNote(n)) return;
+          state.notes.push(n);
+          added++;
+        });
+        if (added) { persist(); updateNavCount(); }
+        state.prefs.legacyCheckedAt = nowISO();
+        persist();
+        if (manual && added) render();
+        return added;
+      });
+    }).catch(function (e) {
+      console.warn('이전 기록을 가져오지 못했어요', e);
+      if (manual) toast('이전 기록을 가져오지 못했어요. 브라우저 저장 공간을 확인해 주세요.', 4200);
+      return 0;
+    });
+  }
+
+  /* ================= 내보내기 ================= */
+  function shareOrDownload(blob, name, title) {
+    var file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) { file = null; }
+    var canShare = false;
+    try {
+      canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+    } catch (e) { canShare = false; }
+    if (canShare) {
+      return navigator.share({ files: [file], title: title || name }).then(function () {
+        toast('공유 창을 열었어요. 보낼 곳을 골라 주세요.');
+      }).catch(function (err) {
+        if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) {
+          toast('공유를 취소했어요.');
+          return;
+        }
+        downloadBlob(blob, name);
+        toast('공유를 열지 못해 파일로 저장했어요. 다운로드 폴더를 확인해 주세요.', 4200);
+      });
+    }
+    downloadBlob(blob, name);
+    toast('이 브라우저는 공유 창을 지원하지 않아 파일로 저장했어요.', 4200);
+    return Promise.resolve();
+  }
+
+  function openExportSheet(note, sermon) {
+    var doc;
+    try { doc = QTExport.docOf(note, sermon); }
+    catch (e) { toast(e.message || '먼저 큐티 내용을 적어 주세요.'); return; }
+
+    openSheet({
+      eyebrow: 'SAVE & SHARE',
+      title: '큐티 저장 · 공유',
+      body: '<p style="font-size:13px;color:#6b7b72;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) + '</p>' +
+        '<div class="export-grid">' +
+        '<button type="button" class="btn quiet" data-act="pdf" data-share="0">PDF 저장</button>' +
+        '<button type="button" class="btn quiet" data-act="pdf" data-share="1">PDF 공유</button>' +
+        '<button type="button" class="btn quiet" data-act="word" data-share="0">Word 저장</button>' +
+        '<button type="button" class="btn quiet" data-act="word" data-share="1">Word 공유</button>' +
+        '<button type="button" class="btn quiet" data-act="png" data-share="0">이미지 저장</button>' +
+        '<button type="button" class="btn quiet" data-act="png" data-share="1">이미지 공유</button>' +
+        '</div>' +
+        '<p class="export-note">한글이 깨지지 않도록 PDF·이미지는 글자를 그림으로 그려 만들고(서버 없이 이 기기에서), Word는 .doc 파일로 저장돼요. 공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>',
+      onMount: function (body) {
+        $$('[data-act]', body).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var kind = btn.getAttribute('data-act');
+            var share = btn.getAttribute('data-share') === '1';
+            var label = btn.textContent;
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            btn.textContent = '만드는 중…';
+            var restore = function () { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; };
+            Promise.resolve().then(function () {
+              var out;
+              if (kind === 'pdf') out = QTExport.pdf(note, sermon);
+              else if (kind === 'word') out = QTExport.word(note, sermon);
+              else out = QTExport.png(note, sermon);
+              return Promise.resolve(out);
+            }).then(function (out) {
+              if (!out) throw new Error('파일을 만들지 못했어요');
+              if (share) return shareOrDownload(out.blob, out.name, doc.title);
+              downloadBlob(out.blob, out.name);
+              toast(kind === 'png' ? '이미지를 저장했어요. 사진·다운로드 폴더를 확인해 주세요.' : '파일을 저장했어요. 다운로드 폴더를 확인해 주세요.', 4000);
+            }).catch(function (err) {
+              toast(err && err.message ? err.message : '파일을 만들지 못했어요.', 4200);
+            }).then(restore, restore);
+          });
+        });
+      }
+    });
+  }
+
+  /* ================= 전역 바인딩 ================= */
+  function bindGlobal() {
+    window.addEventListener('hashchange', render);
+
+    document.addEventListener('click', function (e) {
+      var help = e.target.closest('[data-help]');
+      if (help) { e.preventDefault(); openHelp(); return; }
+      var settings = e.target.closest('[data-settings]');
+      if (settings) { e.preventDefault(); openSettings(); return; }
+      var closeBtn = e.target.closest('[data-sheet-close]');
+      if (closeBtn) { e.preventDefault(); closeSheet(); }
+    });
+
+    var dlg = $('#sheet');
+    if (dlg) {
+      dlg.addEventListener('close', function () {
+        var cb = dlg._onClose;
+        dlg._onClose = null;
+        if (cb) cb();
+      });
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg) closeSheet();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dlg && dlg.open) { /* dialog가 스스로 닫고 close 이벤트 */ }
+    });
+  }
+
+  function boot() {
+    loadStore();
+    applyTheme();
+    bindGlobal();
+    if (!location.hash) {
+      try { history.replaceState(null, '', '#/sermons'); } catch (e) { location.hash = '#/sermons'; }
+    }
+    updateNavCount();
+    render();
+
+    // 이전 버전 기록은 처음 한 번만 조용히 가져옵니다.
+    if (!state.prefs.legacyCheckedAt) {
+      setTimeout(function () {
+        importLegacyRecords(false).then(function (n) {
+          if (n > 0) {
+            toast('이전 버전에 저장한 큐티 ' + n + '개를 가져왔어요.', 4200);
+            if (state.route.name === 'sermons' || state.route.name === 'notes') render();
+          }
+        });
+      }, 1200);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
