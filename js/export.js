@@ -306,28 +306,30 @@ window.QTExport = (function () {
     var contentW = W - PAD_X * 2;
     var measure = document.createElement('canvas').getContext('2d');
 
-    // 높이 계산
-    var y = 64;
+    // 높이 계산 (그리는 순서와 똑같이 계산해야 잘리지 않습니다)
+    var y = 104;
     font(measure, 46, 700);
-    y += wrapText(measure, doc.title, contentW).length * 62 + 10;
+    y += wrapText(measure, doc.title, contentW).length * 62;
+    y += 6;
     font(measure, 25, 400);
-    y += wrapText(measure, doc.meta, contentW).length * 38 + 4;
+    y += wrapText(measure, doc.meta, contentW).length * 38;
     if (doc.linked) {
       font(measure, 22, 400);
       y += wrapText(measure, '설교 · ' + doc.linked, contentW).length * 34;
     }
-    y += 30;
+    y += 24 + 44;
     doc.sections.forEach(function (sec) {
-      y += 54;
+      y += 50;
       font(measure, 26, 400);
-      y += wrapText(measure, sec.body, contentW).length * 44 + 30;
+      y += wrapText(measure, sec.body, contentW).length * 44;
+      y += 28;
     });
-    y += 80;
+    y += 96;
     var H = Math.min(Math.max(Math.round(y), 600), 12000);
 
     var c = document.createElement('canvas');
     c.width = W; c.height = H;
-    var ctx = c.getContext('2d');
+    var ctx = c.getContext('2d', { alpha: false });
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffffff';

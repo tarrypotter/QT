@@ -959,28 +959,36 @@
         '이 기기에 없는 큐티예요. <a href="#/notes">나의 큐티로</a></div></div>';
       return Promise.resolve();
     }
-    var sermon = note.sermonId ? state.sermons.filter(function (s) { return s.videoId === note.sermonId; })[0] : null;
+    setTitle(note.title || '큐티 작성');
 
-    main.innerHTML = '<div class="library" style="max-width:820px">' +
-      '<section class="note-panel" style="height:auto;overflow:visible;padding:0">' +
-      editorHtml(note, { standalone: true, isNew: note === pendingNewNote, sermon: sermon }) +
-      '</section></div>';
+    var ready = (note.sermonId && !state.sermons.length)
+      ? loadSermons().catch(function () { return []; })
+      : Promise.resolve(state.sermons);
 
-    var ctx = bindEditor($('.note-panel', main), note, { isNew: note === pendingNewNote, sermon: sermon });
-    ctx.standalone = true;
-    state.editing = ctx;
-    if (note === pendingNewNote) pendingNewNote = null;
-    if (sermon) {
-      var hint = $('.verse-hint', main);
-      if (hint) {
-        var a = document.createElement('a');
-        a.href = '#/sermon/' + encodeURIComponent(sermon.videoId);
-        a.textContent = '설교와 함께 보기 →';
-        a.style.cssText = 'display:inline-block;margin-top:6px;font-size:12px;font-weight:700';
-        hint.appendChild(a);
+    return ready.then(function () {
+      if (state.route.name !== 'note' || state.route.id !== id) return;
+      var sermon = note.sermonId ? state.sermons.filter(function (s) { return s.videoId === note.sermonId; })[0] : null;
+
+      main.innerHTML = '<div class="library" style="max-width:820px">' +
+        '<section class="note-panel" style="height:auto;overflow:visible;padding:0">' +
+        editorHtml(note, { standalone: true, isNew: note === pendingNewNote, sermon: sermon }) +
+        '</section></div>';
+
+      var ctx = bindEditor($('.note-panel', main), note, { isNew: note === pendingNewNote, sermon: sermon });
+      ctx.standalone = true;
+      state.editing = ctx;
+      if (note === pendingNewNote) pendingNewNote = null;
+      if (sermon) {
+        var hint = $('.verse-hint', main);
+        if (hint) {
+          var a = document.createElement('a');
+          a.href = '#/sermon/' + encodeURIComponent(sermon.videoId);
+          a.textContent = '설교와 함께 보기 →';
+          a.style.cssText = 'display:inline-block;margin-top:6px;font-size:12px;font-weight:700';
+          hint.appendChild(a);
+        }
       }
-    }
-    return Promise.resolve();
+    });
   }
 
   /* ================= 시트(모달) ================= */
