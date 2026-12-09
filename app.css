@@ -484,7 +484,7 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
 
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 50%) 44px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 54%) 44px minmax(0, 1fr);
     grid-template-areas: "script" "divider" "note";
   }
   .workspace.collapsed { grid-template-rows: 44px minmax(0, 1fr); grid-template-areas: "divider" "note"; }
@@ -495,7 +495,7 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .script-head h2 { font-size: 15px; }
   .script-head .sub { font-size: 11px; }
   .player { margin-top: 9px; }
-  .player .frame, .player-empty { aspect-ratio: auto; height: clamp(112px, 19vh, 168px); }
+  .player .frame, .player-empty { aspect-ratio: auto; height: clamp(108px, 16vh, 150px); }
   .player-empty { padding: 10px; }
   .player-empty p { display: none; }
   .player-bar { gap: 4px; margin-top: 7px; flex-wrap: nowrap; }

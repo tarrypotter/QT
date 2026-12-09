@@ -582,7 +582,7 @@
 
     function onTick(t, d) {
       var label = $('#timeLabel');
-      if (label) label.textContent = clock(t) + ' / ' + (d > 0 ? clock(d) : '--:--');
+      if (label) label.textContent = d > 0 ? (clock(t) + ' / ' + clock(d)) : clock(t);
       if (seek && !seeking) {
         if (d > 0) seek.max = String(Math.floor(d));
         seek.value = String(Math.floor(t));
