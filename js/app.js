@@ -2043,19 +2043,46 @@
     var posScroll = saved && typeof saved.scroll === 'number' ? saved.scroll : 0;
     if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
     /* 탭 직후 바로 키보드가 올라오도록, 사용자 동작 흐름 안에서 바로 focus */
+    syncFocusViewport();
     try { ta.focus(); } catch (e) {}
-    setTimeout(function () {
+    function restoreCursor() {
+      syncFocusViewport();
       try {
         ta.focus();
         ta.setSelectionRange(posStart, posEnd);
-        if (saved) ta.scrollTop = posScroll;
+        if (saved) {
+          ta.scrollTop = posScroll;
+          /* 키보드로 높이가 줄어들었을 때 맨 끝 근처면 마지막 줄이 보이게 맞춤 */
+          if (posStart >= len - 20 && ta.scrollHeight > ta.clientHeight) {
+            ta.scrollTop = Math.max(posScroll, ta.scrollHeight - ta.clientHeight);
+          }
+        } else if (ta.scrollHeight > ta.clientHeight) {
+          ta.scrollTop = ta.scrollHeight - ta.clientHeight;
+        }
       } catch (e) {}
-    }, 60);
+    }
+    setTimeout(restoreCursor, 60);
+    setTimeout(restoreCursor, 260);
+  }
+
+  function syncFocusViewport() {
+    var dlg = $('#focusDialog');
+    if (!dlg || !dlg.open) return;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    dlg.style.height = Math.round(vv.height) + 'px';
+    dlg.style.maxHeight = Math.round(vv.height) + 'px';
+    dlg.style.top = Math.round(vv.offsetTop || 0) + 'px';
   }
 
   function closeFocus() {
     saveFocusPos();
     var dlg = $('#focusDialog');
+    if (dlg) {
+      dlg.style.height = '';
+      dlg.style.maxHeight = '';
+      dlg.style.top = '';
+    }
     if (dlg && dlg.open) dlg.close();
     else if (dlg) dlg.removeAttribute('open');
     focusKey = null;
@@ -2067,6 +2094,10 @@
     var dlg = $('#focusDialog');
     var ta = $('#focusContent');
     if (!dlg || !ta) return;
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncFocusViewport);
+      window.visualViewport.addEventListener('scroll', syncFocusViewport);
+    }
     ta.addEventListener('input', function () {
       var count = $('#focusCount');
       if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
