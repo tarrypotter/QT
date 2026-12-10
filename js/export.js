@@ -393,6 +393,28 @@ window.QTExport = (function () {
       };
     },
     word: function (note, sermon, author) { return { blob: wordBlob(docOf(note, sermon, author)), name: filename(note, sermon, 'doc', author) }; },
+    /* 1.3.4: 다른 앱으로 — 옵시디언(마크다운), 구글 문서(서식 있는 HTML). 멀티노트와 같은 기능 */
+    markdown: function (note, sermon, author) {
+      var d = docOf(note, sermon, author);
+      var y = function (v) { return /[:#\[\]{}"',&*!|>%@`]/.test(v) ? '"' + v.replace(/"/g, '\\"') + '"' : v; };
+      var props = [['날짜', d.date], ['본문', clean(note.passage)], ['설교', d.linked], ['작성', d.author]].filter(function (x) { return x[1]; });
+      var md = '---\n' + props.map(function (x) { return x[0] + ': ' + y(x[1]); }).join('\n') + (props.length ? '\n' : '') + 'tags: [큐티, 세종월드교회]\n---\n\n';
+      md += '# ' + d.title + '\n\n';
+      d.sections.forEach(function (sec) { md += '## ' + sec.label + '\n' + sec.body + '\n\n'; });
+      return { text: md.replace(/\s+$/, '') + '\n', name: filename(note, sermon, 'md', author).replace(/\.md$/, '') };
+    },
+    html: function (note, sermon, author) {
+      var d = docOf(note, sermon, author);
+      var meta = [d.meta, d.linked, d.author ? '작성 · ' + d.author : ''].filter(Boolean);
+      var h = '<h1 style="color:#24366b">' + esc(d.title) + '</h1>';
+      if (meta.length) h += '<p style="color:#6a6e7c">' + meta.map(esc).join('<br>') + '</p>';
+      d.sections.forEach(function (sec) {
+        h += '<h2 style="color:#24366b;border-bottom:2px solid #c69a3e;padding-bottom:2px">' + esc(sec.label) + '</h2>' +
+          '<p>' + esc(sec.body).replace(/\n/g, '<br>') + '</p>';
+      });
+      var text = d.title + '\n' + meta.join('\n') + '\n\n' + d.sections.map(function (sec) { return '[' + sec.label + ']\n' + sec.body; }).join('\n\n');
+      return { html: h, text: text };
+    },
     sections: SECTIONS
   };
 })();

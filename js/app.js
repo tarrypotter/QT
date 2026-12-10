@@ -324,13 +324,28 @@
   }
 
   /* ================= 홈(설교 목록) ================= */
+  /* 1.3.4: 설교 카드 그림. 유튜브는 영상 그림, 음성은 '새벽 하늘' 그림(멀티노트와 다른 모양). */
+  var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  function sermonThumb(s, p) {
+    var date = (p[1] && p[2]) ? p[1] + '.' + p[2] : '';
+    var badge = date ? '<span class="thumb-date">' + esc(date) + '</span>' : '';
+    if (s.source_type === 'audio') {
+      return '<span class="thumb dawn" aria-hidden="true"><span class="dawn-sun"></span><span class="dawn-mic">' + MIC_SVG + '</span>' + badge + '</span>';
+    }
+    var id = String(s.videoId || '');
+    if (!/^[\w-]{11}$/.test(id)) {
+      return '<span class="thumb dawn" aria-hidden="true"><span class="dawn-sun"></span>' + badge + '</span>';
+    }
+    return '<span class="thumb yt" aria-hidden="true"><img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' + badge + '</span>';
+  }
+
   function sermonCard(s) {
     var p = String(s.date || '').split('-');
     var has = noteCountForSermon(s.videoId);
     var search = [s.title, s.speaker, s.passage, s.date].join(' ').toLowerCase();
     var service = serviceOf(s.date);
     return '<a class="sermon-card" href="#/sermon/' + encodeURIComponent(s.videoId) + '" data-search="' + esc(search) + '" data-weekday="' + weekdayOf(s.date) + '">' +
-      '<span class="date-tile"><b>' + esc(p[2] || '') + '</b><small>' + esc(p[1] ? Number(p[1]) + '월' : '') + '</small></span>' +
+      sermonThumb(s, p) +
       '<span class="card-body">' +
       '<strong>' + esc(s.title) + '</strong>' +
       '<span class="card-meta">' + esc([s.passage, s.speaker].filter(Boolean).join(' · ') || fmtDot(s.date)) + '</span>' +
@@ -2240,7 +2255,7 @@
         '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
         '<a class="btn quiet small" href="./legacy.html">열기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.3)</summary><ul class="cl-list"><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.4)</summary><ul class="cl-list"><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 
       onMount: function (body) {
@@ -2552,6 +2567,72 @@
     list.forEach(function (f, i) { setTimeout(function () { downloadBlob(f.blob, f.name); }, i * 400); });
   }
 
+  /* 1.3.4: 옵시디언 · 구글 문서로 보내기 (멀티노트와 같은 방식) */
+  function sendToObsidian(note, sermon, say) {
+    var md = QTExport.markdown(note, sermon, getAuthor());
+    var uri = 'obsidian://new?name=' + encodeURIComponent(md.name) + '&content=' + encodeURIComponent(md.text);
+    if (uri.length <= 7000) {
+      location.href = uri;
+      say('옵시디언에 새 노트로 보냈어요. 옵시디언이 열리지 않으면 앱이 설치되어 있는지 확인해 주세요.');
+      return;
+    }
+    // 내용이 길면 .md 파일로 넘겨요. 휴대폰은 공유 창에서 옵시디언을 고르고, PC는 보관함 폴더에 넣으면 돼요.
+    var blob = new Blob([md.text], { type: 'text/markdown' });
+    var file = null;
+    try { file = new File([blob], md.name + '.md', { type: 'text/markdown' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: md.name }).catch(function () {});
+      say('내용이 길어서 파일로 보냈어요. 공유 목록에서 옵시디언을 골라 주세요.');
+      return;
+    }
+    downloadBlob(blob, md.name + '.md');
+    say('내용이 길어서 .md 파일로 저장했어요. 옵시디언 보관함 폴더에 넣으면 노트로 보여요.');
+  }
+
+  function sendToGoogleDocs(note, sermon, say) {
+    // 휴대폰: Word 파일을 공유 창으로 보내요. 'Docs(구글 문서)'나 'Drive'를 고르면 구글 문서로 열려요.
+    if (focusTapOn()) {
+      var w = QTExport.word(note, sermon, getAuthor()), file = null;
+      try { file = new File([w.blob], w.name, { type: w.blob.type || 'application/msword' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        say('공유 목록에서 Docs(구글 문서) 또는 Drive를 골라 주세요. 목록에 없으면 ‘더 보기’를 눌러 보세요.');
+        navigator.share({ files: [file], title: w.name }).catch(function (e) {
+          if (e && e.name !== 'AbortError') say('공유 창을 열지 못했어요. ‘Word 저장’으로 받은 파일을 구글 문서 앱에서 열어 주세요.');
+        });
+        return;
+      }
+    }
+    // PC: 서식 있는 내용을 복사하고 새 구글 문서를 열어요. 열린 문서에 붙여넣기만 하면 돼요.
+    var h = QTExport.html(note, sermon, getAuthor());
+    var copied;
+    try {
+      copied = navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([h.html], { type: 'text/html' }),
+        'text/plain': new Blob([h.text], { type: 'text/plain' })
+      })]).then(function () { return true; }, function () { return copyFallbackHtml(h.html); });
+    } catch (e) { copied = Promise.resolve(copyFallbackHtml(h.html)); }
+    var win = window.open('https://docs.new', '_blank');
+    Promise.resolve(copied).then(function (ok) {
+      var key = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘V' : 'Ctrl+V';
+      say(ok ? '큐티를 복사했어요. 새로 열린 구글 문서에 ' + key + '로 붙여넣어 주세요.' + (win ? '' : ' (새 창이 막혔다면 docs.new 를 직접 열어 주세요)')
+        : '복사하지 못했어요. ‘Word 저장’으로 받은 파일을 구글 드라이브에 올려 주세요.');
+    });
+  }
+
+  function copyFallbackHtml(html) {
+    var box = document.createElement('div');
+    box.contentEditable = 'true';
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    var range = document.createRange(); range.selectNodeContents(box);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    sel.removeAllRanges(); box.remove();
+    return ok;
+  }
+
   function openExportSheet(note, sermon) {
     var doc;
     try { doc = QTExport.docOf(note, sermon); }
@@ -2575,10 +2656,26 @@
         '<button type="button" class="btn share-btn" data-act="word" data-share="1">Word 공유</button>' +
         '<button type="button" class="btn share-btn" data-act="png" data-share="1">이미지 공유</button>' +
         '</div>' +
+        '<div class="export-section-label">🔗 다른 앱으로</div>' +
+        '<div class="export-grid apps-row">' +
+        '<button type="button" class="btn quiet" data-app="obsidian">옵시디언</button>' +
+        '<button type="button" class="btn quiet" data-app="gdocs">구글 문서</button>' +
+        '</div>' +
+        '<p class="export-note" data-app-status hidden></p>' +
         '<p class="export-note">한글이 깨지지 않도록 PDF·이미지는 글자를 그림으로 그려 만들고(서버 없이 이 기기에서), Word는 .doc 파일로 저장돼요. 공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>',
       onMount: function (body) {
         var setA = $('[data-set-author]', body);
         if (setA) setA.addEventListener('click', function () { askAuthor(true); });
+        var appStatus = $('[data-app-status]', body);
+        var say = function (msg) { if (appStatus) { appStatus.hidden = false; appStatus.textContent = msg; } toast(msg, 5000); };
+        $$('[data-app]', body).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            try {
+              if (btn.getAttribute('data-app') === 'obsidian') sendToObsidian(note, sermon, say);
+              else sendToGoogleDocs(note, sermon, say);
+            } catch (err) { say(err && err.message ? err.message : '보내지 못했어요.'); }
+          });
+        });
         $$('[data-act]', body).forEach(function (btn) {
           btn.addEventListener('click', function () {
             var kind = btn.getAttribute('data-act');
