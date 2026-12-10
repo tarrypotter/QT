@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v20-20261210b';
+const CACHE = 'qtlife-v21-20261210d';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const ASSETS = [
   './icon-512.png',
   './apple-touch-icon.png',
   './favicon-32.png',
+  './brand-light.png',
+  './brand-dark.png',
   './captions/index.json'
 ];
 
@@ -80,4 +82,51 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(req))
   );
+});
+
+/* ---------- 새 설교 웹 푸시 (앱을 닫아 둬도 도착) ---------- */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+
+  const title = data.title || '새 설교가 등록됐어요';
+  const body = data.body || '큐티노트에서 새 말씀을 확인해 보세요.';
+  const target = data.url || new URL('./#/sermons', self.registration.scope).href;
+
+  event.waitUntil((async () => {
+    await self.registration.showNotification(title, {
+      body,
+      icon: new URL('./icon-192.png', self.registration.scope).href,
+      badge: new URL('./favicon-32.png', self.registration.scope).href,
+      tag: data.tag || ('qt-sermon-' + (data.videoId || Date.now())),
+      renotify: true,
+      data: { url: target, sermon: data.sermon || null },
+      vibrate: [90, 40, 90]
+    });
+    try {
+      const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      list.forEach((c) => {
+        try { c.postMessage({ type: 'qt-push', sermon: data.sermon || null }); } catch (e) {}
+      });
+    } catch (e) {}
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) ||
+    new URL('./#/sermons', self.registration.scope).href;
+
+  event.waitUntil((async () => {
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const scope = self.registration.scope;
+    for (const c of list) {
+      if (c.url.indexOf(scope) === 0) {
+        try { await c.focus(); } catch (e) {}
+        try { c.postMessage({ type: 'qt-nav', url: target }); return; } catch (e) {}
+      }
+    }
+    await clients.openWindow(target);
+  })());
 });
