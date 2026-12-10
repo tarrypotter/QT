@@ -757,6 +757,7 @@
       var i = findCue(t);
       if (i < 0) i = 0;
       if (i !== activeIndex) {
+        if (activeWords[activeWord]) activeWords[activeWord].classList.remove('speaking');
         if (cueEls[activeIndex]) {
           cueEls[activeIndex].classList.remove('active');
           cueEls[activeIndex].classList.remove('resting');
