@@ -1631,7 +1631,7 @@
   }
 
   /* ================= 웹 푸시 (Cloudflare Worker) ================= */
-  var PUSH_API = 'https://qt-push.ai330928.workers.dev';
+  var PUSH_API = 'https://qt-push.albajangbu-xh16.workers.dev';
   var PUSH_VAPID = 'BOtGTdpRYV3vos9O3X1T0dpQdpVXZ0cybDzBsB8Rj33fMCzSTZ6-x4QV8BUc-xZ_DhjV8oM4R5AIkDsefBm6YEs';
 
   function pushSupported() {
@@ -1731,19 +1731,26 @@
     });
   }
 
-  function sendTestPush() {
+  function sendTestPush(body) {
+    var stateEl = body ? $('#pushState', body) : null;
+    var setLine = function (text) { if (stateEl) stateEl.textContent = text; };
     return currentSubscription().then(function (sub) {
       if (!sub) throw new Error('먼저 알림을 켜 주세요.');
+      setLine('테스트 알림을 보내는 중…');
       return fetch(PUSH_API + '/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subscription: subJson(sub) })
       });
     }).then(function (r) {
-      if (!r.ok) throw new Error('테스트 알림을 보내지 못했어요 (' + r.status + ')');
-      toast('테스트 알림을 보냈어요. 잠시 뒤 알림창을 확인해 주세요.', 4200);
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok || d.ok === false) throw new Error('발송 실패 (' + (d.status || r.status) + ')');
+        setLine('테스트 알림을 보냈어요 · 폰 알림창을 확인해 보세요');
+        toast('테스트 알림을 보냈어요. 몇 초 안에 알림창에 도착해요.', 4600);
+      });
     }).catch(function (e) {
-      toast(e && e.message ? e.message : '테스트 알림을 보내지 못했어요.', 4200);
+      setLine('테스트 알림을 보내지 못했어요. ' + (e && e.message ? e.message : ''));
+      toast(e && e.message ? '테스트 알림을 보내지 못했어요. ' + e.message : '테스트 알림을 보내지 못했어요.', 4600);
     });
   }
 
@@ -1754,7 +1761,7 @@
       '<div><div class="label">앱을 닫아도 알림 받기</div><div class="desc" id="pushState">확인 중…</div></div></div>' +
       '<div class="push-actions">' +
       '<button type="button" class="btn small" data-push-toggle aria-pressed="false">알림 켜기</button>' +
-      '<button type="button" class="btn quiet small" data-push-test hidden>테스트 알림 받기</button>' +
+      '<button type="button" class="btn test-btn small" data-push-test disabled title="알림을 켜면 보낼 수 있어요">🔔 테스트 알림 보내기</button>' +
       '</div>' +
       '<p class="push-note">새 설교가 등록되면 기기 알림창에 알려드리고, 누르면 그 설교가 열립니다.</p>' +
       '<div class="push-guide" id="pushGuide" hidden></div>' +
@@ -1811,7 +1818,11 @@
       toggle.setAttribute('aria-pressed', String(on));
       toggle.disabled = false;
       toggle.hidden = false;
-      if (test) test.hidden = !on;
+      if (test) {
+        test.hidden = false;
+        test.disabled = !on;
+        test.title = on ? '이 기기로 테스트 알림을 보냅니다' : '알림을 켜면 보낼 수 있어요';
+      }
       notices.prefs.push = on;
       saveNotices();
     }).catch(function () {
@@ -1873,7 +1884,7 @@
           });
         }
         var test = $('[data-push-test]', el);
-        if (test) test.addEventListener('click', function () { sendTestPush(); });
+        if (test) test.addEventListener('click', function () { sendTestPush(el); });
 
         refreshPushUi(el);
       }

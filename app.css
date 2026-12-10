@@ -909,3 +909,9 @@ body.dark .cal-cell.sel i { background: #10211a; }
 
 .player-bar { row-gap: 6px; }
 .jump-btn { white-space: nowrap; flex: none; }
+
+.test-btn { background: #fff; border-color: var(--brand); color: var(--brand); }
+.test-btn:hover { background: var(--soft); }
+.test-btn:disabled { background: #f2f5f2; border-color: var(--line); color: var(--muted); }
+body.dark .test-btn { background: #222e27; }
+body.dark .test-btn:disabled { background: #1b2620; }

@@ -3,7 +3,7 @@
 큐티노트 ver2는 서버가 없는 로컬 앱이라, **앱을 닫아 둔 상태의 알림**만 이 Worker가 맡습니다.
 새 설교 감지는 15분마다 `captions/index.json`을 읽어 비교하는 방식이라, 설교를 누가(커밋·스케줄) 올려도 자동으로 동작합니다.
 
-- 주소(예정): `https://qt-push.ai330928.workers.dev`
+- 주소(예정): `https://qt-push.albajangbu-xh16.workers.dev`
 - 엔드포인트
   - `GET /` 상태
   - `POST /subscribe` `{ subscription: { endpoint, keys: { p256dh, auth } } }`
