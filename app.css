@@ -473,8 +473,15 @@ select.quiet-select {
 .field-row .desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .field-row select, .field-row input[type="file"] { max-width: 58%; font-size: 13px; }
 .field-row select { height: 38px; border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 0 8px; }
-.export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.export-grid .btn { min-height: 46px; }
+.export-section-label { font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; letter-spacing: .02em; }
+.export-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.export-grid .btn { min-height: 44px; font-size: 13px; padding: 0 8px; }
+.export-grid.share-row .btn.share-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+.export-grid.share-row .btn.share-btn:hover { filter: brightness(1.06); }
+.focus-actions { display: flex; align-items: center; gap: 8px; }
+.focus-undo { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 9px; padding: 6px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.focus-undo:disabled { opacity: .38; cursor: default; }
+body.dark .focus-undo { background: #1d2721; color: #dbe7df; border-color: #2c3b32; }
 .export-note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.7; }
 .import-summary { background: #f2f7f2; border: 1px solid #d9e6db; border-radius: 11px; padding: 12px 14px; font-size: 13px; margin: 12px 0; }
 
@@ -589,7 +596,8 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .note-row { padding: 12px; gap: 9px; }
   .note-row .actions { flex-direction: column; }
   .note-row .actions .btn { min-height: 30px; padding: 4px 8px; font-size: 11.5px; }
-  .export-grid { grid-template-columns: 1fr; }
+  .export-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .export-grid .btn { font-size: 12px; padding: 0 4px; }
   .sheet { width: calc(100vw - 16px); max-height: 92dvh; border-radius: 16px; }
   .sheet-body { padding: 2px 16px 16px; }
   .sheet-head { padding: 16px 16px 10px; }

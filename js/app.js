@@ -1293,11 +1293,12 @@
     var p = String(n.date || '').split('-');
     var excerpt = (n.observation || n.reflection || n.summary || n.application || n.passageBody || '아직 내용이 없어요.').replace(/\s+/g, ' ');
     var sermon = n.sermonId ? state.sermons.filter(function (s) { return s.videoId === n.sermonId; })[0] : null;
-    var meta = [n.passage, sermon ? sermon.title : ''].filter(Boolean).join(' · ');
+    var displayTitle = n.title || (sermon ? sermon.title : '') || '제목 없는 큐티';
+    var meta = [n.passage, (n.title && sermon) ? sermon.title : ''].filter(Boolean).join(' · ');
     var search = [n.title, n.passage, n.observation, n.summary, n.reflection, n.application, n.prayer, n.thoughtNote, n.date, sermon ? sermon.title : ''].join(' ').toLowerCase();
     return '<article class="note-row" data-id="' + esc(n.id) + '" data-search="' + esc(search) + '">' +
       '<div class="when"><b>' + esc(p[2] || '') + '</b>' + esc(p[1] ? Number(p[1]) + '월' : '') + '<br>' + esc(p[0] || '') + '</div>' +
-      '<div class="body"><a href="#/note/' + encodeURIComponent(n.id) + '"><strong>' + esc(n.title || '제목 없는 큐티') + '</strong></a>' +
+      '<div class="body"><a href="#/note/' + encodeURIComponent(n.id) + '"><strong>' + esc(displayTitle) + '</strong></a>' +
       '<p>' + esc(excerpt.slice(0, 140)) + '</p>' +
       (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
       '</div>' +
@@ -1452,7 +1453,9 @@
       if (del) {
         var id = del.getAttribute('data-note-del');
         var n = noteById(id);
-        confirmSheet({ title: '큐티를 삭제할까요?', message: '“' + (n && (n.title || '제목 없는 큐티') || '') + '” 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.', okLabel: '삭제', danger: true })
+        var ns = n && n.sermonId ? state.sermons.filter(function (s) { return s.videoId === n.sermonId; })[0] : null;
+        var delName = (n && (n.title || (ns ? ns.title : '') || '제목 없는 큐티')) || '';
+        confirmSheet({ title: '큐티를 삭제할까요?', message: '“' + delName + '” 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.', okLabel: '삭제', danger: true })
           .then(function (ok) {
             if (!ok) return;
             if (n && n.legacy) {
@@ -2035,7 +2038,27 @@
   var focusKey = null;
   var focusClosedAt = 0;
   var focusPosMap = {};
+  var focusUndoStacks = {};
+  var focusLastSnap = {};
+  var focusLastSnapAt = 0;
   try { focusPosMap = JSON.parse(localStorage.getItem('qtlife_focus_pos_v1') || '{}') || {}; } catch (e) { focusPosMap = {}; }
+
+  function updateFocusUndoBtn() {
+    var btn = $('#focusUndo');
+    if (!btn || !focusKey) return;
+    var st = focusUndoStacks[focusPosKey(focusKey)];
+    btn.disabled = !(st && st.length);
+  }
+
+  function pushFocusUndo(val, cursor) {
+    if (!focusKey) return;
+    var k = focusPosKey(focusKey);
+    var st = focusUndoStacks[k] || (focusUndoStacks[k] = []);
+    if (st.length && st[st.length - 1].val === val) return;
+    st.push({ val: val, pos: cursor });
+    if (st.length > 40) st.shift();
+    updateFocusUndoBtn();
+  }
 
   function focusPosKey(key) {
     var r = parseHash();
@@ -2076,6 +2099,10 @@
     if (title) title.textContent = meta.label + ' 작성';
     ta.setAttribute('placeholder', meta.ph || '');
     ta.value = src.value || '';
+    var uk = focusPosKey(key);
+    focusLastSnap[uk] = { val: ta.value, pos: ta.value.length };
+    focusLastSnapAt = Date.now();
+    updateFocusUndoBtn();
     var count = $('#focusCount');
     if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
     var saved = focusPosMap[focusPosKey(key)];
@@ -2155,6 +2182,16 @@
     ta.addEventListener('input', function () {
       var count = $('#focusCount');
       if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
+      if (focusKey) {
+        var uk = focusPosKey(focusKey);
+        var prev = focusLastSnap[uk];
+        var now = Date.now();
+        if (prev && prev.val !== ta.value && (now - focusLastSnapAt > 450 || Math.abs(ta.value.length - prev.val.length) >= 4)) {
+          pushFocusUndo(prev.val, prev.pos);
+          focusLastSnap[uk] = { val: ta.value, pos: typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length };
+          focusLastSnapAt = now;
+        }
+      }
       saveFocusPos();
       if (!focusKey) return;
       var src = $('[data-field="' + focusKey + '"]');
@@ -2165,6 +2202,33 @@
     ['keyup', 'mouseup', 'touchend', 'scroll'].forEach(function (ev) {
       ta.addEventListener(ev, saveFocusPos, { passive: true });
     });
+    var undoBtn = $('#focusUndo');
+    if (undoBtn) {
+      undoBtn.addEventListener('click', function () {
+        if (!focusKey) return;
+        var uk = focusPosKey(focusKey);
+        var st = focusUndoStacks[uk];
+        if (!st || !st.length) return;
+        var snap = st.pop();
+        ta.value = snap.val;
+        focusLastSnap[uk] = { val: snap.val, pos: snap.pos };
+        focusLastSnapAt = Date.now();
+        updateFocusUndoBtn();
+        var count = $('#focusCount');
+        if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
+        try {
+          ta.focus();
+          var p = Math.min(snap.pos || 0, ta.value.length);
+          ta.setSelectionRange(p, p);
+        } catch (e) {}
+        saveFocusPos();
+        var src = $('[data-field="' + focusKey + '"]');
+        if (src) {
+          src.value = ta.value;
+          try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+        }
+      });
+    }
     dlg.addEventListener('close', function () { saveFocusPos(); focusKey = null; focusClosedAt = Date.now(); });
     $$('[data-focus-done]', dlg).forEach(function (b) { b.addEventListener('click', closeFocus); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) closeFocus(); });
@@ -2444,13 +2508,17 @@
       eyebrow: 'SAVE & SHARE',
       title: '큐티 저장 · 공유',
       body: '<p style="font-size:13px;color:#6b7b72;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) + '</p>' +
+        '<div class="export-section-label">📥 파일 저장</div>' +
         '<div class="export-grid">' +
         '<button type="button" class="btn quiet" data-act="pdf" data-share="0">PDF 저장</button>' +
-        '<button type="button" class="btn quiet" data-act="pdf" data-share="1">PDF 공유</button>' +
         '<button type="button" class="btn quiet" data-act="word" data-share="0">Word 저장</button>' +
-        '<button type="button" class="btn quiet" data-act="word" data-share="1">Word 공유</button>' +
         '<button type="button" class="btn quiet" data-act="png" data-share="0">이미지 저장</button>' +
-        '<button type="button" class="btn quiet" data-act="png" data-share="1">이미지 공유</button>' +
+        '</div>' +
+        '<div class="export-section-label">📤 바로 공유</div>' +
+        '<div class="export-grid share-row">' +
+        '<button type="button" class="btn share-btn" data-act="pdf" data-share="1">PDF 공유</button>' +
+        '<button type="button" class="btn share-btn" data-act="word" data-share="1">Word 공유</button>' +
+        '<button type="button" class="btn share-btn" data-act="png" data-share="1">이미지 공유</button>' +
         '</div>' +
         '<p class="export-note">한글이 깨지지 않도록 PDF·이미지는 글자를 그림으로 그려 만들고(서버 없이 이 기기에서), Word는 .doc 파일로 저장돼요. 공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>',
       onMount: function (body) {
