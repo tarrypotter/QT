@@ -190,10 +190,7 @@ window.QTExport = (function () {
     var lineH = 46;
 
     function continuation(label, num) {
-      font(ctx, 21, 700);
-      ctx.fillStyle = '#8b8f9a';
-      ctx.fillText(num + '  ' + label + ' · 이어서', PAD, y + 18);
-      y += 38;
+      // 1.3.5: '○○ · 이어서' 표시는 넣지 않아요.
     }
 
     // 본문 섹션
@@ -238,7 +235,6 @@ window.QTExport = (function () {
       x.fillRect(PAD, PH - 82, PW - PAD * 2, 1);
       font(x, 19, 400);
       x.fillStyle = '#8b8f9a';
-      x.fillText('한 줄의 큐티가, 오늘의 삶을 바꿉니다.', PAD, PH - 50);
       x.textAlign = 'right';
       x.fillText((i + 1) + ' / ' + pages.length, PW - PAD, PH - 50);
       x.textAlign = 'left';
@@ -363,7 +359,6 @@ window.QTExport = (function () {
       (doc.linked ? '<p class="linked">설교 · ' + esc(doc.linked) + '</p>' : '') +
       (doc.author ? '<p class="author">작성 · ' + esc(doc.author) + '</p>' : '') +
       '<div class="rule"></div>' + body +
-      '<div class="foot">한 줄의 큐티가, 오늘의 삶을 바꿉니다.</div>' +
       '</body></html>';
 
     return new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
