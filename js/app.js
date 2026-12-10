@@ -1763,7 +1763,7 @@
       '<button type="button" class="btn small" data-push-toggle aria-pressed="false">알림 켜기</button>' +
       '<button type="button" class="btn test-btn small" data-push-test disabled title="알림을 켜면 보낼 수 있어요">🔔 테스트 알림 보내기</button>' +
       '</div>' +
-      '<p class="push-note">새 설교가 등록되면 기기 알림창에 알려드리고, 누르면 그 설교가 열립니다.</p>' +
+      '<p class="push-note" id="pushNote">새 설교가 등록되면 기기 알림창에 알려드리고, 누르면 그 설교가 열립니다.</p>' +
       '<div class="push-guide" id="pushGuide" hidden></div>' +
       '</div>';
   }
@@ -1820,8 +1820,14 @@
       toggle.hidden = false;
       if (test) {
         test.hidden = false;
-        test.disabled = !on;
-        test.title = on ? '이 기기로 테스트 알림을 보냅니다' : '알림을 켜면 보낼 수 있어요';
+        test.disabled = false;
+        test.title = on ? '이 기기로 테스트 알림을 보냅니다' : '먼저 알림을 켜 주세요';
+      }
+      var note = $('#pushNote', body);
+      if (note) {
+        note.innerHTML = on
+          ? '<b>테스트 알림 보내기</b>를 눌러 폰 알림창에 도착하는지 확인해 보세요. (아이폰은 홈 화면에 추가한 앱에서만 와요.)'
+          : '새 설교가 등록되면 기기 알림창에 알려드리고, 누르면 그 설교가 열립니다.';
       }
       notices.prefs.push = on;
       saveNotices();
