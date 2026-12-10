@@ -7,7 +7,6 @@
 - **ver1 (멀티노트)** — 로그인·DB·제출 기능이 있는 버전: https://qt-life-sermon-20261109.web.app/
 
 - 라이브: https://tarrypotter.github.io/QT/
-- 이전 버전(v5.5 전체 기능: 실천 체크·성장 기록·발표문 등): https://tarrypotter.github.io/QT/legacy.html
 - 설교 노트 원본(교회 멀티노트): https://qt-life-sermon-20261109.web.app/ — **이 저장소와 별개이며 수정하지 않습니다.**
 
 ## 구조
@@ -21,7 +20,6 @@ js/export.js          PDF · Word · PNG 내보내기 (캔버스 렌더, 서버 
 captions/index.json   설교 목록 (멀티노트와 동일한 구조)
 captions/<id>.json    설교 자막 {"segments":[{"start","end","text","words":[{"t","e","w"}]}]} — words는 단어별 실제 시각(음성 설교)
 sw.js, manifest.webmanifest, *.png   PWA
-legacy.html           이전 버전 앱 (IndexedDB 기록 그대로 사용)
 ```
 
 ## 설교 등록 (커밋만으로)
