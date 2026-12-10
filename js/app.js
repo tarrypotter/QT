@@ -1992,6 +1992,26 @@
   /* ================= 포커스 모드 (크게 쓰기) ================= */
   var focusKey = null;
   var focusClosedAt = 0;
+  var focusPosMap = {};
+  try { focusPosMap = JSON.parse(localStorage.getItem('qtlife_focus_pos_v1') || '{}') || {}; } catch (e) { focusPosMap = {}; }
+
+  function focusPosKey(key) {
+    var r = route();
+    return (r && r.id ? r.id : '') + ':' + (key || '');
+  }
+
+  function saveFocusPos() {
+    if (!focusKey) return;
+    var ta = $('#focusContent');
+    if (!ta) return;
+    var k = focusPosKey(focusKey);
+    focusPosMap[k] = {
+      start: typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length,
+      end: typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length,
+      scroll: ta.scrollTop || 0
+    };
+    try { localStorage.setItem('qtlife_focus_pos_v1', JSON.stringify(focusPosMap)); } catch (e) {}
+  }
 
   function focusTapOn() {
     try {
@@ -2016,13 +2036,25 @@
     ta.value = src.value || '';
     var count = $('#focusCount');
     if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
+    var saved = focusPosMap[focusPosKey(key)];
+    var len = ta.value.length;
+    var posStart = saved && typeof saved.start === 'number' ? Math.min(saved.start, len) : len;
+    var posEnd = saved && typeof saved.end === 'number' ? Math.min(saved.end, len) : posStart;
+    var posScroll = saved && typeof saved.scroll === 'number' ? saved.scroll : 0;
     if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
     /* 탭 직후 바로 키보드가 올라오도록, 사용자 동작 흐름 안에서 바로 focus */
     try { ta.focus(); } catch (e) {}
-    setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 60);
+    setTimeout(function () {
+      try {
+        ta.focus();
+        ta.setSelectionRange(posStart, posEnd);
+        if (saved) ta.scrollTop = posScroll;
+      } catch (e) {}
+    }, 60);
   }
 
   function closeFocus() {
+    saveFocusPos();
     var dlg = $('#focusDialog');
     if (dlg && dlg.open) dlg.close();
     else if (dlg) dlg.removeAttribute('open');
@@ -2038,13 +2070,17 @@
     ta.addEventListener('input', function () {
       var count = $('#focusCount');
       if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
+      saveFocusPos();
       if (!focusKey) return;
       var src = $('[data-field="' + focusKey + '"]');
       if (!src) return;
       src.value = ta.value;
       try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     });
-    dlg.addEventListener('close', function () { focusKey = null; focusClosedAt = Date.now(); });
+    ['keyup', 'mouseup', 'touchend', 'scroll'].forEach(function (ev) {
+      ta.addEventListener(ev, saveFocusPos, { passive: true });
+    });
+    dlg.addEventListener('close', function () { saveFocusPos(); focusKey = null; focusClosedAt = Date.now(); });
     $$('[data-focus-done]', dlg).forEach(function (b) { b.addEventListener('click', closeFocus); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) closeFocus(); });
   }

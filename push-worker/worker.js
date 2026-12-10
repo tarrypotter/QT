@@ -135,7 +135,7 @@ async function encryptPayload(subscription, plaintext, env) {
 
   const aesKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
   const cipher = new Uint8Array(await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: nonce, tagLength: 128, additionalData: header },
+    { name: 'AES-GCM', iv: nonce, tagLength: 128 },
     aesKey,
     concat(plaintext, new Uint8Array([2]))
   ));
