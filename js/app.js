@@ -1736,7 +1736,7 @@
   }
   function swReady() {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('이 브라우저는 서비스워커를 지원하지 않아요'));
-    return navigator.serviceWorker.register('./sw.js')
+    return navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       .then(function (reg) {
         /* 구버전 서비스워커가 남아 push 이벤트를 놓치지 않도록 매번 갱신을 시도합니다. */
         try { var p = reg.update(); if (p && p.catch) p.catch(function () {}); } catch (e) {}

@@ -125,7 +125,8 @@
 
     if ('serviceWorker' in navigator) {
       (function register() {
-        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          try { reg.update(); } catch (e) {}
           function watch(w) {
             w.addEventListener('statechange', function () {
               if (w.state === 'installed' && navigator.serviceWorker.controller) toast('새 버전이 준비됐어요. 새로고침하면 적용됩니다.');
