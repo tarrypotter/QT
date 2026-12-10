@@ -5,10 +5,10 @@ window.QTExport = (function () {
   'use strict';
 
   var FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Helvetica Neue", sans-serif';
-  var INK = '#22302a';
-  var MUTED = '#6b7b72';
-  var BRAND = '#25614a';
-  var LINE = '#dfe6df';
+  var INK = '#212531';
+  var MUTED = '#6a6e7c';
+  var BRAND = '#213266';
+  var LINE = '#dfe1e6';
   var PAPER = '#fbfaf6';
 
   var SECTIONS = [
@@ -163,11 +163,11 @@ window.QTExport = (function () {
     });
     if (doc.linked) {
       font(ctx, 23, 400);
-      ctx.fillStyle = '#8b9a90';
+      ctx.fillStyle = '#8b8f9a';
       wrapText(ctx, '설교 · ' + doc.linked, PW - PAD * 2).forEach(function (line) {
         ensure(36);
         font(ctx, 23, 400);
-        ctx.fillStyle = '#8b9a90';
+        ctx.fillStyle = '#8b8f9a';
         ctx.fillText(line, PAD, y + 22);
         y += 34;
       });
@@ -184,7 +184,7 @@ window.QTExport = (function () {
 
     function continuation(label, num) {
       font(ctx, 21, 700);
-      ctx.fillStyle = '#8b9a90';
+      ctx.fillStyle = '#8b8f9a';
       ctx.fillText(num + '  ' + label + ' · 이어서', PAD, y + 18);
       y += 38;
     }
@@ -217,7 +217,7 @@ window.QTExport = (function () {
           continuation(sec.label, num);
         }
         font(ctx, 27, 400);
-        ctx.fillStyle = '#2b3a30';
+        ctx.fillStyle = '#2a2e3b';
         if (lines[j]) ctx.fillText(lines[j], PAD, y + 30);
         y += lineH;
       }
@@ -230,7 +230,7 @@ window.QTExport = (function () {
       x.fillStyle = LINE;
       x.fillRect(PAD, PH - 82, PW - PAD * 2, 1);
       font(x, 19, 400);
-      x.fillStyle = '#8b9a90';
+      x.fillStyle = '#8b8f9a';
       x.fillText('한 줄의 큐티가, 오늘의 삶을 바꿉니다.', PAD, PH - 50);
       x.textAlign = 'right';
       x.fillText((i + 1) + ' / ' + pages.length, PW - PAD, PH - 50);
@@ -357,7 +357,7 @@ window.QTExport = (function () {
     });
     if (doc.linked) {
       wrapText(ctx, '설교 · ' + doc.linked, contentW).forEach(function (line) {
-        ctx.fillStyle = '#8b9a90'; font(ctx, 22, 400);
+        ctx.fillStyle = '#8b8f9a'; font(ctx, 22, 400);
         ctx.fillText(line, PAD_X, cy + 22);
         cy += 34;
       });
@@ -375,7 +375,7 @@ window.QTExport = (function () {
       cy += 50;
       font(ctx, 26, 400);
       wrapText(ctx, sec.body, contentW).forEach(function (line) {
-        ctx.fillStyle = '#2b3a30'; font(ctx, 26, 400);
+        ctx.fillStyle = '#2a2e3b'; font(ctx, 26, 400);
         if (line) ctx.fillText(line, PAD_X, cy + 28);
         cy += 44;
       });
@@ -385,7 +385,7 @@ window.QTExport = (function () {
     ctx.fillStyle = LINE;
     ctx.fillRect(PAD_X, H - 62, contentW, 1);
     font(ctx, 18, 400);
-    ctx.fillStyle = '#8b9a90';
+    ctx.fillStyle = '#8b8f9a';
     ctx.fillText('한 줄의 큐티가, 오늘의 삶을 바꿉니다.', PAD_X, H - 34);
     ctx.textAlign = 'right';
     ctx.fillText(dateLabel(doc.date), W - PAD_X, H - 34);
@@ -423,16 +423,16 @@ window.QTExport = (function () {
       '<w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->' +
       '<style>' +
       '@page{size:A4;margin:20mm 18mm}' +
-      'body{font-family:"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:11pt;line-height:1.9;color:#22302a}' +
+      'body{font-family:"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:11pt;line-height:1.9;color:#212531}' +
       'h1{font-size:22pt;line-height:1.4;margin:0 0 8pt;font-weight:700}' +
-      '.meta{font-size:10pt;color:#6b7b72;margin:0 0 4pt}' +
-      '.linked{font-size:9pt;color:#8b9a90;margin:0 0 16pt}' +
-      '.rule{border-top:1px solid #dfe6df;margin:14pt 0 18pt}' +
+      '.meta{font-size:10pt;color:#6a6e7c;margin:0 0 4pt}' +
+      '.linked{font-size:9pt;color:#8b8f9a;margin:0 0 16pt}' +
+      '.rule{border-top:1px solid #dfe1e6;margin:14pt 0 18pt}' +
       '.sec{margin:0 0 16pt}' +
-      'h2{font-size:12pt;color:#25614a;margin:0 0 6pt;font-weight:700}' +
-      'h2 .num{color:#9aa89c;font-weight:400;margin-right:8pt}' +
+      'h2{font-size:12pt;color:#213266;margin:0 0 6pt;font-weight:700}' +
+      'h2 .num{color:#9a9da8;font-weight:400;margin-right:8pt}' +
       'p{margin:0 0 6pt}' +
-      '.foot{border-top:1px solid #dfe6df;margin-top:22pt;padding-top:8pt;font-size:8.5pt;color:#8b9a90}' +
+      '.foot{border-top:1px solid #dfe1e6;margin-top:22pt;padding-top:8pt;font-size:8.5pt;color:#8b8f9a}' +
       '</style></head><body>' +
       '<h1>' + esc(doc.title) + '</h1>' +
       '<p class="meta">' + esc(doc.meta) + '</p>' +
