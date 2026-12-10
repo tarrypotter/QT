@@ -1996,7 +1996,7 @@
   try { focusPosMap = JSON.parse(localStorage.getItem('qtlife_focus_pos_v1') || '{}') || {}; } catch (e) { focusPosMap = {}; }
 
   function focusPosKey(key) {
-    var r = route();
+    var r = parseHash();
     return (r && r.id ? r.id : '') + ':' + (key || '');
   }
 
