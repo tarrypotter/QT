@@ -562,7 +562,7 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .script-head h2 { font-size: 15px; }
   .script-head .sub { font-size: 11px; }
   .player { margin-top: 9px; }
-  .player .frame { aspect-ratio: auto; height: clamp(108px, 16vh, 150px); }
+  .player .frame { aspect-ratio: auto; height: clamp(96px, 13.5vh, 128px); }
   .player-empty { height: 96px; padding: 10px; }
   .player-empty p { display: none; }
   .player-bar { gap: 4px; margin-top: 7px; flex-wrap: nowrap; }
@@ -573,7 +573,7 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .rate { height: 28px; font-size: 11px; padding: 0 2px; }
   .video-toggle { font-size: 10.5px; padding: 0 3px; min-height: 28px; }
   .script-tools { margin: 9px 0 5px; }
-  .transcript { font-size: 15px; line-height: 1.85; padding-bottom: 14px; min-height: 54px; }
+  .transcript { font-size: 15px; line-height: 1.85; padding-bottom: 14px; min-height: 110px; }
   .cue { padding: 1px 2px 1px 3px; }
   .cue-text { padding: 5px 4px; }
   .divider { display: flex; padding: 0 9px; }

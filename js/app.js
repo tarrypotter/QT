@@ -138,11 +138,17 @@
     return base;
   }
 
-  var EMPTY_FIELDS = ['title', 'passage', 'passageBody', 'observation', 'summary', 'reflection', 'application', 'prayer', 'thoughtNote'];
-  function isEmptyNote(n) { return !EMPTY_FIELDS.some(function (k) { return String(n[k] || '').trim(); }); }
+  var USER_CONTENT_FIELDS = ['title', 'passageBody', 'observation', 'summary', 'reflection', 'application', 'prayer', 'thoughtNote'];
+  function isEmptyNote(n) {
+    if (!n) return true;
+    var hasContent = USER_CONTENT_FIELDS.some(function (k) { return String(n[k] || '').trim(); });
+    if (hasContent) return false;
+    if (!n.sermonId && String(n.passage || '').trim()) return false;
+    return true;
+  }
 
   function sortedNotes() {
-    return state.notes.slice().sort(function (a, b) {
+    return state.notes.filter(function (n) { return !isEmptyNote(n); }).sort(function (a, b) {
       var da = String(a.date || ''), db = String(b.date || '');
       if (da !== db) return db.localeCompare(da);
       return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
@@ -967,7 +973,7 @@
         gripEl.setAttribute('aria-valuetext', text);
         gripEl.setAttribute('aria-orientation', narrow() ? 'horizontal' : 'vertical');
       }
-      if (save) lsSet(narrow() ? 'qtlife.split.mobile' : 'qtlife.split.wide', String(n));
+      if (save) lsSet(narrow() ? 'qtlife.split.mobile.v2' : 'qtlife.split.wide', String(n));
       /* 스크립트 칸이 너무 좁으면 영상이 스크립트를 가리지 않도록 먼저 집어 둡니다. */
       ws.classList.toggle('video-squeeze', narrow() && n < 46);
       syncVideoButton();
@@ -1108,15 +1114,15 @@
         var fwd = !narrow() ? 'ArrowRight' : 'ArrowDown';
         if (e.key !== back && e.key !== fwd) return;
         e.preventDefault();
-        var current = Number($('#splitSize') && $('#splitSize').value) || (narrow() ? 55 : 31);
+        var current = Number($('#splitSize') && $('#splitSize').value) || (narrow() ? 66 : 31);
         applySplit(current + (e.key === fwd ? 5 : -5), true);
       });
     }
 
     /* 저장된 비율·접기 상태 되살리기 */
     function savedSplit() {
-      var raw = lsGet(narrow() ? 'qtlife.split.mobile' : 'qtlife.split.wide');
-      var fallback = narrow() ? 55 : 31;
+      var raw = lsGet(narrow() ? 'qtlife.split.mobile.v2' : 'qtlife.split.wide');
+      var fallback = narrow() ? 66 : 31;
       return (raw === null || raw === '') ? fallback : Number(raw);
     }
     applySplit(savedSplit(), false);
@@ -1565,7 +1571,7 @@
   }
 
   function noticeBannerHtml() {
-    var open = !!state.prefs.noticeOpen;
+    var open = false;
     return '<section class="notice-card' + (open ? ' open' : '') + '" id="noticeCard">' +
       '<button type="button" class="notice-summary" data-notice-toggle aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="noticeBody">' +
       '<span class="notice-ic" aria-hidden="true">📢</span>' +
