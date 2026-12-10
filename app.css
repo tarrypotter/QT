@@ -319,6 +319,8 @@ select.quiet-select {
 .cue .w { display: inline; padding: 0; border-radius: 4px; }
 .cue .w:hover { background: #cfe4d6; }
 .cue .w.speaking { background: #c2e2ce; color: #123f2b; }
+/* 말씀이 잠시 멈춘 구간 — 마지막 단어에 붙어 있지 않고 조용히 기다리는 표시 */
+.cue.active.resting .words::after { content: '…'; margin-left: 2px; color: var(--muted); opacity: .65; letter-spacing: 0; }
 .quote {
   flex: none; width: 30px; height: 30px; margin-top: 2px; border-radius: 8px; border: 0;
   background: transparent; color: #8ba796; font-size: 15px; font-weight: 700;
@@ -807,9 +809,16 @@ body.dark #focusDialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 .write-big:hover { background: var(--soft); }
 
-/* 예배 구분 칩 — 390px에서도 6개가 한눈에 (줄바꿈) */
+/* 예배 구분 칩 — 390px에서도 6개가 한눈에 (3 + 3 두 줄) */
 .service-filter { flex-wrap: wrap; overflow: visible; gap: 5px; }
 .service-chip { padding: 0 11px; font-size: 12px; min-height: 32px; }
+@media (max-width: 560px) {
+  .service-filter {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px; padding: 2px 0 4px;
+  }
+  .service-chip { width: 100%; padding: 0 4px; text-align: center; letter-spacing: -.02em; }
+}
 
 /* 스크립트 글자 크기 */
 .transcript { font-size: var(--script-size, 15px); }

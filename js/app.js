@@ -365,7 +365,7 @@
       '<div class="service-filter" id="serviceFilter" role="group" aria-label="예배 구분">' +
       SERVICES.map(function (s) {
         return '<button type="button" class="service-chip" data-service="' + s.day + '" aria-label="' + s.label + '" aria-pressed="' +
-          (homeService === s.day ? 'true' : 'false') + '">' + s.short + '</button>';
+          (homeService === s.day ? 'true' : 'false') + '">' + s.label + '</button>';
       }).join('') +
       '</div>' +
       '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span></div>' +
@@ -432,7 +432,19 @@
       var text = String(s.text == null ? '' : s.text).replace(/\s+/g, ' ').trim();
       if (!text || !isFinite(start)) return;
       if (!isFinite(end) || end <= start) end = start + Math.max(1.2, text.length * 0.16);
-      out.push({ start: start, end: end, text: text });
+      var words = null;
+      if (Array.isArray(s.words) && s.words.length === text.split(' ').length) {
+        var ws = [];
+        for (var k = 0; k < s.words.length; k++) {
+          var w = s.words[k] || {};
+          var wt = Number(w.t != null ? w.t : w.start);
+          var we = Number(w.e != null ? w.e : w.end);
+          if (!isFinite(wt)) { ws = null; break; }
+          ws.push({ t: wt, e: (isFinite(we) && we > wt) ? we : wt + 0.25 });
+        }
+        words = ws;
+      }
+      out.push({ start: start, end: end, text: text, words: words });
     });
     out.sort(function (a, b) { return a.start - b.start; });
     return out;
@@ -681,6 +693,7 @@
         cues = normalizeCues(data);
         if (!cues.length) { emptyScript('이 설교의 스크립트가 아직 없어요.'); return; }
         paintTranscript();
+        onTick(QTPlayer.getTime(), QTPlayer.getDuration());
       })
       .catch(function () {
         emptyScript('이 설교의 스크립트를 불러오지 못했어요.');
@@ -702,18 +715,46 @@
       transcript.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
 
+    function cueWords(cue) {
+      if (!cue) return null;
+      if (cue.words && cue.words.length && cue.words.length === cue.text.split(' ').length) return cue.words;
+      return null;
+    }
+
+    function wordAt(words, t) {
+      var lo = 0, hi = words.length - 1, ans = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (words[mid].t <= t + 0.12) { ans = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      return ans;
+    }
+
+    function lastCueEnd() {
+      return cues.length ? cues[cues.length - 1].end : 0;
+    }
+
     function onTick(t, d) {
+      /* 오디오 메타데이터가 아직 없어도(d=0) 자막으로 총 길이를 추정해 진행바를 살려 둔다. */
+      var total = d > 0 ? d : lastCueEnd();
       var label = $('#timeLabel');
-      if (label) label.textContent = d > 0 ? (clock(t) + ' / ' + clock(d)) : clock(t);
+      if (label) label.textContent = total > 0 ? (clock(t) + ' / ' + clock(total)) : clock(t);
       if (seek && !seeking) {
-        if (d > 0) seek.max = String(Math.floor(d));
-        seek.value = String(Math.floor(t));
+        if (total > 0) {
+          if (seek.max !== String(Math.floor(total))) seek.max = String(Math.floor(total));
+        }
+        var sv = String(Math.min(Math.floor(t), Number(seek.max) || 0));
+        if (seek.value !== sv) seek.value = sv;
       }
       if (!cues.length) return;
       var i = findCue(t);
       if (i < 0) i = 0;
       if (i !== activeIndex) {
-        if (cueEls[activeIndex]) cueEls[activeIndex].classList.remove('active');
+        if (cueEls[activeIndex]) {
+          cueEls[activeIndex].classList.remove('active');
+          cueEls[activeIndex].classList.remove('resting');
+        }
         activeIndex = i;
         var el = cueEls[i];
         if (el) {
@@ -727,11 +768,32 @@
       if (!cue) return;
       var next = cues[activeIndex + 1];
       var end = Math.min(cue.end, next ? next.start : cue.end);
-      var span = Math.max(0.6, end - cue.start);
-      var frac = Math.min(0.999, Math.max(0, (t - cue.start) / span));
       var n = activeWords.length;
       if (!n) return;
-      var wi = Math.min(n - 1, Math.floor(frac * n));
+      var wi = -1;
+      var resting = false;
+      var words = cueWords(cue);
+      if (words) {
+        wi = wordAt(words, t);
+        if (wi < 0) {
+          resting = true;
+        } else if (t > words[wi].e + 0.4) {
+          /* 단어가 끝나고 다음 단어·다음 문장까지 공백이면 하이라이트를 끈다 */
+          resting = true;
+        }
+      } else {
+        var span = Math.max(0.6, end - cue.start);
+        var frac = Math.min(0.999, Math.max(0, (t - cue.start) / span));
+        wi = Math.min(n - 1, Math.floor(frac * n));
+        if (t > end + 0.4) resting = true;
+      }
+      if (resting) {
+        if (activeWords[activeWord]) activeWords[activeWord].classList.remove('speaking');
+        activeWord = -1;
+        if (cueEls[activeIndex]) cueEls[activeIndex].classList.add('resting');
+        return;
+      }
+      if (cueEls[activeIndex]) cueEls[activeIndex].classList.remove('resting');
       if (wi !== activeWord) {
         if (activeWords[activeWord]) activeWords[activeWord].classList.remove('speaking');
         if (activeWords[wi]) activeWords[wi].classList.add('speaking');
@@ -751,6 +813,8 @@
         var wi = Number(w.getAttribute('data-w'));
         var cue = cues[i];
         if (!cue) return;
+        var wl = cueWords(cue);
+        if (wl && wl[wi]) { QTPlayer.seek(wl[wi].t, true); return; }
         var words = cue.text.split(' ');
         var chars = 0;
         for (var k = 0; k < wi; k++) chars += words[k].length + 1;
@@ -1075,6 +1139,14 @@
 
   function bindEditor(root, note, opts) {
     opts = opts || {};
+    /* 모바일: 입력칸 직접 타이핑 대신 탭 → 포커스 모드 전체화면 */
+    if (focusTapOn()) {
+      $$('textarea[data-field]', root).forEach(function (t) {
+        t.readOnly = true;
+        t.setAttribute('aria-haspopup', 'dialog');
+        t.setAttribute('aria-controls', 'focusDialog');
+      });
+    }
     var status = $('#saveStatus', root);
     var charEl = $('#charCount', root);
     var timer = null;
@@ -1130,9 +1202,17 @@
     });
     root.addEventListener('click', function (e) {
       var big = e.target.closest ? e.target.closest('[data-focus]') : null;
-      if (!big) return;
-      e.preventDefault();
-      openFocus(big.getAttribute('data-focus'), root);
+      if (big) {
+        e.preventDefault();
+        openFocus(big.getAttribute('data-focus'), root);
+        return;
+      }
+      /* 모바일에서는 입력칸을 누르면 바로 포커스 모드(전체화면)로 열립니다. */
+      var ta = e.target.closest ? e.target.closest('textarea[data-field]') : null;
+      if (ta && focusTapOn() && Date.now() - focusClosedAt > 600) {
+        e.preventDefault();
+        openFocus(ta.getAttribute('data-field'), root);
+      }
     });
     root.addEventListener('change', function (e) {
       if (e.target && e.target.id === 'noteDate') onChange();
@@ -1657,7 +1737,15 @@
   function swReady() {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('이 브라우저는 서비스워커를 지원하지 않아요'));
     return navigator.serviceWorker.register('./sw.js')
-      .then(function () { return navigator.serviceWorker.ready; });
+      .then(function (reg) {
+        /* 구버전 서비스워커가 남아 push 이벤트를 놓치지 않도록 매번 갱신을 시도합니다. */
+        try { var p = reg.update(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        return navigator.serviceWorker.ready;
+      })
+      .then(function (reg) {
+        try { var p = reg.update(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        return reg;
+      });
   }
   function currentSubscription() {
     if (!pushSupported()) return Promise.resolve(null);
@@ -1734,7 +1822,11 @@
   function sendTestPush(body) {
     var stateEl = body ? $('#pushState', body) : null;
     var setLine = function (text) { if (stateEl) stateEl.textContent = text; };
-    return currentSubscription().then(function (sub) {
+    return swReady().then(function (reg) {
+      /* 구버전 서비스워커가 남아 push를 놓치지 않도록 보내기 전에 갱신 */
+      try { var p = reg.update(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      return currentSubscription();
+    }).then(function (sub) {
       if (!sub) throw new Error('먼저 알림을 켜 주세요.');
       setLine('테스트 알림을 보내는 중…');
       return fetch(PUSH_API + '/test', {
@@ -1899,6 +1991,15 @@
 
   /* ================= 포커스 모드 (크게 쓰기) ================= */
   var focusKey = null;
+  var focusClosedAt = 0;
+
+  function focusTapOn() {
+    try {
+      if (window.matchMedia('(max-width: 767px)').matches) return true;
+      if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
+    } catch (e) {}
+    return window.innerWidth <= 767;
+  }
 
   function openFocus(key, root) {
     var dlg = $('#focusDialog');
@@ -1916,7 +2017,9 @@
     var count = $('#focusCount');
     if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
     if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
-    setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 40);
+    /* 탭 직후 바로 키보드가 올라오도록, 사용자 동작 흐름 안에서 바로 focus */
+    try { ta.focus(); } catch (e) {}
+    setTimeout(function () { try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 60);
   }
 
   function closeFocus() {
@@ -1924,6 +2027,8 @@
     if (dlg && dlg.open) dlg.close();
     else if (dlg) dlg.removeAttribute('open');
     focusKey = null;
+    focusClosedAt = Date.now();
+    try { var ta = $('#focusContent'); if (ta) ta.blur(); } catch (e) {}
   }
 
   function wireFocus() {
@@ -1939,7 +2044,7 @@
       src.value = ta.value;
       try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     });
-    dlg.addEventListener('close', function () { focusKey = null; });
+    dlg.addEventListener('close', function () { focusKey = null; focusClosedAt = Date.now(); });
     $$('[data-focus-done]', dlg).forEach(function (b) { b.addEventListener('click', closeFocus); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) closeFocus(); });
   }

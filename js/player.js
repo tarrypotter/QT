@@ -11,6 +11,8 @@ window.QTPlayer = (function () {
   var ready = false;
   var lastPlaying = false;
   var rate = 1;
+  var knownDuration = 0;
+  var pendingSeek = null;
 
   function emitTime() {
     if (!handlers.onTime) return;
@@ -59,12 +61,19 @@ window.QTPlayer = (function () {
 
     if (sermon.source_type === 'audio' && sermon.media_url) {
       mode = 'audio';
+      knownDuration = 0;
+      pendingSeek = null;
       host.innerHTML = '<div class="player-empty"><span class="mark" aria-hidden="true">♫</span><p>음성 설교 · 스크립트를 누르면 그 지점으로 이동해요.</p></div>';
       audio = new Audio();
       audio.preload = 'metadata';
       audio.src = sermon.media_url;
-      audio.addEventListener('loadedmetadata', function () { ready = true; emitTime(); });
+      audio.addEventListener('loadedmetadata', function () { ready = true; flushPendingSeek(); emitTime(); });
+      audio.addEventListener('durationchange', function () { rememberDuration(); emitTime(); });
+      audio.addEventListener('loadeddata', function () { rememberDuration(); emitTime(); });
+      audio.addEventListener('canplay', function () { ready = true; flushPendingSeek(); emitTime(); });
       audio.addEventListener('timeupdate', emitTime);
+      audio.addEventListener('seeked', emitTime);
+      audio.addEventListener('playing', function () { if (handlers.onState) handlers.onState(true); emitTime(); });
       audio.addEventListener('play', function () { if (handlers.onState) handlers.onState(true); });
       audio.addEventListener('pause', function () { if (handlers.onState) handlers.onState(false); });
       audio.addEventListener('ended', function () { if (handlers.onState) handlers.onState(false); });
@@ -72,6 +81,7 @@ window.QTPlayer = (function () {
         if (handlers.onError) handlers.onError('음성 파일을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.');
       });
       startTimer();
+      emitTime();
       return;
     }
 
@@ -117,6 +127,8 @@ window.QTPlayer = (function () {
     }
     mode = null;
     ready = false;
+    knownDuration = 0;
+    pendingSeek = null;
   }
 
   function getTime() {
@@ -127,11 +139,36 @@ window.QTPlayer = (function () {
     return 0;
   }
 
+  function rememberDuration() {
+    if (!audio) return;
+    try {
+      if (isFinite(audio.duration) && audio.duration > 0) knownDuration = audio.duration;
+    } catch (e) {}
+  }
+
+  function flushPendingSeek() {
+    if (!audio || pendingSeek === null) return;
+    var t = pendingSeek;
+    pendingSeek = null;
+    try { audio.currentTime = t; } catch (e) {}
+  }
+
   function getDuration() {
     if (mode === 'youtube') {
       try { return (yt && yt.getDuration) ? yt.getDuration() || 0 : 0; } catch (e) { return 0; }
     }
-    if (mode === 'audio' && audio) return isFinite(audio.duration) ? audio.duration : 0;
+    if (mode === 'audio' && audio) {
+      try {
+        if (isFinite(audio.duration) && audio.duration > 0) { knownDuration = audio.duration; return audio.duration; }
+        /* 스트림처럼 duration이 Infinity/NaN인 경우에도 seekable로 총 길이를 알아낸다 */
+        var sk = audio.seekable;
+        if (sk && sk.length) {
+          var end = sk.end(sk.length - 1);
+          if (isFinite(end) && end > 0) { knownDuration = end; return end; }
+        }
+      } catch (e) {}
+      return knownDuration || 0;
+    }
     return 0;
   }
 
@@ -167,9 +204,13 @@ window.QTPlayer = (function () {
     }
     if (mode === 'audio' && audio) {
       try {
-        audio.currentTime = t;
+        if (audio.readyState < 1) pendingSeek = t;
+        else audio.currentTime = t;
         if (autoplay) audio.play().catch(function () {});
-      } catch (e) {}
+      } catch (e) {
+        pendingSeek = t;
+        try { if (autoplay) audio.play().catch(function () {}); } catch (e2) {}
+      }
       emitTime();
     }
   }

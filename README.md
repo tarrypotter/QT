@@ -19,7 +19,7 @@ js/app.js             저장소·라우터·화면·백업·설정
 js/player.js          유튜브 / 음성 재생기 공통 인터페이스
 js/export.js          PDF · Word · PNG 내보내기 (캔버스 렌더, 서버 없음)
 captions/index.json   설교 목록 (멀티노트와 동일한 구조)
-captions/<id>.json    설교 자막 {"segments":[{"start","end","text"}]}
+captions/<id>.json    설교 자막 {"segments":[{"start","end","text","words":[{"t","e","w"}]}]} — words는 단어별 실제 시각(음성 설교)
 sw.js, manifest.webmanifest, *.png   PWA
 legacy.html           이전 버전 앱 (IndexedDB 기록 그대로 사용)
 ```

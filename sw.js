@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v21-20261210f';
+const CACHE = 'qtlife-v23-20261210g';
 const ASSETS = [
   './',
   './index.html',
@@ -93,17 +93,20 @@ self.addEventListener('push', (event) => {
   const title = data.title || '새 설교가 등록됐어요';
   const body = data.body || '큐티노트에서 새 말씀을 확인해 보세요.';
   const target = data.url || new URL('./#/sermons', self.registration.scope).href;
+  const options = {
+    body,
+    icon: new URL('./icon-192.png', self.registration.scope).href,
+    tag: data.tag || ('qt-sermon-' + (data.videoId || Date.now())),
+    data: { url: target, sermon: data.sermon || null }
+  };
 
   event.waitUntil((async () => {
-    await self.registration.showNotification(title, {
-      body,
-      icon: new URL('./icon-192.png', self.registration.scope).href,
-      badge: new URL('./favicon-32.png', self.registration.scope).href,
-      tag: data.tag || ('qt-sermon-' + (data.videoId || Date.now())),
-      renotify: true,
-      data: { url: target, sermon: data.sermon || null },
-      vibrate: [90, 40, 90]
-    });
+    /* iOS Safari 16.4+ Web Push: 옵션은 최소한만, 실패하면 body만으로 다시 시도 */
+    try {
+      await self.registration.showNotification(title, options);
+    } catch (e) {
+      await self.registration.showNotification(title, { body });
+    }
     try {
       const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       list.forEach((c) => {
