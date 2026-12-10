@@ -499,7 +499,7 @@
         '<button type="button" class="play-btn" id="playBtn" aria-label="재생">▶</button>' +
         '<button type="button" class="jump-btn" data-jump="-10" aria-label="10초 전">↶10</button>' +
         '<button type="button" class="jump-btn" data-jump="10" aria-label="10초 후">10↷</button>' +
-        '<button type="button" class="jump-btn" id="jumpMore" aria-expanded="false" aria-controls="jumpGrid" title="30초·60초 이동">±30·60</button>' +
+        '<button type="button" class="jump-btn" id="jumpMore" aria-expanded="false" aria-controls="jumpGrid" title="30·60초 이동과 글자 크기">도구</button>' +
         '<input type="range" class="seek" id="seek" min="0" max="0" step="1" value="0" aria-label="재생 위치">' +
         '<output class="time" id="timeLabel">0:00 / --:--</output>' +
         '<button type="button" class="video-toggle" id="videoToggle" aria-controls="playerHost" aria-expanded="true"' + (hasVideo ? '' : ' hidden') + '>영상 접기</button>' +
@@ -511,10 +511,12 @@
         '<button type="button" class="jump-btn" data-jump="-60">↶ 60초</button>' +
         '<button type="button" class="jump-btn" data-jump="30">30초 ↷</button>' +
         '<button type="button" class="jump-btn" data-jump="60">60초 ↷</button>' +
+        '<span class="jump-sep" aria-hidden="true"></span>' +
+        '<span class="jump-label">글자</span>' +
+        '<button type="button" class="jump-btn size-btn" id="fontMinus" aria-label="스크립트 글자 작게" title="글자 작게">가−</button>' +
+        '<button type="button" class="jump-btn size-btn" id="fontPlus" aria-label="스크립트 글자 크게" title="글자 크게">가+</button>' +
         '</div>' +
         '<div class="script-tools"><span>스크립트 <strong id="segCount">0</strong></span><span class="grow"></span>' +
-        '<button type="button" class="chip-btn size-btn" id="fontMinus" aria-label="스크립트 글자 작게" title="글자 작게">가−</button>' +
-        '<button type="button" class="chip-btn size-btn" id="fontPlus" aria-label="스크립트 글자 크게" title="글자 크게">가+</button>' +
         '<button type="button" class="chip-btn ws-note-full" id="noteFullBtn" aria-pressed="false" title="스크립트를 접고 큐티노트를 넓게 봅니다">큐티 크게</button>' +
         '<button type="button" class="chip-btn" id="followBtn" aria-pressed="true" title="재생 중인 문장을 자동으로 따라갑니다">따라가기</button>' +
         '<button type="button" class="chip-btn" id="searchBtn" aria-expanded="false">검색</button></div>' +
@@ -526,6 +528,8 @@
         '<button type="button" class="note-toggle" id="noteToggle" aria-controls="notePanel" aria-expanded="true"><span aria-hidden="true">✎</span><span class="nt-label">큐티노트 접기</span></button>' +
         '<div class="drag-grip" id="splitGrip" role="separator" tabindex="0" aria-controls="notePanel" aria-label="스크립트와 큐티노트 높이 조절" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="55" aria-valuetext="스크립트 55%, 큐티노트 45%"><span aria-hidden="true">⌄</span></div>' +
         '<div class="split-control" id="splitControl">' +
+        '<button type="button" class="preset-btn" data-split-preset="30" title="스크립트 3 : 큐티노트 7">3:7</button>' +
+        '<button type="button" class="preset-btn" data-split-preset="50" title="스크립트 5 : 큐티노트 5">5:5</button>' +
         '<label class="visually-hidden" for="splitSize">화면 비율</label>' +
         '<input id="splitSize" type="range" min="20" max="80" step="1" value="55" aria-valuetext="스크립트 55%, 큐티노트 45%">' +
         '<output id="splitValue" for="splitSize">55 : 45</output>' +
@@ -957,6 +961,14 @@
 
     var splitInput = $('#splitSize');
     if (splitInput) splitInput.addEventListener('input', function () { applySplit(splitInput.value, true); });
+    $$('[data-split-preset]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = Number(b.getAttribute('data-split-preset'));
+        applySplit(v, true);
+        var wide = $('#wideSplitSize');
+        if (wide) wide.value = String(v);
+      });
+    });
     var wideInput = $('#wideSplitSize');
     if (wideInput) wideInput.addEventListener('input', function () { applySplit(wideInput.value, true); });
 
@@ -1188,11 +1200,21 @@
       '<div class="stat"><strong>' + Object.keys(days).length + '</strong><span>큐티한 날</span></div>' +
       '<div class="stat"><strong>' + monthCount + '</strong><span>이번 달 기록</span></div>' +
       '</div>' +
+      '<details class="cal-card" id="calCard">' +
+      '<summary><span aria-hidden="true">🗓</span> 달력으로 찾기<span class="cal-chev" aria-hidden="true">⌄</span></summary>' +
+      '<div class="cal-head"><button type="button" data-cal-nav="-1" aria-label="이전 달">‹</button>' +
+      '<strong id="calMonth"></strong>' +
+      '<button type="button" data-cal-nav="1" aria-label="다음 달">›</button></div>' +
+      '<div class="cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
+      '<div class="cal-grid" id="calGrid"></div>' +
+      '<div class="cal-foot"><span class="cal-legend">● 큐티한 날</span><button type="button" class="btn ghost small" data-cal-clear>날짜 선택 해제</button></div>' +
+      '</details>' +
       '<div class="library-filters">' +
       '<span class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>' +
       '<input id="noteSearch" type="search" placeholder="제목 · 구절 · 내용으로 찾기" aria-label="큐티 검색"></span>' +
       '<select id="noteSort" class="quiet-select" aria-label="정렬"><option value="new">최신순</option><option value="old">오래된순</option></select>' +
       '</div>' +
+      '<div class="list-head"><h2 id="noteListTitle">모든 큐티</h2><span class="count" id="noteListCount"></span></div>' +
       '<div class="note-list" id="noteList">' + (notes.length ? notes.map(noteRow).join('') :
         '<div class="empty-state"><strong>아직 큐티 기록이 없어요</strong>설교를 골라 첫 큐티를 남겨 보세요.<div style="margin-top:14px"><a class="btn small" href="#/sermons">설교 보러 가기</a></div></div>') +
       '</div></div>';
@@ -1200,13 +1222,95 @@
     var list = $('#noteList', main);
     var search = $('#noteSearch', main);
     var sort = $('#noteSort', main);
+    var calGrid = $('#calGrid', main);
+    var calMonth = thisMonth;
+    var calDate = '';
+
+    function dayLabel(iso) {
+      var p = String(iso).split('-').map(Number);
+      if (p.length !== 3) return iso;
+      return p[1] + '월 ' + p[2] + '일';
+    }
+
+    function renderCal() {
+      if (!calGrid) return;
+      var p = calMonth.split('-').map(Number);
+      var firstDow = new Date(p[0], p[1] - 1, 1).getDay();
+      var last = new Date(p[0], p[1], 0).getDate();
+      var perDay = {};
+      notes.forEach(function (n) {
+        var d = String(n.date || '');
+        if (d.slice(0, 7) === calMonth) perDay[d] = (perDay[d] || 0) + 1;
+      });
+      var html = '';
+      for (var i = 0; i < firstDow; i++) html += '<span class="cal-cell blank" aria-hidden="true"></span>';
+      for (var d = 1; d <= last; d++) {
+        var iso = calMonth + '-' + (d < 10 ? '0' : '') + d;
+        var cnt = perDay[iso] || 0;
+        html += '<button type="button" class="cal-cell' + (cnt ? ' has' : '') + (calDate === iso ? ' sel' : '') +
+          (iso === today ? ' today' : '') + '" data-cal-day="' + iso + '" aria-pressed="' + (calDate === iso) +
+          '" aria-label="' + dayLabel(iso) + (cnt ? ', 큐티 ' + cnt + '개' : '') + '">' + d +
+          (cnt ? '<i aria-hidden="true"></i>' : '') + '</button>';
+      }
+      calGrid.innerHTML = html;
+      var label = $('#calMonth', main);
+      if (label) label.textContent = p[0] + '년 ' + p[1] + '월';
+    }
 
     function apply() {
       var term = (search && search.value || '').trim().toLowerCase();
+      var shown = 0;
       $$('.note-row', list).forEach(function (row) {
-        row.classList.toggle('hidden', !!term && (row.getAttribute('data-search') || '').indexOf(term) === -1);
+        var okText = !term || (row.getAttribute('data-search') || '').indexOf(term) !== -1;
+        var n = noteById(row.getAttribute('data-id'));
+        var okDate = !calDate || (n && String(n.date || '') === calDate);
+        var ok = okText && okDate;
+        row.classList.toggle('hidden', !ok);
+        if (ok) shown++;
+      });
+      var cnt = $('#noteListCount', main);
+      if (cnt) cnt.textContent = shown ? shown + '개' : '';
+      var title = $('#noteListTitle', main);
+      if (title) title.textContent = calDate ? dayLabel(calDate) + ' 큐티' : (term ? '검색 결과' : '모든 큐티');
+      if (!shown) {
+        var empty = $('#noteEmpty', main);
+        if (!empty) {
+          var div = document.createElement('div');
+          div.id = 'noteEmpty';
+          div.className = 'empty-state';
+          div.innerHTML = '<strong>조건에 맞는 큐티가 없어요</strong>다른 날짜나 검색어로 찾아보세요.';
+          list.parentNode.insertBefore(div, list.nextSibling);
+        }
+      } else {
+        var e2 = $('#noteEmpty', main);
+        if (e2) e2.remove();
+      }
+    }
+
+    renderCal();
+
+    if (calGrid) {
+      calGrid.addEventListener('click', function (e) {
+        var cell = e.target.closest('[data-cal-day]');
+        if (!cell) return;
+        var iso = cell.getAttribute('data-cal-day');
+        calDate = calDate === iso ? '' : iso;
+        renderCal();
+        apply();
       });
     }
+    $$('[data-cal-nav]', main).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var step = Number(b.getAttribute('data-cal-nav'));
+        var p = calMonth.split('-').map(Number);
+        var d = new Date(p[0], p[1] - 1 + step, 1);
+        calMonth = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+        renderCal();
+      });
+    });
+    var calClear = $('[data-cal-clear]', main);
+    if (calClear) calClear.addEventListener('click', function () { calDate = ''; renderCal(); apply(); });
+
     if (search) search.addEventListener('input', apply);
     if (sort) sort.addEventListener('change', function () {
       var rows = $$('.note-row', list);
@@ -1678,7 +1782,23 @@
       guide.hidden = !iosHint;
       if (iosHint) guide.innerHTML = '<b>아이폰은 홈 화면에 추가한 뒤에 알림이 와요.</b><br>Safari 하단 <b>공유</b> → <b>홈 화면에 추가</b> 후 이 앱을 홈 화면에서 열고 다시 켜 주세요.';
     }
-    return currentSubscription().then(function (sub) {
+    return fetch(PUSH_API + '/', { cache: 'no-store' })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; })
+      .then(function (alive) {
+        if (!alive) {
+          if (dot) dot.className = 'push-dot off';
+          if (stateEl) stateEl.textContent = '알림 서버를 준비하고 있어요 · 새 설교 소식은 앱을 열면 이 목록에 쌓여요';
+          toggle.disabled = true;
+          toggle.textContent = '곧 열려요';
+          if (test) test.hidden = true;
+          return { dead: true };
+        }
+        return currentSubscription().then(function (s) { return { sub: s }; });
+      })
+      .then(function (box) {
+      if (box.dead) return;
+      var sub = box.sub;
       var on = !!sub;
       var denied = ('Notification' in window) && Notification.permission === 'denied';
       if (dot) dot.className = 'push-dot ' + (on ? 'on' : (denied ? 'off' : 'off'));
