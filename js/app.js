@@ -375,7 +375,6 @@
     }).join('');
 
     return '<div class="home">' +
-      noticeBannerHtml() +
       '<h1 class="home-title">말씀을 듣고, 오늘을 기록합니다</h1>' +
       '<p class="home-sub">설교 스크립트를 따라가며 큐티를 적어 보세요. 로그인 없이 이 기기에만 저장됩니다.</p>' +
       '<div class="filters">' +
@@ -400,7 +399,6 @@
     var q = $('#sermonSearch', main);
     var month = $('#sermonMonth', main);
     var grid = $('#sermonGrid', main);
-    bindNoticeCard(main);
     if (!grid) return;
 
     function apply() {
@@ -1613,93 +1611,15 @@
     });
   }
 
-  /* ================= 홈 공지사항 (접고 펼치기 · 안쪽 아코디언) ================= */
-  function accItem(icon, title, bodyHtml) {
-    return '<details class="notice-acc"><summary>' +
-      '<span class="acc-ic" aria-hidden="true">' + icon + '</span>' +
-      '<span class="acc-t">' + title + '</span>' +
-      '<span class="acc-chev" aria-hidden="true">⌄</span></summary>' +
-      '<div class="acc-body">' + bodyHtml + '</div></details>';
-  }
-
-  function noticeBannerHtml() {
-    var open = false;
-    return '<section class="notice-card' + (open ? ' open' : '') + '" id="noticeCard">' +
-      '<button type="button" class="notice-summary" data-notice-toggle aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="noticeBody">' +
-      '<span class="notice-ic" aria-hidden="true">📢</span>' +
-      '<span class="notice-line"><strong>큐티노트</strong> · 이거 모르면 손해야</span>' +
-      '<span class="notice-tag">' + (open ? '접기' : '펼치기') + '</span>' +
-      '<span class="notice-chev" aria-hidden="true">' + (open ? '⌃' : '⌄') + '</span>' +
-      '</button>' +
-      '<div class="notice-body" id="noticeBody"' + (open ? '' : ' hidden') + '>' +
-
-      accItem('💡', 'ver1(멀티노트)이랑 뭐가 달라요?',
-        '<p>지금 이 앱은 <b>로그인도, 서버 저장도 없이</b> 가볍게 쓰는 버전이에요. 큐티는 이 기기에만 남습니다.</p>' +
-        '<p><b>ver1(멀티노트)</b>은 계정에 저장하고 부서별 제출까지 되는, 이것저것 실험해 온 초기 버전이에요.</p>' +
-        '<p>새 설교 등록은 두 버전이 <b>같이</b> 이뤄져서, 어느 쪽을 열어도 새 말씀이 보여요.</p>' +
-        '<a class="mini-link" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 멀티노트 열어 보기 ↗</a>') +
-
-      accItem('💾', '기기 바꾸기 전, 딱 하나만 하세요',
-        '<ul><li><b>설정 → JSON 백업 저장</b> → 파일 하나로 내려받기</li>' +
-        '<li>새 기기에서 <b>설정 → JSON 불러오기</b> (병합 / 덮어쓰기 선택)</li></ul>' +
-        '<p>브라우저 기록·캐시를 지우거나 앱을 삭제하면 그 기록도 같이 사라져요. 아이폰은 파일 앱, 안드로이드는 다운로드 폴더에 저장됩니다.</p>') +
-
-      accItem('📄', '큐티, 카톡으로 바로 보내기',
-        '<p>제출 대신 파일로 나눠요. 큐티 화면의 <b>저장 · 공유</b>에서 고르면 됩니다.</p>' +
-        '<ul><li><b>PDF</b> — 인쇄물처럼 보관, 카톡 문서로 전송</li>' +
-        '<li><b>Word(.doc)</b> — 한글·워드에서 열어 수정</li>' +
-        '<li><b>이미지(PNG)</b> — 카톡·문자로 바로 보내기</li></ul>' +
-        '<p>공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>') +
-
-      accItem('📲', '앱처럼 편하게 쓰기 (홈 화면 추가)',
-        '<p><b>아이폰(Safari)</b> — 하단 <b>공유</b> → <b>홈 화면에 추가</b></p>' +
-        '<p><b>안드로이드(Chrome)</b> — 우측 상단 <b>⋮</b> → <b>앱 설치</b> / <b>홈 화면에 추가</b></p>' +
-        '<p>홈 화면에 추가하면 주소창 없이 열리고, 아이폰에서도 아래 알림을 켤 수 있어요.</p>') +
-
-      accItem('🔔', '새 설교 올라오면 알림 받기',
-        '<p>헤더의 <b>종 모양 알림 버튼</b>을 눌러 <b>알림 켜기</b>만 하면, 앱을 닫아 둬도 새 설교가 등록될 때 알려드려요. 누르면 그 설교가 바로 열립니다.</p>' +
-        '<p>아이폰은 <b>홈 화면에 추가한 뒤</b>에 알림이 와요. 알림이 온 뒤 앱을 열면 종 아이콘에 안 읽은 소식 배지가 남습니다.</p>') +
-
-      accItem('🎧', '새 설교는 언제 올라오나요?',
-        '<p>유튜브 설교는 <b>주일 · 수요 · 금요</b>, 음성 설교는 <b>목요 · 토요</b>에 올라와요.</p>' +
-        '<p>스크립트가 준비되면 이 목록에 나타나고, <b>알림 목록</b>에도 소식이 쌓입니다. 스크립트의 단어나 문장을 누르면 그 지점으로 이동해요.</p>') +
-
-      '</div></section>';
-  }
-
-  function bindNoticeCard(main) {
-    var card = $('#noticeCard', main);
-    if (!card) return;
-    var sum = $('[data-notice-toggle]', card);
-    if (!sum) return;
-    sum.addEventListener('click', function () {
-      var open = !card.classList.contains('open');
-      card.classList.toggle('open', open);
-      var body = $('.notice-body', card);
-      if (body) body.hidden = !open;
-      sum.setAttribute('aria-expanded', String(open));
-      var tag = $('.notice-tag', card);
-      if (tag) tag.textContent = open ? '접기' : '펼치기';
-      var chev = $('.notice-chev', card);
-      if (chev) chev.textContent = open ? '⌃' : '⌄';
-      state.prefs.noticeOpen = open;
-      persist();
-    });
-  }
-
-  /* 설정의 '안내 보기' → 홈 공지 펼치기 */
+  /* 1.3.3: 홈 공지는 내렸어요. 설정의 '홈 화면 추가 · 안내 보기'만 작은 창으로 보여 줘요. */
   function expandNotice() {
-    closeSheet();
-    if (state.route.name !== 'sermons') location.hash = '#/sermons';
-    setTimeout(function () {
-      var card = $('#noticeCard');
-      if (!card) return;
-      if (!card.classList.contains('open')) {
-        var sum = $('[data-notice-toggle]', card);
-        if (sum) sum.click();
-      }
-      try { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
-    }, 60);
+    openSheet({
+      eyebrow: 'GUIDE',
+      title: '홈 화면에 추가하기',
+      body: '<p><b>아이폰(Safari)</b> — 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b></p>' +
+        '<p><b>안드로이드(Chrome)</b> — 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></p>' +
+        '<p class="export-note">홈 화면에 추가하면 주소창 없이 앱처럼 열리고, 아이폰에서도 새 설교 알림을 받을 수 있어요.</p>'
+    });
   }
 
   /* ================= 새 설교 알림 (기기 저장 · 읽음) ================= */
@@ -2320,7 +2240,7 @@
         '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
         '<a class="btn quiet small" href="./legacy.html">열기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.2)</summary><ul class="cl-list"><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.3)</summary><ul class="cl-list"><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 
       onMount: function (body) {
