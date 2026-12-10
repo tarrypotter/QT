@@ -843,6 +843,38 @@
     transcript.addEventListener('touchmove', manual, { passive: true });
     transcript.addEventListener('wheel', manual, { passive: true });
 
+    /* 멀티노트처럼 마지막 보던 자막 스크롤 위치 저장·복원 */
+    var scriptScrollKey = sermon && sermon.id ? 'qtlife.scriptScroll.' + sermon.id : '';
+    var saveScriptScroll = debounce(function () {
+      if (!scriptScrollKey || !transcript.clientHeight) return;
+      var box = transcript.getBoundingClientRect();
+      var cueEls = transcript.querySelectorAll('.cue[data-cue]');
+      var topCue = null;
+      for (var ci = 0; ci < cueEls.length; ci++) {
+        if (cueEls[ci].getBoundingClientRect().bottom > box.top + 2) { topCue = cueEls[ci]; break; }
+      }
+      var data = {
+        idx: topCue ? Number(topCue.getAttribute('data-cue')) : null,
+        offset: topCue ? (topCue.getBoundingClientRect().top - box.top) : 0,
+        top: transcript.scrollTop
+      };
+      lsSet(scriptScrollKey, JSON.stringify(data));
+    }, 200);
+    transcript.addEventListener('scroll', saveScriptScroll, { passive: true });
+    if (scriptScrollKey) {
+      try {
+        var savedScr = JSON.parse(lsGet(scriptScrollKey) || 'null');
+        if (savedScr && typeof savedScr.top === 'number') {
+          requestAnimationFrame(function () {
+            if (!transcript.clientHeight) return;
+            var el = Number.isInteger(savedScr.idx) ? transcript.querySelector('.cue[data-cue="' + savedScr.idx + '"]') : null;
+            if (el) transcript.scrollTop += el.getBoundingClientRect().top - transcript.getBoundingClientRect().top - (savedScr.offset || 0);
+            else transcript.scrollTop = savedScr.top;
+          });
+        }
+      } catch (e) {}
+    }
+
     function quote(i) {
       var cue = cues[i];
       if (!cue) return;
@@ -957,14 +989,18 @@
       if (fullBtn) fullBtn.setAttribute('aria-pressed', scriptOff ? 'true' : 'false');
     }
 
+    var noteScrollBeforeCollapse = null;
     function setNoteCollapsed(on, save) {
       if (!ws) return;
+      var panel = $('#notePanel');
+      if (on && panel) noteScrollBeforeCollapse = panel.scrollTop;
       if (on && ws.classList.contains('collapsed')) setScriptCollapsed(false, false);
       ws.classList.toggle('note-collapsed', !!on);
       if (save) lsSet('qtlife.note.collapsed', on ? '1' : '0');
       syncDivider();
-      var panel = $('#notePanel');
-      if (panel && !on) panel.scrollTop = 0;
+      if (panel && !on) {
+        panel.scrollTop = noteScrollBeforeCollapse !== null ? noteScrollBeforeCollapse : 0;
+      }
     }
 
     function setScriptCollapsed(on) {
@@ -2077,6 +2113,7 @@
 
   function closeFocus() {
     saveFocusPos();
+    var closingKey = focusKey;
     var dlg = $('#focusDialog');
     if (dlg) {
       dlg.style.height = '';
@@ -2088,6 +2125,17 @@
     focusKey = null;
     focusClosedAt = Date.now();
     try { var ta = $('#focusContent'); if (ta) ta.blur(); } catch (e) {}
+    /* 멀티노트처럼 크게쓰기 닫을 때 방금 적던 항목 위치로 분할 화면 스크롤 복원 */
+    if (closingKey) {
+      requestAnimationFrame(function () {
+        var panel = $('#notePanel');
+        var src = $('[data-field="' + closingKey + '"]');
+        var sec = src && src.closest ? src.closest('.field') : null;
+        if (panel && sec) {
+          panel.scrollTop += sec.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
+        }
+      });
+    }
   }
 
   function wireFocus() {
