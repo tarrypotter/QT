@@ -1016,3 +1016,4 @@ body.dark .main-nav a[aria-current="page"] { background: #2a3350; color: #fff; }
 body.dark .thumb { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
 .thumb.yt .thumb-date { left: auto; bottom: auto; right: 5px; top: 5px; font-size: 10px; padding: 0 6px; }
 .export-grid.apps-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.verse-hint .linked { margin-top: 0; }
