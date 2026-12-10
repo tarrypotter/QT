@@ -2319,6 +2319,8 @@
           passage: s.passage || '', service: s.service || '설교', at: nowISO(), read: false
         });
         notices.items = notices.items.slice(0, 60);
+        if (notices.known.indexOf(s.videoId) === -1) notices.known.unshift(s.videoId);
+        notices.known = notices.known.slice(0, 400);
         saveNotices();
         updateBell();
       });
