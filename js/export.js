@@ -53,7 +53,7 @@ window.QTExport = (function () {
     var meta = [];
     meta.push(dateLongKo(note.date));
     if (clean(note.passage)) meta.push(clean(note.passage));
-    var linked = sermon ? [clean(sermon.title), clean(sermon.speaker)].filter(Boolean).join(' · ') : '';
+    var linked = sermon ? clean(sermon.speaker) : ''; // 1.3.7: 제목은 위에 있으니 설교자 이름만
     return {
       title: title,
       meta: meta.join('  ·  '),
@@ -164,7 +164,7 @@ window.QTExport = (function () {
     if (doc.linked) {
       font(ctx, 23, 400);
       ctx.fillStyle = '#8b8f9a';
-      wrapText(ctx, '설교 · ' + doc.linked, PW - PAD * 2).forEach(function (line) {
+      wrapText(ctx, '설교자 · ' + doc.linked, PW - PAD * 2).forEach(function (line) {
         ensure(36);
         font(ctx, 23, 400);
         ctx.fillStyle = '#8b8f9a';
@@ -356,7 +356,7 @@ window.QTExport = (function () {
       '</style></head><body>' +
       '<h1>' + esc(doc.title) + '</h1>' +
       '<p class="meta">' + esc(doc.meta) + '</p>' +
-      (doc.linked ? '<p class="linked">설교 · ' + esc(doc.linked) + '</p>' : '') +
+      (doc.linked ? '<p class="linked">설교자 · ' + esc(doc.linked) + '</p>' : '') +
       (doc.author ? '<p class="author">작성 · ' + esc(doc.author) + '</p>' : '') +
       '<div class="rule"></div>' + body +
       '</body></html>';
@@ -392,7 +392,7 @@ window.QTExport = (function () {
     markdown: function (note, sermon, author) {
       var d = docOf(note, sermon, author);
       var y = function (v) { return /[:#\[\]{}"',&*!|>%@`]/.test(v) ? '"' + v.replace(/"/g, '\\"') + '"' : v; };
-      var props = [['날짜', d.date], ['본문', clean(note.passage)], ['설교', d.linked], ['작성', d.author]].filter(function (x) { return x[1]; });
+      var props = [['날짜', d.date], ['본문', clean(note.passage)], ['설교자', d.linked], ['작성', d.author]].filter(function (x) { return x[1]; });
       var md = '---\n' + props.map(function (x) { return x[0] + ': ' + y(x[1]); }).join('\n') + (props.length ? '\n' : '') + 'tags: [큐티, 세종월드교회]\n---\n\n';
       md += '# ' + d.title + '\n\n';
       d.sections.forEach(function (sec) { md += '## ' + sec.label + '\n' + sec.body + '\n\n'; });
@@ -400,7 +400,7 @@ window.QTExport = (function () {
     },
     html: function (note, sermon, author) {
       var d = docOf(note, sermon, author);
-      var meta = [d.meta, d.linked, d.author ? '작성 · ' + d.author : ''].filter(Boolean);
+      var meta = [d.meta, d.linked ? '설교자 · ' + d.linked : '', d.author ? '작성 · ' + d.author : ''].filter(Boolean);
       var h = '<h1 style="color:#24366b">' + esc(d.title) + '</h1>';
       if (meta.length) h += '<p style="color:#6a6e7c">' + meta.map(esc).join('<br>') + '</p>';
       d.sections.forEach(function (sec) {
