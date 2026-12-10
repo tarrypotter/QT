@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v28-20261210';
+const CACHE = 'qtlife-v29-20261210';
 const ASSETS = [
   './',
   './index.html',
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
   // 화면 이동은 네트워크 우선(새 배포 반영), 실패하면 캐시
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((r) => {
           const copy = r.clone();
           caches.open(CACHE).then((c) => c.put('./index.html', copy));
@@ -72,7 +72,7 @@ self.addEventListener('fetch', (e) => {
 
   // 코드·스타일은 네트워크 우선(고친 내용이 바로 반영), 오프라인이면 캐시
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((r) => {
         if (r && r.ok) {
           const copy = r.clone();
