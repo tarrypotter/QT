@@ -124,10 +124,10 @@ async function encryptPayload(subscription, plaintext, env) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hkdfKey2 = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   const cek = new Uint8Array(await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('Content-Encoding: aes128gcm') }, hkdfKey2, 16 * 8
+    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('Content-Encoding: aes128gcm\u0000') }, hkdfKey2, 16 * 8
   ));
   const nonce = new Uint8Array(await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('Content-Encoding: nonce') }, hkdfKey2, 12 * 8
+    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('Content-Encoding: nonce\u0000') }, hkdfKey2, 12 * 8
   ));
 
   const recordSize = 4096;
