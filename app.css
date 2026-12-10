@@ -134,6 +134,22 @@ select.quiet-select {
   padding: 0 10px; font-size: 15px; color: var(--ink); max-width: 46%;
 }
 
+/* 예배 구분 필터 — 멀티노트와 같이 모든 예배 · 수요 · 목요 · 금요 · 토요 · 주일 */
+.service-filter {
+  display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain;
+  margin: 0 0 2px; padding: 2px 1px 6px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.service-filter::-webkit-scrollbar { display: none; }
+.service-chip {
+  flex: none; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted);
+  border-radius: 999px; min-height: 34px; padding: 0 13px; font-size: 12.5px; font-weight: 700;
+  white-space: nowrap; transition: background-color .15s, color .15s, border-color .15s;
+}
+.service-chip:hover { color: var(--brand); border-color: #b6cdbd; }
+.service-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tag.service { color: #4f6a5c; background: #eef3ee; }
+
 .list-head { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 12px; }
 .list-head h2 { font-size: 18px; letter-spacing: -.03em; }
 .list-head .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -179,13 +195,21 @@ select.quiet-select {
 
 /* ---------- workspace ---------- */
 .workspace {
+  --divider-size: 48px;
   height: 100%;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 3.1fr) minmax(0, 6.9fr);
-  grid-template-areas: "script note";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--split-top, 55%)) var(--divider-size) minmax(0, 1fr);
+  grid-template-areas: "script" "divider" "note";
   background: var(--surface);
 }
 .ws-back { display: none; }
+/* 모바일: 큐티노트 접기 / 스크립트만 보기 */
+.workspace.collapsed { grid-template-rows: var(--divider-size) minmax(0, 1fr); grid-template-areas: "divider" "note"; }
+.workspace.collapsed .script-panel { display: none; }
+.workspace.note-collapsed { grid-template-rows: minmax(0, 1fr) var(--divider-size); grid-template-areas: "script" "divider"; }
+.workspace.note-collapsed .note-panel { display: none; }
 
 .script-panel {
   grid-area: script;
@@ -229,6 +253,25 @@ select.quiet-select {
 .seek { flex: 1 1 120px; min-width: 80px; accent-color: var(--brand); height: 26px; margin: 0; }
 .time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rate { border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; height: 30px; font-size: 12px; padding: 0 4px; }
+
+.video-toggle {
+  flex: none; border: 1px solid transparent; background: none; color: var(--brand);
+  font-size: 11.5px; font-weight: 750; padding: 0 4px; min-height: 30px; white-space: nowrap;
+}
+.video-toggle:hover { background: var(--soft); border-radius: 8px; }
+/* 영상 접기 — 영상만 숨기고 재생(음성)·컨트롤은 그대로 둔다
+   (스크립트 비율을 너무 좁게 잡으면 video-squeeze로 영상을 먼저 비켜 준다) */
+.workspace.video-collapsed .player,
+.workspace.video-squeeze .player { margin-top: 6px; }
+.workspace.video-collapsed .player .frame,
+.workspace.video-squeeze .player .frame {
+  height: 0 !important; min-height: 0 !important; aspect-ratio: auto;
+  overflow: hidden; border-radius: 0; pointer-events: none;
+}
+.workspace.video-collapsed .player .frame > div,
+.workspace.video-collapsed .player .frame iframe,
+.workspace.video-squeeze .player .frame > div,
+.workspace.video-squeeze .player .frame iframe { height: 180px !important; }
 
 .player-status { font-size: 11.5px; color: #7b5a2c; background: #fbf1df; border-radius: 8px; padding: 7px 10px; margin-top: 8px; line-height: 1.5; }
 .player-status a { color: #6d4d20; }
@@ -288,17 +331,32 @@ select.quiet-select {
 .transcript-empty { color: var(--muted); text-align: center; padding: 34px 16px; font-size: 13px; line-height: 1.9; }
 .transcript-empty .q { font-family: var(--serif); font-size: 40px; color: #b9cbbf; display: block; margin-bottom: 6px; }
 
-/* divider / note toggle */
+/* divider / note toggle / 비율 조절 */
 .divider {
-  grid-area: divider; display: none;
-  flex: none; align-items: center; justify-content: space-between; gap: 10px;
+  grid-area: divider; display: flex;
+  align-items: center; justify-content: flex-start; gap: 6px;
   background: var(--surface); border-top: 1px solid var(--line);
-  padding: 0 12px; min-height: 44px;
+  padding: 0 10px; min-height: 0;
 }
 .note-toggle {
-  border: 0; background: none; color: var(--brand); font-size: 13px; font-weight: 750;
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; min-height: 40px;
+  border: 0; background: none; color: var(--brand); font-size: 12.5px; font-weight: 750;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; min-height: 40px;
+  flex: none; white-space: nowrap;
 }
+.drag-grip {
+  flex: none; width: 22px; align-self: stretch; display: flex;
+  align-items: center; justify-content: center;
+  color: #6f8a7c; font-size: 15px; line-height: 1;
+  cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.drag-grip.dragging, .drag-grip:focus-visible { color: var(--brand); }
+.split-control { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; }
+.split-control input[type="range"] { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--brand); touch-action: pan-x; }
+.split-control output, .wide-split output {
+  flex: none; color: var(--brand); font-size: 11.5px; font-weight: 750;
+  font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em;
+}
+.wide-split { display: none; }
 
 /* note panel */
 .note-panel {
@@ -466,6 +524,11 @@ body.dark .sheet-body h3 { color: #a9d8bd; }
 body.dark .note-form .help { color: #93a598; }
 body.dark .verse-hint .linked { color: #9db0a2; }
 body.dark .note-title::placeholder { color: #6b7c70; }
+body.dark .service-chip { background: #222e27; }
+body.dark .service-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #10211a; }
+body.dark .tag.service { background: #24332a; color: #a9c6b4; }
+body.dark .drag-grip { color: #7f9387; }
+body.dark .drag-grip.dragging, body.dark .drag-grip:focus-visible { color: var(--brand); }
 body.dark .date-tile { background: linear-gradient(160deg, #2f6b50, #1d4b38); }
 body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(--surface); }
 
@@ -487,15 +550,7 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .sermon-grid { grid-template-columns: 1fr; gap: 8px; }
   select.quiet-select { max-width: 40%; font-size: 14px; }
 
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 54%) 44px minmax(0, 1fr);
-    grid-template-areas: "script" "divider" "note";
-  }
-  .workspace.collapsed { grid-template-rows: 44px minmax(0, 1fr); grid-template-areas: "divider" "note"; }
-  .workspace.collapsed .script-panel { display: none; }
-  .workspace.note-collapsed { grid-template-rows: minmax(0, 1fr) 44px; grid-template-areas: "script" "divider"; }
-  .workspace.note-collapsed .note-panel { display: none; }
+  .workspace { --divider-size: 48px; }
   .script-panel { padding: 9px 12px 0; border-right: 0; overflow: hidden; }
   .script-head h2 { font-size: 15px; }
   .script-head .sub { font-size: 11px; }
@@ -506,14 +561,16 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .player-bar { gap: 4px; margin-top: 7px; flex-wrap: nowrap; }
   .play-btn { width: 37px; height: 37px; }
   .jump-btn { height: 30px; padding: 0 6px; font-size: 11px; }
-  .seek { flex: 1 1 50px; min-width: 50px; height: 24px; }
+  .seek { flex: 1 1 40px; min-width: 34px; height: 24px; }
   .time { font-size: 10px; }
   .rate { height: 28px; font-size: 11px; padding: 0 2px; }
+  .video-toggle { font-size: 10.5px; padding: 0 3px; min-height: 28px; }
   .script-tools { margin: 9px 0 5px; }
   .transcript { font-size: 15px; line-height: 1.85; padding-bottom: 14px; min-height: 54px; }
   .cue { padding: 1px 2px 1px 3px; }
   .cue-text { padding: 5px 4px; }
-  .divider { display: flex; }
+  .divider { display: flex; padding: 0 9px; }
+  .note-toggle { font-size: 12px; }
   .note-panel { padding: 14px 16px 34px; }
   .note-title { font-size: 23px; }
   .note-form textarea { min-height: 104px; }
@@ -542,10 +599,38 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
   .brand-copy strong { font-size: 15.5px; }
   .main-nav a, .main-nav .nav-btn { font-size: 11.5px; padding: 7px 6px; }
   .note-panel { padding: 12px 13px 30px; }
+  .note-toggle { font-size: 11.5px; }
+  .split-control output { font-size: 11px; }
 }
 
 @media (min-width: 768px) {
-  .divider { display: none; }
+  .workspace {
+    --divider-size: 14px;
+    grid-template-columns: minmax(0, var(--split-left, calc(31% - 4.34px))) var(--divider-size) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "script divider note";
+  }
+  .workspace.collapsed { grid-template-columns: minmax(0, 1fr) var(--divider-size); grid-template-rows: minmax(0, 1fr); grid-template-areas: "script divider"; }
+  .workspace.collapsed .script-panel { display: flex; }
+  .workspace.note-collapsed { grid-template-columns: minmax(0, 1fr) var(--divider-size); grid-template-rows: minmax(0, 1fr); grid-template-areas: "script divider"; }
+  .workspace.note-collapsed .note-panel { display: none; }
+  .divider {
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    padding: 8px 0; border-top: 0; border-left: 1px solid var(--line);
+  }
+  .divider .note-toggle {
+    writing-mode: vertical-rl; flex: none; padding: 6px 0; font-size: 11px;
+    min-height: 0; justify-content: center;
+  }
+  .divider .split-control { display: none; }
+  .divider .drag-grip { width: 100%; height: 44px; align-self: auto; cursor: col-resize; }
+  .divider .drag-grip span { display: inline-block; transform: rotate(90deg); }
+  .wide-split {
+    display: flex; align-items: center; gap: 9px; margin-bottom: 14px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11.5px;
+  }
+  .wide-split input[type="range"] { width: 160px; max-width: 45%; margin: 0; accent-color: var(--brand); }
+  .ws-note-full { display: none; }
   .note-panel { padding: 22px 42px 56px; }
   .note-title { font-size: 30px; }
   .note-form textarea { font-size: 16px; min-height: 120px; }
@@ -559,7 +644,8 @@ body.dark .stat, body.dark .note-row, body.dark .sermon-card { background: var(-
 /* ---------- print (PDF 폴백: 브라우저 인쇄) ---------- */
 @media print {
   body { display: block; height: auto; overflow: visible; background: #fff; color: #111; }
-  .app-header, .main-nav, .script-panel, .divider, .toast, .sheet, .note-top .btn, .library-filters { display: none !important; }
+  .app-header, .main-nav, .script-panel, .divider, .toast, .sheet, .note-top .btn, .library-filters,
+  .wide-split, .video-toggle, .service-filter { display: none !important; }
   #main { overflow: visible; }
   .workspace { display: block; height: auto; }
   .note-panel { overflow: visible; padding: 0; }

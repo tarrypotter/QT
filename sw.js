@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v19-20261210';
+const CACHE = 'qtlife-v20-20261210b';
 const ASSETS = [
   './',
   './index.html',

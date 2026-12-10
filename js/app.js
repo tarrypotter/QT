@@ -59,6 +59,26 @@
     } catch (e) { return ''; }
   }
 
+  /* 예배 구분 — 멀티노트와 같이 설교 날짜의 요일로 나눕니다(수 3 · 목 4 · 금 5 · 토 6 · 주일 0). */
+  var SERVICES = [
+    { day: -1, label: '모든 예배' },
+    { day: 3, label: '수요예배' },
+    { day: 4, label: '목요예배' },
+    { day: 5, label: '금요예배' },
+    { day: 6, label: '토요예배' },
+    { day: 0, label: '주일예배' }
+  ];
+  function weekdayOf(iso) {
+    var d = new Date(String(iso || '') + 'T12:00:00+09:00');
+    return isNaN(d.getTime()) ? -1 : d.getUTCDay();
+  }
+  function serviceOf(iso) {
+    var w = weekdayOf(iso);
+    if (w < 0) return null;
+    for (var i = 1; i < SERVICES.length; i++) if (SERVICES[i].day === w) return SERVICES[i];
+    return null;
+  }
+
   var toastTimer;
   function toast(msg, ms) {
     var el = $('#toast');
@@ -279,16 +299,21 @@
     var p = String(s.date || '').split('-');
     var has = noteCountForSermon(s.videoId);
     var search = [s.title, s.speaker, s.passage, s.date].join(' ').toLowerCase();
-    return '<a class="sermon-card" href="#/sermon/' + encodeURIComponent(s.videoId) + '" data-search="' + esc(search) + '">' +
+    var service = serviceOf(s.date);
+    return '<a class="sermon-card" href="#/sermon/' + encodeURIComponent(s.videoId) + '" data-search="' + esc(search) + '" data-weekday="' + weekdayOf(s.date) + '">' +
       '<span class="date-tile"><b>' + esc(p[2] || '') + '</b><small>' + esc(p[1] ? Number(p[1]) + '월' : '') + '</small></span>' +
       '<span class="card-body">' +
       '<strong>' + esc(s.title) + '</strong>' +
       '<span class="card-meta">' + esc([s.passage, s.speaker].filter(Boolean).join(' · ') || fmtDot(s.date)) + '</span>' +
       '<span class="card-tags">' +
+      (service ? '<span class="tag service">' + esc(service.label) + '</span>' : '') +
       (s.source_type === 'audio' ? '<span class="tag audio">음성</span>' : '<span class="tag">유튜브</span>') +
       (has ? '<span class="tag recorded">큐티 ' + has + '</span>' : '') +
       '</span></span></a>';
   }
+
+  /* 홈 화면에서 고른 예배 구분(-1 = 모든 예배). 화면을 다시 그려도 유지합니다. */
+  var homeService = -1;
 
   function renderHome(main) {
     var cached = state.sermons;
@@ -333,6 +358,12 @@
       '<input id="sermonSearch" type="search" placeholder="제목 · 설교자 · 본문 검색" aria-label="설교 검색"></span>' +
       '<select id="sermonMonth" class="quiet-select" aria-label="기간 선택"><option value="">전체 기간</option>' + monthOpts + '</select>' +
       '</div>' +
+      '<div class="service-filter" id="serviceFilter" role="group" aria-label="예배 구분">' +
+      SERVICES.map(function (s) {
+        return '<button type="button" class="service-chip" data-service="' + s.day + '" aria-pressed="' +
+          (homeService === s.day ? 'true' : 'false') + '">' + s.label + '</button>';
+      }).join('') +
+      '</div>' +
       '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span></div>' +
       '<div class="sermon-grid" id="sermonGrid">' + (list.length ? list.map(sermonCard).join('') :
         '<div class="empty-state"><strong>아직 등록된 설교가 없어요</strong>저장소에 설교 자막이 올라오면 이곳에 나타납니다.</div>') + '</div>' +
@@ -356,7 +387,8 @@
         var id = decodeURIComponent(href.split('/').pop());
         var matched = list.filter(function (s) { return s.videoId === id; })[0];
         var okMonth = !m || (matched && String(matched.date).slice(0, 7) === m);
-        var ok = okText && okMonth;
+        var okService = homeService === -1 || Number(card.getAttribute('data-weekday')) === homeService;
+        var ok = okText && okMonth && okService;
         card.classList.toggle('hidden', !ok);
         if (ok) shown++;
       });
@@ -366,6 +398,23 @@
 
     if (q) q.addEventListener('input', apply);
     if (month) month.addEventListener('change', apply);
+
+    var filter = $('#serviceFilter', main);
+    if (filter) {
+      $$('.service-chip', filter).forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var v = Number(chip.getAttribute('data-service'));
+          homeService = homeService === v ? -1 : v;
+          $$('.service-chip', filter).forEach(function (c) {
+            c.setAttribute('aria-pressed', String(Number(c.getAttribute('data-service')) === homeService));
+          });
+          apply();
+          try { chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+        });
+      });
+    }
+
+    apply();
   }
 
   /* ================= 스크립트(자막) ================= */
@@ -433,6 +482,8 @@
       }
       setTitle(sermon.title);
 
+      var hasVideo = sermon.source_type !== 'audio' && !!sermon.videoId;
+
       main.innerHTML = '<div class="workspace" id="ws">' +
         '<aside class="script-panel">' +
         '<div class="script-head"><div class="titles"><p class="eyebrow">SERMON</p><h2>' + esc(sermon.title) + '</h2>' +
@@ -445,18 +496,34 @@
         '<button type="button" class="jump-btn" data-jump="10" aria-label="10초 후">10↷</button>' +
         '<input type="range" class="seek" id="seek" min="0" max="0" step="1" value="0" aria-label="재생 위치">' +
         '<output class="time" id="timeLabel">0:00 / --:--</output>' +
+        '<button type="button" class="video-toggle" id="videoToggle" aria-controls="playerHost" aria-expanded="true"' + (hasVideo ? '' : ' hidden') + '>영상 접기</button>' +
         '<select class="rate" id="rate" aria-label="재생 속도"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>' +
         '</div>' +
         '<div id="playerStatus" hidden></div>' +
         '<div class="script-tools"><span>스크립트 <strong id="segCount">0</strong></span><span class="grow"></span>' +
+        '<button type="button" class="chip-btn ws-note-full" id="noteFullBtn" aria-pressed="false" title="스크립트를 접고 큐티노트를 넓게 봅니다">큐티 크게</button>' +
         '<button type="button" class="chip-btn" id="followBtn" aria-pressed="true" title="재생 중인 문장을 자동으로 따라갑니다">따라가기</button>' +
         '<button type="button" class="chip-btn" id="searchBtn" aria-expanded="false">검색</button></div>' +
         '<div class="script-search" id="searchBar" hidden><input type="search" id="searchInput" placeholder="스크립트에서 찾기" aria-label="스크립트 검색">' +
         '<button type="button" id="searchClose" aria-label="검색 닫기">✕</button></div>' +
         '<div class="transcript" id="transcript" tabindex="0" role="region" aria-label="설교 스크립트"><div class="transcript-empty">스크립트를 불러오는 중…</div></div>' +
         '</aside>' +
-        '<div class="divider"><button type="button" class="note-toggle" id="noteToggle">✎ 큐티노트 크게 <span aria-hidden="true">⌃</span></button></div>' +
-        '<section class="note-panel" id="notePanel">' + editorHtml(note, { standalone: false, isNew: isNew, sermon: sermon }) + '</section>' +
+        '<div class="divider" id="wsDivider">' +
+        '<button type="button" class="note-toggle" id="noteToggle" aria-controls="notePanel" aria-expanded="true"><span aria-hidden="true">✎</span><span class="nt-label">큐티노트 접기</span></button>' +
+        '<div class="drag-grip" id="splitGrip" role="separator" tabindex="0" aria-controls="notePanel" aria-label="스크립트와 큐티노트 높이 조절" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="55" aria-valuetext="스크립트 55%, 큐티노트 45%"><span aria-hidden="true">⌄</span></div>' +
+        '<div class="split-control" id="splitControl">' +
+        '<label class="visually-hidden" for="splitSize">화면 비율</label>' +
+        '<input id="splitSize" type="range" min="20" max="80" step="1" value="55" aria-valuetext="스크립트 55%, 큐티노트 45%">' +
+        '<output id="splitValue" for="splitSize">55 : 45</output>' +
+        '</div>' +
+        '</div>' +
+        '<section class="note-panel" id="notePanel">' +
+        '<div class="wide-split" id="wideSplit">' +
+        '<label class="visually-hidden" for="wideSplitSize">화면 비율</label>' +
+        '<input id="wideSplitSize" type="range" min="20" max="78" step="1" value="31" aria-valuetext="스크립트 31%, 큐티노트 69%">' +
+        '<output id="wideSplitValue" for="wideSplitSize">31 : 69</output>' +
+        '</div>' +
+        editorHtml(note, { standalone: false, isNew: isNew, sermon: sermon }) + '</section>' +
         '</div>';
 
       var ctx = bindEditor($('#notePanel'), note, { isNew: isNew, sermon: sermon });
@@ -681,10 +748,11 @@
       var pos = (before + sep + text).length;
       try { ta.selectionStart = ta.selectionEnd = pos; } catch (e) {}
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      var ws = $('#ws');
-      if (ws && ws.classList.contains('collapsed')) {
+      var wsEl = $('#ws');
+      if (wsEl && wsEl.classList.contains('collapsed')) {
         toast('내용에 인용했어요. 아래 큐티노트에서 이어서 적어 보세요.');
       } else {
+        if (wsEl && wsEl.classList.contains('note-collapsed')) setNoteCollapsed(false, true);
         toast('내용에 인용했어요.');
         ta.focus({ preventScroll: true });
       }
@@ -722,17 +790,194 @@
     }
     if (searchInput) searchInput.addEventListener('input', debounce(function () { filterScript(searchInput.value); }, 140));
 
-    /* --- 모바일: 큐티노트 크게 / 스크립트 보기 --- */
+    /* --- 화면 분할 · 영상/큐티노트 접기 (멀티노트와 같은 조작) --- */
     var ws = $('#ws');
-    var toggle = $('#noteToggle');
-    if (toggle && ws) {
-      toggle.addEventListener('click', function () {
-        var collapsed = ws.classList.toggle('collapsed');
-        toggle.innerHTML = collapsed ? '스크립트 보기 <span aria-hidden="true">⌄</span>' : '✎ 큐티노트 크게 <span aria-hidden="true">⌃</span>';
-        var panel = $('#notePanel');
-        if (panel) panel.scrollTop = 0;
+    function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+    function lsSet(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+    var isNarrowQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+    function narrow() { return isNarrowQuery ? isNarrowQuery.matches : window.innerWidth <= 767; }
+    function dividerSize() { return narrow() ? 48 : 14; }
+    function clampSplit(n) {
+      n = Math.round(Number(n));
+      if (!isFinite(n)) n = narrow() ? 55 : 31;
+      return Math.max(20, Math.min(narrow() ? 80 : 78, n));
+    }
+
+    function applySplit(value, save) {
+      if (!ws) return;
+      var n = clampSplit(value);
+      var expr = 'calc(' + n + '% - ' + (n * dividerSize() / 100).toFixed(2) + 'px)';
+      ws.style.setProperty('--split-top', expr);   // 모바일: 위아래 비율
+      ws.style.setProperty('--split-left', expr);  // 넓은 화면: 좌우 비율
+      var text = '스크립트 ' + n + '%, 큐티노트 ' + (100 - n) + '%';
+      ['#splitSize', '#wideSplitSize'].forEach(function (sel) {
+        var el = $(sel);
+        if (!el) return;
+        el.value = String(n);
+        el.setAttribute('aria-valuetext', text);
+      });
+      var out = $('#splitValue');
+      if (out) out.textContent = n + ' : ' + (100 - n);
+      var outWide = $('#wideSplitValue');
+      if (outWide) outWide.textContent = n + ' : ' + (100 - n);
+      var gripEl = $('#splitGrip');
+      if (gripEl) {
+        gripEl.setAttribute('aria-valuenow', String(n));
+        gripEl.setAttribute('aria-valuetext', text);
+        gripEl.setAttribute('aria-orientation', narrow() ? 'horizontal' : 'vertical');
+      }
+      if (save) lsSet(narrow() ? 'qtlife.split.mobile' : 'qtlife.split.wide', String(n));
+      /* 스크립트 칸이 너무 좁으면 영상이 스크립트를 가리지 않도록 먼저 집어 둡니다. */
+      ws.classList.toggle('video-squeeze', narrow() && n < 46);
+      syncVideoButton();
+    }
+
+    function syncDivider() {
+      if (!ws) return;
+      var toggle = $('#noteToggle');
+      var label = toggle && toggle.querySelector('.nt-label');
+      var scriptOff = ws.classList.contains('collapsed');
+      var noteOff = ws.classList.contains('note-collapsed');
+      if (label) label.textContent = scriptOff ? '스크립트 보기' : noteOff ? '큐티노트 펼치기' : '큐티노트 접기';
+      if (toggle) toggle.setAttribute('aria-expanded', noteOff ? 'false' : 'true');
+      var chev = $('#splitGrip span');
+      if (chev) chev.textContent = (noteOff || scriptOff) ? '⌃' : '⌄';
+      var control = $('#splitControl');
+      if (control) control.hidden = noteOff || scriptOff;
+      var fullBtn = $('#noteFullBtn');
+      if (fullBtn) fullBtn.setAttribute('aria-pressed', scriptOff ? 'true' : 'false');
+    }
+
+    function setNoteCollapsed(on, save) {
+      if (!ws) return;
+      if (on && ws.classList.contains('collapsed')) setScriptCollapsed(false, false);
+      ws.classList.toggle('note-collapsed', !!on);
+      if (save) lsSet('qtlife.note.collapsed', on ? '1' : '0');
+      syncDivider();
+      var panel = $('#notePanel');
+      if (panel && !on) panel.scrollTop = 0;
+    }
+
+    function setScriptCollapsed(on) {
+      if (!ws) return;
+      if (on && ws.classList.contains('note-collapsed')) ws.classList.remove('note-collapsed');
+      ws.classList.toggle('collapsed', !!on);
+      if (on) lsSet('qtlife.note.collapsed', '0');
+      syncDivider();
+      var panel = $('#notePanel');
+      if (panel && on) panel.scrollTop = 0;
+    }
+
+    function setVideoCollapsed(on, save) {
+      if (!ws) return;
+      ws.classList.toggle('video-collapsed', !!on);
+      syncVideoButton();
+      if (save) lsSet('qtlife.video.collapsed', on ? '1' : '0');
+    }
+
+    function videoHidden() {
+      return !!ws && (ws.classList.contains('video-collapsed') || ws.classList.contains('video-squeeze'));
+    }
+
+    function syncVideoButton() {
+      var btn = $('#videoToggle');
+      if (!btn) return;
+      var hidden = videoHidden();
+      btn.textContent = hidden ? '영상 펼치기' : '영상 접기';
+      btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+    }
+
+    function toggleScriptOrNote() {
+      if (!ws) return;
+      if (ws.classList.contains('collapsed')) { setScriptCollapsed(false); return; }
+      setNoteCollapsed(!ws.classList.contains('note-collapsed'), true);
+    }
+
+    var noteToggle = $('#noteToggle');
+    if (noteToggle) noteToggle.addEventListener('click', toggleScriptOrNote);
+
+    var noteFullBtn = $('#noteFullBtn');
+    if (noteFullBtn) {
+      noteFullBtn.addEventListener('click', function () {
+        setScriptCollapsed(!(ws && ws.classList.contains('collapsed')));
       });
     }
+
+    var videoToggle = $('#videoToggle');
+    if (videoToggle) {
+      videoToggle.addEventListener('click', function () {
+        if (!ws) return;
+        if (!videoHidden()) { setVideoCollapsed(true, true); return; }
+        setVideoCollapsed(false, true);
+        var current = Number($('#splitSize') && $('#splitSize').value) || 0;
+        if (narrow() && current < 46) applySplit(48, true);
+      });
+    }
+
+    var splitInput = $('#splitSize');
+    if (splitInput) splitInput.addEventListener('input', function () { applySplit(splitInput.value, true); });
+    var wideInput = $('#wideSplitSize');
+    if (wideInput) wideInput.addEventListener('input', function () { applySplit(wideInput.value, true); });
+
+    /* 가운데 손잡이: 끌면 비율, 톡 치면 접기/펼치기 */
+    var grip = $('#splitGrip');
+    if (grip) {
+      var drag = null;
+      grip.addEventListener('pointerdown', function (e) {
+        if (!ws || ws.classList.contains('collapsed') || ws.classList.contains('note-collapsed')) return;
+        drag = { moved: false, wide: !narrow() };
+        try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+        grip.classList.add('dragging');
+        e.preventDefault();
+      });
+      grip.addEventListener('pointermove', function (e) {
+        if (!drag || !ws) return;
+        drag.moved = true;
+        var box = ws.getBoundingClientRect();
+        var span = drag.wide ? box.width : (box.height - 48);
+        if (span <= 0) return;
+        var ratio = drag.wide ? (e.clientX - box.left) / span * 100 : (e.clientY - box.top) / span * 100;
+        applySplit(ratio, true);
+      });
+      grip.addEventListener('pointerup', function () {
+        if (!drag) return;
+        var tapped = !drag.moved;
+        drag = null;
+        grip.classList.remove('dragging');
+        if (tapped) toggleScriptOrNote();
+      });
+      grip.addEventListener('pointercancel', function () {
+        drag = null;
+        grip.classList.remove('dragging');
+      });
+      grip.addEventListener('keydown', function (e) {
+        var back = !narrow() ? 'ArrowLeft' : 'ArrowUp';
+        var fwd = !narrow() ? 'ArrowRight' : 'ArrowDown';
+        if (e.key !== back && e.key !== fwd) return;
+        e.preventDefault();
+        var current = Number($('#splitSize') && $('#splitSize').value) || (narrow() ? 55 : 31);
+        applySplit(current + (e.key === fwd ? 5 : -5), true);
+      });
+    }
+
+    /* 저장된 비율·접기 상태 되살리기 */
+    function savedSplit() {
+      var raw = lsGet(narrow() ? 'qtlife.split.mobile' : 'qtlife.split.wide');
+      var fallback = narrow() ? 55 : 31;
+      return (raw === null || raw === '') ? fallback : Number(raw);
+    }
+    applySplit(savedSplit(), false);
+    setVideoCollapsed(lsGet('qtlife.video.collapsed') === '1', false);
+    syncDivider();
+    if (lsGet('qtlife.note.collapsed') === '1') setNoteCollapsed(true, false);
+
+    window.addEventListener('resize', debounce(function () {
+      if (!ws || !document.body.contains(ws)) return;
+      applySplit(savedSplit(), false);
+      if (!narrow()) setScriptCollapsed(false);
+      syncDivider();
+    }, 180));
   }
 
   /* ================= 큐티 편집기 ================= */
