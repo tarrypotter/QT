@@ -10,13 +10,13 @@ const t0 = Date.now();
 const iv = setInterval(() => {
   let d; try { d = f.contentDocument; } catch (e) { return; }
   if (!d) return;
-  const w = d.querySelector('.cue .w');
+  const w = [...d.querySelectorAll('[data-minute]')].find(b => b.getAttribute('data-minute') === '25');
   if (!w) return;
   clearInterval(iv);
   const s = d.querySelector('#seek');
   const lab = d.querySelector('#timeLabel');
-  const before = { readyState: d.querySelector('audio') ? d.querySelector('audio').readyState : 'no-audio-el',
-                   dur: d.querySelector('audio') ? d.querySelector('audio').duration : null,
+  const before = { readyState: 'n/a',
+                   dur: null,
                    max: s.max, val: s.value, label: lab.textContent, ms: Date.now() - t0 };
   w.click();
   setTimeout(() => {
