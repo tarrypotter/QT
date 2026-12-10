@@ -503,8 +503,13 @@ body.dark {
 }
 body.dark .app-header { background: rgba(20, 28, 23, .94); }
 body.dark .script-panel { background: #18211c; }
-body.dark .cue.active { background: #24332a; }
+body.dark .cue.active { background: #24332a; color: var(--ink); }
 body.dark .cue:hover { background: #202e26; }
+body.dark .cue-text:hover { background: #26382d; color: var(--ink); }
+body.dark .cue.active .cue-text:hover { background: transparent; }
+@media (hover: none) {
+  .cue-text:hover, body.dark .cue-text:hover { background: transparent; }
+}
 body.dark .cue .w:hover { background: #2f4a3b; }
 body.dark .cue .w.speaking { background: #35624a; color: #eafff1; }
 body.dark .minute-head:hover { background: #26352b; }
