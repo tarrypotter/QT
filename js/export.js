@@ -1,4 +1,4 @@
-/* 큐티노트 ver2 — 내보내기 (PDF / Word / 이미지)
+/* 내보내기 (PDF / Word / 이미지) — 파일 안에는 앱 이름(ver2)을 넣지 않아요
    한글이 깨지지 않도록 PDF·이미지는 브라우저 캔버스로 그려 만들고,
    Word는 UTF-8 HTML 문서(.doc)로 만듭니다. */
 window.QTExport = (function () {
@@ -41,7 +41,7 @@ window.QTExport = (function () {
 
   function clean(v) { return String(v == null ? '' : v).replace(/\r\n/g, '\n').trim(); }
 
-  function docOf(note, sermon) {
+  function docOf(note, sermon, author) {
     if (!note) throw new Error('내보낼 큐티가 없어요');
     var title = clean(note.title) || (sermon && clean(sermon.title)) || '오늘의 큐티';
     var secs = [];
@@ -59,7 +59,8 @@ window.QTExport = (function () {
       meta: meta.join('  ·  '),
       linked: linked,
       sections: secs,
-      date: clean(note.date)
+      date: clean(note.date),
+      author: clean(author)
     };
   }
 
@@ -124,7 +125,6 @@ window.QTExport = (function () {
       x.fillRect(PAD, 58, 96, 8);
       font(x, 22, 700);
       x.fillStyle = MUTED;
-      x.fillText('큐티노트 ver2', PAD + 112, 68);
       x.textAlign = 'right';
       x.fillText(dateLabel(doc.date), PW - PAD, 68);
       x.textAlign = 'left';
@@ -171,6 +171,13 @@ window.QTExport = (function () {
         ctx.fillText(line, PAD, y + 22);
         y += 34;
       });
+    }
+    if (doc.author) {
+      ensure(36);
+      font(ctx, 23, 700);
+      ctx.fillStyle = BRAND;
+      ctx.fillText('작성 · ' + doc.author, PAD, y + 22);
+      y += 34;
     }
 
     y += 26;
@@ -300,97 +307,9 @@ window.QTExport = (function () {
     return buildPdf(images);
   }
 
-  /* ---------- PNG (한 장) ---------- */
-  function pngBlob(doc) {
-    var W = 1000, PAD_X = 64;
-    var contentW = W - PAD_X * 2;
-    var measure = document.createElement('canvas').getContext('2d');
-
-    // 높이 계산 (그리는 순서와 똑같이 계산해야 잘리지 않습니다)
-    var y = 104;
-    font(measure, 46, 700);
-    y += wrapText(measure, doc.title, contentW).length * 62;
-    y += 6;
-    font(measure, 25, 400);
-    y += wrapText(measure, doc.meta, contentW).length * 38;
-    if (doc.linked) {
-      font(measure, 22, 400);
-      y += wrapText(measure, '설교 · ' + doc.linked, contentW).length * 34;
-    }
-    y += 24 + 44;
-    doc.sections.forEach(function (sec) {
-      y += 50;
-      font(measure, 26, 400);
-      y += wrapText(measure, sec.body, contentW).length * 44;
-      y += 28;
-    });
-    y += 96;
-    var H = Math.min(Math.max(Math.round(y), 600), 12000);
-
-    var c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    var ctx = c.getContext('2d', { alpha: false });
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(16, 16, W - 32, H - 32);
-    ctx.fillStyle = BRAND;
-    ctx.fillRect(PAD_X, 52, 84, 7);
-    font(ctx, 19, 700);
-    ctx.fillStyle = MUTED;
-    ctx.fillText('큐티노트 ver2', PAD_X + 98, 61);
-
-    var cy = 104;
-    font(ctx, 46, 700);
-    wrapText(ctx, doc.title, contentW).forEach(function (line) {
-      ctx.fillStyle = INK; font(ctx, 46, 700);
-      ctx.fillText(line, PAD_X, cy + 40);
-      cy += 62;
-    });
-    cy += 6;
-    font(ctx, 25, 400);
-    ctx.fillStyle = MUTED;
-    wrapText(ctx, doc.meta, contentW).forEach(function (line) {
-      ctx.fillStyle = MUTED; font(ctx, 25, 400);
-      ctx.fillText(line, PAD_X, cy + 26);
-      cy += 38;
-    });
-    if (doc.linked) {
-      wrapText(ctx, '설교 · ' + doc.linked, contentW).forEach(function (line) {
-        ctx.fillStyle = '#8b8f9a'; font(ctx, 22, 400);
-        ctx.fillText(line, PAD_X, cy + 22);
-        cy += 34;
-      });
-    }
-    cy += 24;
-    ctx.fillStyle = LINE;
-    ctx.fillRect(PAD_X, cy, contentW, 2);
-    cy += 44;
-
-    doc.sections.forEach(function (sec, i) {
-      ctx.fillStyle = BRAND; font(ctx, 24, 700);
-      ctx.fillText(pad2(i + 1), PAD_X, cy + 20);
-      ctx.fillStyle = INK; font(ctx, 29, 700);
-      ctx.fillText(sec.label, PAD_X + 48, cy + 21);
-      cy += 50;
-      font(ctx, 26, 400);
-      wrapText(ctx, sec.body, contentW).forEach(function (line) {
-        ctx.fillStyle = '#2a2e3b'; font(ctx, 26, 400);
-        if (line) ctx.fillText(line, PAD_X, cy + 28);
-        cy += 44;
-      });
-      cy += 28;
-    });
-
-    ctx.fillStyle = LINE;
-    ctx.fillRect(PAD_X, H - 62, contentW, 1);
-    font(ctx, 18, 400);
-    ctx.fillStyle = '#8b8f9a';
-    ctx.fillText('한 줄의 큐티가, 오늘의 삶을 바꿉니다.', PAD_X, H - 34);
-    ctx.textAlign = 'right';
-    ctx.fillText(dateLabel(doc.date), W - PAD_X, H - 34);
-    ctx.textAlign = 'left';
-
+  /* ---------- 이미지 (1.3.2: PDF처럼 쪽마다 한 장씩) ----------
+     길게 한 장으로 만들면 휴대폰에서 보기 힘들어서, PDF와 같은 A4 쪽으로 나눠 여러 장으로 만듭니다. */
+  function canvasToPng(c) {
     // iOS 공유 시트는 클릭 직후(사용자 제스처 안)에 열려야 하므로 동기로 만듭니다.
     var url = c.toDataURL('image/png');
     var b64 = url.split(',')[1];
@@ -399,6 +318,10 @@ window.QTExport = (function () {
     var arr = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     return new Blob([arr], { type: mime });
+  }
+
+  function pngBlobs(doc) {
+    return renderPdfPages(doc).map(canvasToPng);
   }
 
   /* ---------- Word (.doc, UTF-8) ---------- */
@@ -426,7 +349,8 @@ window.QTExport = (function () {
       'body{font-family:"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:11pt;line-height:1.9;color:#212531}' +
       'h1{font-size:22pt;line-height:1.4;margin:0 0 8pt;font-weight:700}' +
       '.meta{font-size:10pt;color:#6a6e7c;margin:0 0 4pt}' +
-      '.linked{font-size:9pt;color:#8b8f9a;margin:0 0 16pt}' +
+      '.linked{font-size:9pt;color:#8b8f9a;margin:0 0 4pt}' +
+      '.author{font-size:9.5pt;color:#213266;font-weight:700;margin:0 0 16pt}' +
       '.rule{border-top:1px solid #dfe1e6;margin:14pt 0 18pt}' +
       '.sec{margin:0 0 16pt}' +
       'h2{font-size:12pt;color:#213266;margin:0 0 6pt;font-weight:700}' +
@@ -437,8 +361,9 @@ window.QTExport = (function () {
       '<h1>' + esc(doc.title) + '</h1>' +
       '<p class="meta">' + esc(doc.meta) + '</p>' +
       (doc.linked ? '<p class="linked">설교 · ' + esc(doc.linked) + '</p>' : '') +
+      (doc.author ? '<p class="author">작성 · ' + esc(doc.author) + '</p>' : '') +
       '<div class="rule"></div>' + body +
-      '<div class="foot">한 줄의 큐티가, 오늘의 삶을 바꿉니다. · 세종월드교회 큐티노트 ver2</div>' +
+      '<div class="foot">한 줄의 큐티가, 오늘의 삶을 바꿉니다.</div>' +
       '</body></html>';
 
     return new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
@@ -448,19 +373,26 @@ window.QTExport = (function () {
     return String(text || '').replace(/[\\/:*?"<>|#%&{}$!'@`+=\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
   }
 
-  function filename(note, sermon, ext) {
+  function filename(note, sermon, ext, author, page) {
     var date = clean(note && note.date) || 'qt';
     var title = clean(note && note.title) || clean(sermon && sermon.title) || '큐티';
-    return 'QT_' + date + '_' + (safeName(title) || 'note') + '.' + ext;
+    var who = safeName(author);
+    return 'QT_' + date + '_' + (safeName(title) || 'note') + (who ? '_' + who : '') + (page ? '_' + page : '') + '.' + ext;
   }
 
   return {
     docOf: docOf,
-    pdf: function (note, sermon) { return { blob: pdfBlob(docOf(note, sermon)), name: filename(note, sermon, 'pdf') }; },
-    png: function (note, sermon) {
-      return { blob: pngBlob(docOf(note, sermon)), name: filename(note, sermon, 'png') };
+    pdf: function (note, sermon, author) { return { blob: pdfBlob(docOf(note, sermon, author)), name: filename(note, sermon, 'pdf', author) }; },
+    /* 이미지는 여러 장: { files: [{blob, name}, ...] } */
+    png: function (note, sermon, author) {
+      var blobs = pngBlobs(docOf(note, sermon, author));
+      return {
+        files: blobs.map(function (b, i) {
+          return { blob: b, name: filename(note, sermon, 'png', author, blobs.length > 1 ? (i + 1) : 0) };
+        })
+      };
     },
-    word: function (note, sermon) { return { blob: wordBlob(docOf(note, sermon)), name: filename(note, sermon, 'doc') }; },
+    word: function (note, sermon, author) { return { blob: wordBlob(docOf(note, sermon, author)), name: filename(note, sermon, 'doc', author) }; },
     sections: SECTIONS
   };
 })();

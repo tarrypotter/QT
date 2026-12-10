@@ -2293,6 +2293,8 @@
       eyebrow: 'SETTINGS',
       title: '설정',
       body:
+        '<div class="field-row"><div><div class="label">내 이름</div><div class="desc">PDF·Word·이미지에 ‘작성 · 이름’으로 들어가요</div></div>' +
+        '<input id="authorInput" class="author-input" type="text" maxlength="20" placeholder="예: 11기 홍길동" value="' + esc(state.prefs.author || '') + '"></div>' +
         '<div class="field-row"><div><div class="label">화면 모드</div><div class="desc">밤에 눈이 편한 어두운 화면</div></div>' +
         '<select id="themeSelect"><option value="system"' + (theme === 'system' ? ' selected' : '') + '>기기 설정에 맞춤</option>' +
         '<option value="light"' + (theme === 'light' ? ' selected' : '') + '>라이트</option>' +
@@ -2318,10 +2320,12 @@
         '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
         '<a class="btn quiet small" href="./legacy.html">열기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.1)</summary><ul class="cl-list"><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.2)</summary><ul class="cl-list"><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 
       onMount: function (body) {
+        var author = $('#authorInput', body);
+        author.addEventListener('input', function () { setAuthor(author.value); });
         var sel = $('#themeSelect', body);
         sel.addEventListener('change', function () {
           state.prefs.theme = sel.value;
@@ -2357,7 +2361,7 @@
   function downloadBackup() {
     var data = {
       app: 'qt-life', version: 2, exportedAt: nowISO(),
-      notes: state.notes, prefs: { theme: state.prefs.theme || 'system' }
+      notes: state.notes, prefs: { theme: state.prefs.theme || 'system', author: getAuthor() }
     };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
     downloadBlob(blob, 'qt-life-backup-' + todayISO() + '.json');
@@ -2559,6 +2563,75 @@
     return Promise.resolve();
   }
 
+  /* ================= 내 이름 (1.3.2) =================
+     큐티를 저장·공유할 때 파일에 '작성 · 이름'으로 들어가요. 이 기기에만 저장돼요. */
+  function getAuthor() { return String(state.prefs.author || '').trim(); }
+  function setAuthor(v) {
+    state.prefs.author = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    persist();
+  }
+  function askAuthor(fromExport) {
+    openSheet({
+      eyebrow: 'WELCOME',
+      title: '이름을 알려 주세요',
+      body: '<p style="margin-top:0">큐티를 저장하거나 공유할 때 파일에 <b>‘작성 · 이름’</b>으로 들어가요. 누가 쓴 큐티인지 보여서 나누기 좋아요.</p>' +
+        '<input id="askAuthorInput" class="author-input wide" type="text" maxlength="20" placeholder="예: 11기 홍길동" value="' + esc(getAuthor()) + '" autocomplete="name">' +
+        '<p class="export-note">이 기기에만 저장되고, 설정 → 내 이름에서 언제든 바꿀 수 있어요.</p>' +
+        '<div class="sheet-actions"><button type="button" class="btn quiet" data-later>나중에</button>' +
+        '<button type="button" class="btn" data-save-author>저장</button></div>',
+      onMount: function (body) {
+        var input = $('#askAuthorInput', body);
+        var save = function () {
+          if (!input.value.trim()) { input.focus(); toast('이름을 적어 주세요.'); return; }
+          setAuthor(input.value);
+          closeSheet();
+          toast(fromExport ? '이름을 저장했어요. 다시 저장·공유를 눌러 주세요.' : '이름을 저장했어요.');
+        };
+        $('[data-save-author]', body).addEventListener('click', save);
+        $('[data-later]', body).addEventListener('click', closeSheet);
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+      }
+    });
+  }
+  /* 처음 들어오면 한 번만 물어봐요. 다른 창이 떠 있으면 닫힐 때까지 기다려요. */
+  function maybeAskAuthor() {
+    if (getAuthor() || state.prefs.authorAsked) return;
+    var tries = 0;
+    (function wait() {
+      var dlg = $('#sheet'), focus = $('#focusDialog');
+      if ((dlg && dlg.open) || (focus && focus.open)) {
+        if (++tries < 40) setTimeout(wait, 1500);
+        return;
+      }
+      state.prefs.authorAsked = true;
+      persist();
+      askAuthor(false);
+    })();
+  }
+
+  function shareOrDownloadFiles(list, title) {
+    if (list.length === 1) return shareOrDownload(list[0].blob, list[0].name, title);
+    var files = null;
+    try { files = list.map(function (f) { return new File([f.blob], f.name, { type: f.blob.type }); }); } catch (e) { files = null; }
+    var canShare = false;
+    try { canShare = !!(files && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (e) { canShare = false; }
+    if (canShare) {
+      return navigator.share({ files: files, title: title || list[0].name }).then(function () {
+        toast('이미지 ' + list.length + '장을 공유 창에 담았어요. 보낼 곳을 골라 주세요.');
+      }).catch(function (err) {
+        if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) { toast('공유를 취소했어요.'); return; }
+        downloadFiles(list);
+        toast('공유를 열지 못해 이미지 ' + list.length + '장을 파일로 저장했어요.', 4200);
+      });
+    }
+    downloadFiles(list);
+    toast('이 브라우저는 공유 창을 지원하지 않아 이미지 ' + list.length + '장을 파일로 저장했어요.', 4200);
+    return Promise.resolve();
+  }
+  function downloadFiles(list) {
+    list.forEach(function (f, i) { setTimeout(function () { downloadBlob(f.blob, f.name); }, i * 400); });
+  }
+
   function openExportSheet(note, sermon) {
     var doc;
     try { doc = QTExport.docOf(note, sermon); }
@@ -2567,7 +2640,9 @@
     openSheet({
       eyebrow: 'SAVE & SHARE',
       title: '큐티 저장 · 공유',
-      body: '<p style="font-size:13px;color:#6a6e7c;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) + '</p>' +
+      body: '<p style="font-size:13px;color:#6a6e7c;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) +
+        (getAuthor() ? ' · 작성 ' + esc(getAuthor()) : '') + '</p>' +
+        (getAuthor() ? '' : '<p class="author-hint">이름을 설정하면 파일에 ‘작성 · 이름’이 들어가요. <button type="button" class="link-btn" data-set-author>이름 설정</button></p>') +
         '<div class="export-section-label">📥 파일 저장</div>' +
         '<div class="export-grid">' +
         '<button type="button" class="btn quiet" data-act="pdf" data-share="0">PDF 저장</button>' +
@@ -2582,6 +2657,8 @@
         '</div>' +
         '<p class="export-note">한글이 깨지지 않도록 PDF·이미지는 글자를 그림으로 그려 만들고(서버 없이 이 기기에서), Word는 .doc 파일로 저장돼요. 공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>',
       onMount: function (body) {
+        var setA = $('[data-set-author]', body);
+        if (setA) setA.addEventListener('click', function () { askAuthor(true); });
         $$('[data-act]', body).forEach(function (btn) {
           btn.addEventListener('click', function () {
             var kind = btn.getAttribute('data-act');
@@ -2593,10 +2670,18 @@
             var restore = function () { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; };
             // 공유 시트는 클릭한 그 순간(사용자 제스처) 안에서 열려야 하므로 동기로 만듭니다.
             try {
-              var out;
-              if (kind === 'pdf') out = QTExport.pdf(note, sermon);
-              else if (kind === 'word') out = QTExport.word(note, sermon);
-              else out = QTExport.png(note, sermon);
+              var out, who = getAuthor();
+              if (kind === 'png') {
+                out = QTExport.png(note, sermon, who);
+                if (!out || !out.files || !out.files.length) throw new Error('이미지를 만들지 못했어요');
+                if (share) { Promise.resolve(shareOrDownloadFiles(out.files, doc.title)).then(restore, restore); return; }
+                downloadFiles(out.files);
+                toast('이미지 ' + out.files.length + '장을 저장했어요. 사진·다운로드 폴더를 확인해 주세요.', 4000);
+                restore();
+                return;
+              }
+              if (kind === 'pdf') out = QTExport.pdf(note, sermon, who);
+              else out = QTExport.word(note, sermon, who);
               if (!out || !out.blob) throw new Error('파일을 만들지 못했어요');
               if (share) {
                 Promise.resolve(shareOrDownload(out.blob, out.name, doc.title)).then(restore, restore);
@@ -2657,6 +2742,7 @@
     }
     updateNavCount();
     render();
+    setTimeout(maybeAskAuthor, 900);
 
     // 서비스워커가 푸시를 받으면 앱을 열어 둔 상태에서도 배지·토스트를 맞춥니다.
     if ('serviceWorker' in navigator) {
