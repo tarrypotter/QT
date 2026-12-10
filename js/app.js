@@ -217,16 +217,31 @@
     }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   }
 
+  var REMOTE_CAPTIONS = 'https://qt-life-sermon-20261109.web.app/captions/';
   function loadSermons(force) {
     if (state.sermons.length && !force) return Promise.resolve(state.sermons);
     if (loadingSermons) return loadingSermons;
+    // 멀티노트(ver1)에 새로 등록된 설교도 함께 보여 줍니다. ver2 목록에 없는 설교만 멀티노트에서 가져와요.
+    var remoteList = fetch(REMOTE_CAPTIONS + 'index.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .catch(function () { return []; });
     loadingSermons = fetch('captions/index.json', { cache: 'no-cache' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
       .then(function (list) {
+        return remoteList.then(function (remote) {
+          var have = {};
+          list.forEach(function (s) { if (s && s.videoId) have[s.videoId] = true; });
+          var extra = (Array.isArray(remote) ? remote : []).filter(function (s) { return s && s.videoId && !have[s.videoId]; });
+          return { list: list.concat(extra), remoteIds: extra.map(function (s) { return s.videoId; }) };
+        });
+      })
+      .then(function (got) {
+        var list = got.list;
         state.sermons = normalizeSermons(list);
+        state.sermons.forEach(function (s) { if (got.remoteIds.indexOf(s.videoId) >= 0) s.remote = true; });
         if (!state.sermons.length) throw new Error('설교 목록이 비어 있어요');
         try { localStorage.setItem(LS_SERMONS, JSON.stringify({ at: Date.now(), list: state.sermons })); } catch (e) {}
         return state.sermons;
@@ -688,7 +703,7 @@
       if (seg) seg.textContent = '0';
     }
 
-    fetch('captions/' + encodeURIComponent(sermon.videoId) + '.json', { cache: 'no-cache' })
+    fetch((sermon.remote ? REMOTE_CAPTIONS : 'captions/') + encodeURIComponent(sermon.videoId) + '.json', { cache: 'no-cache' })
       .then(function (r) {
         if (r.status === 404) return null; // 아직 자막이 등록되지 않은 설교
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1309,6 +1324,8 @@
   }
 
   function renderLibrary(main) {
+    // 설교 목록을 아직 못 받았으면(나의 큐티로 바로 들어온 경우) 받은 뒤 다시 그려서 설교 제목이 보이게 합니다.
+    if (!state.sermons.length) loadSermons().then(function () { if (state.route.name === 'notes') render(); }).catch(function () {});
     var notes = sortedNotes().filter(function (n) { return !isEmptyNote(n); });
     var today = todayISO();
     var thisMonth = today.slice(0, 7);
@@ -2252,6 +2269,7 @@
 
         '<h3>기록 백업</h3>' +
         '<p>이 기기에 저장된 큐티 <b>' + total + '개</b>' + (lastBackup ? ' · 마지막 백업 ' + lastBackup : '') + '</p>' +
+        '<p class="export-note" style="margin-top:4px">멀티노트(ver1)에서 받은 JSON 백업도 불러올 수 있어요. 여기서 저장한 백업은 멀티노트 설정에서도 불러와져요.</p>' +
         '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px">' +
         '<button type="button" class="btn quiet" data-backup>JSON 백업 저장</button>' +
         '<button type="button" class="btn quiet" data-import>JSON 불러오기</button></div>' +
@@ -2268,6 +2286,8 @@
         '<button type="button" class="btn quiet small" data-install>안내 보기</button></div>' +
         '<div class="field-row"><div><div class="label">이전 로컬 앱(v5.5)</div><div class="desc">실천 체크·성장 기록 등 v5.5 전체 기능</div></div>' +
         '<a class="btn quiet small" href="./legacy.html">열기 ↗</a></div>' +
+        '<h3>업데이트 내역</h3>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.2.10)</summary><ul class="cl-list"><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
 
       onMount: function (body) {
@@ -2339,10 +2359,18 @@
 
   function sanitizeNote(n) {
     if (!isNote(n)) return null;
+    // 멀티노트(ver1) 백업: 정리노트(kind=presentation)는 ver2에 없어서 건너뜁니다.
+    if (n.kind === 'presentation') return null;
     var out = newNote({});
     Object.keys(out).forEach(function (k) { if (n[k] != null && typeof n[k] !== 'object') out[k] = String(n[k]); });
     if (n.sermonId) out.sermonId = String(n.sermonId);
-    out.id = String(n.id);
+    // 멀티노트(ver1) 백업은 설교를 source.videoId 로 기억해요.
+    else if (n.source && typeof n.source === 'object' && n.source.videoId) out.sermonId = String(n.source.videoId);
+    // 멀티노트는 제목 칸에 설교 제목을 미리 넣어 둬요. ver2는 빈 제목이면 설교 제목을 보여 주므로 비워 둡니다.
+    if (n.source && typeof n.source === 'object' && n.source.name && out.title === String(n.source.name)) out.title = '';
+    // 멀티노트로 보냈다가 돌아온 ver2 기록은 원래 ID(v2Id)로 되돌려 겹치지 않게 합니다.
+    out.id = String(n.v2Id || n.id);
+    if (isEmptyNote(out)) return null;
     return out;
   }
 

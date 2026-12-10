@@ -937,3 +937,11 @@ body.dark .cal-cell.sel i { background: #10211a; }
 .test-btn:disabled { background: #f2f5f2; border-color: var(--line); color: var(--muted); }
 body.dark .test-btn { background: #222e27; }
 body.dark .test-btn:disabled { background: #1b2620; }
+
+/* 1.2.10: 설정 > 업데이트 내역 */
+.changelog { border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+.changelog summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.changelog .cl-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; line-height: 1.6; }
+.changelog .cl-list > li { padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.changelog .cl-list ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.changelog .cl-date { font-size: 12px; color: var(--muted); margin-left: 6px; }
