@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>premetadata-test</title></head>
+<body>
+<iframe id="m" src="./index.html?v=race2#/sermon/a_261203001" style="width:390px;height:844px;border:0"></iframe>
+<pre id="out">running</pre>
+<script>
+const f = document.getElementById('m');
+const out = document.getElementById('out');
+const t0 = Date.now();
+const iv = setInterval(() => {
+  let d; try { d = f.contentDocument; } catch (e) { return; }
+  if (!d) return;
+  const w = d.querySelector('.cue .w');
+  if (!w) return;
+  clearInterval(iv);
+  const s = d.querySelector('#seek');
+  const lab = d.querySelector('#timeLabel');
+  const before = { readyState: d.querySelector('audio') ? d.querySelector('audio').readyState : 'no-audio-el',
+                   dur: d.querySelector('audio') ? d.querySelector('audio').duration : null,
+                   max: s.max, val: s.value, label: lab.textContent, ms: Date.now() - t0 };
+  w.click();
+  setTimeout(() => {
+    const after = { max: s.max, val: s.value, label: lab.textContent, ms: Date.now() - t0 };
+    setTimeout(() => {
+      const later = { max: s.max, val: s.value, label: lab.textContent, ms: Date.now() - t0 };
+      const res = { before, after, later };
+      document.title = 'RACE ' + JSON.stringify(res);
+      out.textContent = JSON.stringify(res, null, 1);
+    }, 2500);
+  }, 350);
+}, 5);
+</script>
+</body></html>
