@@ -28,7 +28,7 @@ window.QTPlayer = (function () {
 
   function startTimer() {
     stopTimer();
-    timer = setInterval(emitTime, 250);
+    timer = setInterval(emitTime, 100); /* 멀티노트처럼 0.1초마다 확인 */
   }
   function stopTimer() {
     if (timer) { clearInterval(timer); timer = null; }
