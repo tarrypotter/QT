@@ -1022,3 +1022,19 @@ body.dark .thumb { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
 .icon-notice { text-align: center; margin: 4px 0 10px; }
 .icon-notice img { display: block; margin: 0 auto; width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 18px rgba(20,30,70,.25); }
 .icon-steps { margin: 0 0 8px; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+
+/* 1.3.16 음성 설교 그림: 제목·본문·설교자 (유튜브 설교 그림처럼, 색은 새벽 하늘) */
+.thumb.audio-card { container-type: inline-size; }
+.audio-card .dawn-sun { left: 82%; bottom: -34%; width: 44%; opacity: .8; }
+.audio-card::after { content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(90deg, rgba(16,24,58,.72) 0, rgba(16,24,58,.35) 62%, rgba(16,24,58,0) 100%); }
+.audio-card > span:not(.dawn-sun) { position: absolute; z-index: 2; left: 7%; right: 7%; color: #fff; line-height: 1.15; }
+.ac-svc { top: 7%; display: flex; align-items: center; gap: 3px; font-size: 7.5cqw; font-weight: 700; color: #f3dca4 !important; letter-spacing: .02em; }
+.ac-mic { display: inline-grid; width: 9cqw; height: 9cqw; }
+.ac-mic svg { width: 100%; height: 100%; }
+.ac-title { top: 22%; font-size: 13.5cqw; font-weight: 900; letter-spacing: -.02em; word-break: keep-all;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ac-passage { top: 58%; font-size: 7cqw; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-speaker { left: 7% !important; right: auto !important; bottom: 8%; font-size: 6.8cqw; font-weight: 700; white-space: nowrap;
+  padding: .5cqw 3cqw; border-radius: 999px; background: rgba(243,220,164,.92); color: #1c2a5e !important; }
+.audio-card .thumb-date { font-size: 6.8cqw; padding: 0 3cqw; bottom: 8%; right: 6% !important; left: auto !important; }
