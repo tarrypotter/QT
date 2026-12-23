@@ -12,6 +12,25 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  /* 1.5.0: 이모지 대신 같은 굵기의 선 아이콘 한 벌을 써요. */
+  var ICONS = {
+    megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    play: '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>',
+    key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+    bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>',
+    file: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    headphones: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+  };
+  function ic(name) {
+    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || '') + '</svg>';
+  }
   function uid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
@@ -417,7 +436,7 @@
       '<div class="service-filter" id="serviceFilter" role="group" aria-label="예배 구분">' +
       SERVICES.map(function (s) {
         return '<button type="button" class="service-chip" data-service="' + s.day + '" aria-label="' + s.label + '" aria-pressed="' +
-          (homeService === s.day ? 'true' : 'false') + '">' + s.label + '</button>';
+          (homeService === s.day ? 'true' : 'false') + '"><span class="lg">' + s.label + '</span><span class="sm">' + s.short + '</span></button>';
       }).join('') +
       '</div>' +
       '<div class="list-head"><h2>설교</h2><span class="count" id="sermonCount">' + list.length + '편</span></div>' +
@@ -586,7 +605,7 @@
 
       main.innerHTML = '<div class="workspace" id="ws">' +
         '<aside class="script-panel">' +
-        '<div class="script-head"><div class="titles"><p class="eyebrow">SERMON</p><h2>' + esc(sermon.title) + '</h2>' +
+        '<div class="script-head"><div class="titles"><h2>' + esc(sermon.title) + '</h2>' +
         '<p class="sub">' + esc(fmtDot(sermon.date)) + (sermon.speaker ? ' · ' + esc(sermon.speaker) : '') + (sermon.passage ? ' · ' + esc(sermon.passage) : '') + '</p></div>' +
         '<a class="icon-btn" href="#/sermons" aria-label="설교 목록으로">‹</a></div>' +
         '<div class="player" id="playerHost"></div>' +
@@ -1297,7 +1316,7 @@
       linked = '<span class="linked">설교 · ' + esc(opts.sermon.title) + ' (' + esc(fmtDot(opts.sermon.date)) + ')</span>';
     }
     return '<div class="note-top">' +
-      (opts.standalone ? '<a class="btn ghost small" href="#/notes">‹ 나의 큐티</a>' : '<span class="eyebrow">MY JOURNAL</span>') +
+      (opts.standalone ? '<a class="btn ghost small" href="#/notes">‹ 나의 큐티</a>' : '<span class="eyebrow">오늘의 큐티</span>') +
       '<span class="save-status" id="saveStatus">' + (opts.isNew ? '새 큐티' : '저장됨') + '</span>' +
       '<button type="button" class="btn quiet small" data-export>저장 · 공유</button>' +
       '</div>' +
@@ -1489,7 +1508,7 @@
     var monthCount = notes.filter(function (n) { return String(n.date || '').slice(0, 7) === thisMonth; }).length;
 
     main.innerHTML = '<div class="library">' +
-      '<div class="library-head"><div><p class="eyebrow">MY QUIET TIME</p><h1>나의 큐티</h1></div><span class="spacer"></span>' +
+      '<div class="library-head"><div><h1>나의 큐티</h1></div><span class="spacer"></span>' +
       '<button type="button" class="btn small" data-new-note>＋ 새 큐티</button></div>' +
       '<div class="stats">' +
       '<div class="stat"><strong>' + notes.length + '</strong><span>남긴 기록</span></div>' +
@@ -1497,7 +1516,7 @@
       '<div class="stat"><strong>' + monthCount + '</strong><span>이번 달 기록</span></div>' +
       '</div>' +
       '<details class="cal-card" id="calCard">' +
-      '<summary><span aria-hidden="true">🗓</span> 달력으로 찾기<span class="cal-chev" aria-hidden="true">⌄</span></summary>' +
+      '<summary><span class="cal-ic" aria-hidden="true">' + ic('calendar') + '</span>달력으로 찾기<span class="cal-chev" aria-hidden="true">⌄</span></summary>' +
       '<div class="cal-head"><button type="button" data-cal-nav="-1" aria-label="이전 달">‹</button>' +
       '<strong id="calMonth"></strong>' +
       '<button type="button" data-cal-nav="1" aria-label="다음 달">›</button></div>' +
@@ -1740,7 +1759,7 @@
   /* ================= 홈 공지사항 (접고 펼치기 · 안쪽 아코디언) ================= */
   function accItem(icon, title, bodyHtml) {
     return '<details class="notice-acc"><summary>' +
-      '<span class="acc-ic" aria-hidden="true">' + icon + '</span>' +
+      '<span class="acc-ic" aria-hidden="true">' + ic(icon) + '</span>' +
       '<span class="acc-t">' + title + '</span>' +
       '<span class="acc-chev" aria-hidden="true">⌄</span></summary>' +
       '<div class="acc-body">' + bodyHtml + '</div></details>';
@@ -1750,20 +1769,20 @@
     var open = false;
     return '<section class="notice-card' + (open ? ' open' : '') + '" id="noticeCard">' +
       '<button type="button" class="notice-summary" data-notice-toggle aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="noticeBody">' +
-      '<span class="notice-ic" aria-hidden="true">📢</span>' +
+      '<span class="notice-ic" aria-hidden="true">' + ic('megaphone') + '</span>' +
       '<span class="notice-line"><strong>큐티노트</strong> 공지 · 사용 안내</span>' +
       '<span class="notice-tag">' + (open ? '접기' : '펼치기') + '</span>' +
       '<span class="notice-chev" aria-hidden="true">' + (open ? '⌃' : '⌄') + '</span>' +
       '</button>' +
       '<div class="notice-body" id="noticeBody"' + (open ? '' : ' hidden') + '>' +
-      accItem('🙏', '예배 안내 · 교회 유튜브 함께해 주세요',
+      accItem('play', '예배 안내 · 교회 유튜브 함께해 주세요',
         '<p>주일·수요·금요 예배 말씀은 <b>유튜브 영상</b>으로, 목요·토요 예배 말씀은 <b>음성 설교</b>로 멀티노트와 큐티노트 ver2에 함께 올라옵니다. 놓친 말씀도 언제든 편하게 다시 들어 보세요.</p>' +
         '<p>교회 유튜브 채널에서 <b>좋아요, 구독, 알림 설정</b>까지 꼭 눌러 주시고, 평소에도 영상을 자주 열어 함께 시청해 주세요.</p>' +
         '<p>가족분들이나 주변 지인분들께도 채널을 소개해 주시고, 옆 사람에게도 좋아요·구독·알림 설정을 꼭 부탁해 주세요. 혹시 같은 교인인데 아직 안 눌러 두셨다면, 웃으면서 따끔하게(?) 한마디 전해 주세요!</p>' +
         '<a class="mini-link" href="' + YOUTUBE_URL + '" target="_blank" rel="noopener">교회 유튜브 채널 바로가기 ↗</a>') +
 
 
-      accItem('🔑', '새 기능 · PC에서 쓰다가 휴대폰으로 이어 쓰기 (코드 보관함)',
+      accItem('key', '새 기능 · PC에서 쓰다가 휴대폰으로 이어 쓰기 (코드 보관함)',
         '<p>로그인 없이 <b>코드 하나</b>로 PC·휴대폰·태블릿에서 같은 큐티를 이어서 쓸 수 있어요.</p>' +
         '<p><b>처음 한 번만 하면 돼요</b></p>' +
         '<ol class="notice-steps">' +
@@ -1779,19 +1798,19 @@
         '<p>코드는 꼭 적어 두시고, <b>다른 사람에게는 알려 주지 마세요.</b> 코드를 아는 사람은 내 큐티를 볼 수 있어요. 코드가 새어 나갔다면 <b>새 코드로 바꾸기</b>를 누르세요. JSON 백업도 그대로 쓸 수 있어요.</p>' +
         '<button type="button" class="mini-link" data-open-settings>설정에서 코드 만들기 →</button>') +
 
-      accItem('💡', 'ver1(멀티노트)이랑 뭐가 달라요?',
+      accItem('bulb', 'ver1(멀티노트)이랑 뭐가 달라요?',
         '<p>지금 이 앱은 <b>로그인 없이</b> 가볍게 쓰는 버전이에요. 큐티는 이 기기에 남고, 원하면 <b>코드 보관함</b>으로 다른 기기와 맞출 수 있어요.</p>' +
         '<p><b>ver1(멀티노트)</b>은 계정에 저장하고 부서별 제출까지 되는, 이것저것 실험해 온 초기 버전이에요.</p>' +
         '<p>새 설교 등록은 두 버전이 <b>같이</b> 이뤄져서, 어느 쪽을 열어도 새 말씀이 보여요.</p>' +
         '<a class="mini-link" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 멀티노트 열어 보기 ↗</a>') +
 
-      accItem('💾', '기기 바꾸기 전, 딱 하나만 하세요',
+      accItem('save', '기기 바꾸기 전, 딱 하나만 하세요',
         '<p>가장 쉬운 방법은 <b>코드 보관함</b>이에요(위 안내). 파일로 옮기고 싶으면 아래처럼 하세요.</p>' +
         '<ul><li><b>설정 → JSON 백업 저장</b> → 파일 하나로 내려받기</li>' +
         '<li>새 기기에서 <b>설정 → JSON 불러오기</b> (병합 / 덮어쓰기 선택)</li></ul>' +
         '<p>브라우저 기록·캐시를 지우거나 앱을 삭제하면 그 기록도 같이 사라져요. 아이폰은 파일 앱, 안드로이드는 다운로드 폴더에 저장됩니다.</p>') +
 
-      accItem('📄', '큐티, 카톡으로 바로 보내기',
+      accItem('file', '큐티, 카톡으로 바로 보내기',
         '<p>제출 대신 파일로 나눠요. 큐티 화면의 <b>저장 · 공유</b>에서 고르면 됩니다.</p>' +
         '<ul><li><b>PDF</b> — 인쇄물처럼 보관, 카톡 문서로 전송</li>' +
         '<li><b>Word(.doc)</b> — 한글·워드에서 열어 수정</li>' +
@@ -1799,16 +1818,16 @@
         '<li><b>옵시디언 · 구글 문서</b> — 내 노트 앱으로 바로 보내기</li></ul>' +
         '<p>공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>') +
 
-      accItem('📲', '앱처럼 편하게 쓰기 (홈 화면 추가)',
+      accItem('phone', '앱처럼 편하게 쓰기 (홈 화면 추가)',
         '<p><b>아이폰(Safari)</b> — 하단 <b>공유</b> → <b>홈 화면에 추가</b></p>' +
         '<p><b>안드로이드(Chrome)</b> — 우측 상단 <b>⋮</b> → <b>앱 설치</b> / <b>홈 화면에 추가</b></p>' +
         '<p>홈 화면에 추가하면 주소창 없이 열리고, 아이폰에서도 아래 알림을 켤 수 있어요.</p>') +
 
-      accItem('🔔', '새 설교 올라오면 알림 받기',
+      accItem('bell', '새 설교 올라오면 알림 받기',
         '<p>헤더의 <b>종 모양 알림 버튼</b>을 눌러 <b>알림 켜기</b>만 하면, 앱을 닫아 둬도 새 설교가 등록될 때 알려드려요. 누르면 그 설교가 바로 열립니다.</p>' +
         '<p>아이폰은 <b>홈 화면에 추가한 뒤</b>에 알림이 와요. 알림이 온 뒤 앱을 열면 종 아이콘에 안 읽은 소식 배지가 남습니다.</p>') +
 
-      accItem('🎧', '새 설교는 언제 올라오나요?',
+      accItem('headphones', '새 설교는 언제 올라오나요?',
         '<p>유튜브 설교는 <b>주일 · 수요 · 금요</b>, 음성 설교는 <b>목요 · 토요</b>에 올라와요.</p>' +
         '<p>스크립트가 준비되면 이 목록에 나타나고, <b>알림 목록</b>에도 소식이 쌓입니다. 스크립트의 단어나 문장을 누르면 그 지점으로 이동해요.</p>') +
 
@@ -2100,7 +2119,7 @@
       '<div><div class="label">앱을 닫아도 알림 받기</div><div class="desc" id="pushState">확인 중…</div></div></div>' +
       '<div class="push-actions">' +
       '<button type="button" class="btn small" data-push-toggle aria-pressed="false">알림 켜기</button>' +
-      '<button type="button" class="btn test-btn small" data-push-test disabled title="알림을 켜면 보낼 수 있어요">🔔 테스트 알림 보내기</button>' +
+      '<button type="button" class="btn test-btn small" data-push-test disabled title="알림을 켜면 보낼 수 있어요">테스트 알림 보내기</button>' +
       '</div>' +
       '<p class="push-note" id="pushNote">새 설교가 등록되면 기기 알림창에 알려드리고, 누르면 그 설교가 열립니다.</p>' +
       '<div class="push-guide" id="pushGuide" hidden></div>' +
@@ -2181,7 +2200,7 @@
     var body = '';
 
     if (!items.length) {
-      body += '<div class="notify-empty"><span aria-hidden="true">🔔</span><strong>아직 새 소식이 없어요</strong>' +
+      body += '<div class="notify-empty"><span aria-hidden="true">' + ic('bell') + '</span><strong>아직 새 소식이 없어요</strong>' +
         '새 설교가 등록되면 이곳과 종 아이콘에 표시돼요.</div>';
     } else {
       body += '<div class="notify-top"><span class="notify-sum">' +
@@ -2191,7 +2210,7 @@
         '<ul class="notify-list">' + items.map(function (n) {
           return '<li class="notify-item' + (n.read ? '' : ' unread') + '">' +
             '<button type="button" data-open-sermon="' + esc(n.videoId) + '">' +
-            '<span class="notify-ic" aria-hidden="true">' + (n.read ? '📄' : '🔔') + '</span>' +
+            '<span class="notify-ic" aria-hidden="true">' + ic(n.read ? 'file' : 'bell') + '</span>' +
             '<span class="notify-copy"><span class="notify-svc">' + esc(n.service || '설교') + '</span>' +
             '<strong>' + esc(n.title) + '</strong>' +
             '<span class="notify-meta">설교가 등록되었습니다 · ' + esc(fmtDot(n.date)) + '</span></span>' +
@@ -2202,8 +2221,8 @@
     body += pushCardHtml();
 
     openSheet({
-      eyebrow: 'NOTICE',
-      title: '🔔 새 설교 알림',
+      eyebrow: '',
+      title: '새 설교 알림',
       body: body,
       onMount: function (el) {
         var all = $('[data-read-all]', el);
@@ -2443,7 +2462,7 @@
     var total = state.notes.filter(function (n) { return !isEmptyNote(n); }).length;
 
     openSheet({
-      eyebrow: 'SETTINGS',
+      eyebrow: '',
       title: '설정',
       body:
         '<div class="field-row"><div><div class="label">내 이름</div><div class="desc">PDF·Word·이미지에 ‘작성 · 이름’으로 들어가요</div></div>' +
@@ -2453,7 +2472,7 @@
         '<option value="light"' + (theme === 'light' ? ' selected' : '') + '>라이트</option>' +
         '<option value="dark"' + (theme === 'dark' ? ' selected' : '') + '>다크</option></select></div>' +
 
-        (window.QTSnow && window.QTSnow.set ? '<div class="field-row"><div><div class="label">❄️ 눈 내리기</div><div class="desc">화면에 눈이 살살 내려요 (1월 6일까지)</div></div>' +
+        (window.QTSnow && window.QTSnow.set ? '<div class="field-row"><div><div class="label">눈 내리기</div><div class="desc">화면에 눈이 살살 내려요 (1월 6일까지)</div></div>' +
         '<label class="snow-switch"><input type="checkbox" id="snowToggle"' + (window.QTSnow.on() ? ' checked' : '') + '><span></span></label></div>' : '') +
         '<h3>기록 백업</h3>' +
         '<p>이 기기에 저장된 큐티 <b>' + total + '개</b>' + (lastBackup ? ' · 마지막 백업 ' + lastBackup : '') + '</p>' +
@@ -2473,7 +2492,7 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/tw-hub/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.4.2)</summary><ul class="cl-list"><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.5.0)</summary><ul class="cl-list"><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
           : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
@@ -2652,10 +2671,10 @@
   function vaultTimeText() {
     if (!vault) return '';
     if (vaultBusy) return '맞추는 중…';
-    if (vault.error === 'unknown') return '⚠️ 코드를 찾지 못했어요. 새 코드를 넣어 주세요';
-    if (vault.error === 'full') return '⚠️ 보관함이 가득 찼어요 (큐티 5,000개까지)';
+    if (vault.error === 'unknown') return '코드를 찾지 못했어요. 새 코드를 넣어 주세요';
+    if (vault.error === 'full') return '보관함이 가득 찼어요 (큐티 5,000개까지)';
     if (vault.error === 'offline') return '인터넷이 연결되면 맞춰요';
-    if (vault.error === 'net') return '⚠️ 지금은 서버에 닿지 않아요. 큐티는 이 기기에 저장돼 있어요';
+    if (vault.error === 'net') return '지금은 서버에 닿지 않아요. 큐티는 이 기기에 저장돼 있어요';
     var p = vaultPending();
     var wait = p.notes.length + p.deleted.length;
     if (wait) return '올릴 큐티 ' + wait + '개 남음';
@@ -2682,7 +2701,7 @@
       '<div class="vault-code"><code id="vaultCodeText">' + esc(maskCode(vault.code)) + '</code>' +
       '<button type="button" class="btn quiet small" data-vault-show>' + (vaultShowCode ? '가리기' : '보기') + '</button>' +
       '<button type="button" class="btn quiet small" data-vault-copy>복사</button></div>' +
-      '<p class="vault-status" id="vaultStatus">' + esc(vaultTimeText()) + '</p>' +
+      '<p class="vault-status' + (vault.error && vault.error !== 'offline' ? ' err' : '') + '" id="vaultStatus">' + esc(vaultTimeText()) + '</p>' +
       '<div class="sheet-actions" style="justify-content:flex-start;margin-top:8px">' +
       '<button type="button" class="btn quiet small" data-vault-sync>지금 맞추기</button>' +
       '<button type="button" class="btn quiet small" data-vault-renew>새 코드로 바꾸기</button>' +
@@ -2694,7 +2713,7 @@
 
   function refreshVaultUI() {
     var st = document.getElementById('vaultStatus');
-    if (st) st.textContent = vaultTimeText();
+    if (st) { st.textContent = vaultTimeText(); st.classList.toggle('err', !!(vault && vault.error && vault.error !== 'offline' && !vaultBusy)); }
   }
 
   function redrawVault() {
@@ -2774,7 +2793,7 @@
       vaultSync(true).then(function (res) {
         redrawVault();
         if (vault && !vault.error) toast(res && res.changed ? '다른 기기의 큐티 ' + res.changed + '개를 받았어요.' : '보관함과 같아요.');
-        else toast(vaultTimeText().replace('⚠️ ', ''), 4200);
+        else toast(vaultTimeText(), 4200);
       });
     });
     var btnRenew = q('[data-vault-renew]');
@@ -2912,7 +2931,7 @@
 
   function askImport(incoming) {
     openSheet({
-      eyebrow: 'IMPORT',
+      eyebrow: '',
       title: 'JSON 불러오기',
       body: '<div class="import-summary">큐티 <b>' + incoming.length + '개</b>를 찾았어요.<br>지금 이 기기에는 <b>' + state.notes.length + '개</b>가 저장돼 있어요.</div>' +
         '<p><b>병합</b>은 새 기록은 추가하고, 같은 기록은 더 최근에 고친 쪽으로 맞춰요. 파일 이름은 바꿔도 괜찮아요.<br><b>덮어쓰기</b>는 지금 기록을 모두 지우고 파일 기록으로 바꿔요.</p>' +
@@ -3071,7 +3090,7 @@
   }
   function askAuthor(fromExport) {
     openSheet({
-      eyebrow: 'WELCOME',
+      eyebrow: '',
       title: '이름을 알려 주세요',
       body: '<p style="margin-top:0">큐티를 저장하거나 공유할 때 파일에 <b>‘작성 · 이름’</b>으로 들어가요. 누가 쓴 큐티인지 보여서 나누기 좋아요.</p>' +
         '<input id="askAuthorInput" class="author-input wide" type="text" maxlength="20" placeholder="예: 11기 홍길동" value="' + esc(getAuthor()) + '" autocomplete="name">' +
@@ -3128,10 +3147,10 @@
       : '<p style="margin:0 0 6px"><b>안드로이드</b>는 홈 화면 아이콘이 며칠 안에 저절로 바뀌어요. 따로 할 일은 없어요.</p>' +
         '<p class="export-note">아이폰은 홈 화면에 다시 추가해야 바뀌어요(백업 먼저).</p>';
     openSheet({
-      eyebrow: 'MERRY CHRISTMAS',
+      eyebrow: '성탄 인사',
       title: '앱 아이콘이 바뀌었어요',
       body: '<div class="icon-notice"><img src="./icon-192.png?v=1.3.16" alt="새 크리스마스 아이콘" width="96" height="96"></div>' +
-        '<p style="margin-top:0;text-align:center">세종월드교회를 그린 <b>파란 크리스마스 아이콘</b>이에요 🎄</p>' + how +
+        '<p style="margin-top:0;text-align:center">세종월드교회를 그린 <b>파란 크리스마스 아이콘</b>이에요.</p>' + how +
         '<div class="sheet-actions">' + (ios ? '<button type="button" class="btn quiet" data-icon-backup>백업하러 가기</button>' : '') +
         '<button type="button" class="btn" data-icon-ok>확인</button></div>',
       onMount: function (body) {
@@ -3255,24 +3274,24 @@
     catch (e) { toast(e.message || '먼저 큐티 내용을 적어 주세요.'); return; }
 
     openSheet({
-      eyebrow: 'SAVE & SHARE',
+      eyebrow: '',
       title: '큐티 저장 · 공유',
       body: '<p style="font-size:13px;color:#6a6e7c;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) +
         (getAuthor() ? ' · 작성 ' + esc(getAuthor()) : '') + '</p>' +
         (getAuthor() ? '' : '<p class="author-hint">이름을 설정하면 파일에 ‘작성 · 이름’이 들어가요. <button type="button" class="link-btn" data-set-author>이름 설정</button></p>') +
-        '<div class="export-section-label">📥 파일 저장</div>' +
+        '<div class="export-section-label">' + ic('download') + '파일 저장</div>' +
         '<div class="export-grid">' +
         '<button type="button" class="btn quiet" data-act="pdf" data-share="0">PDF 저장</button>' +
         '<button type="button" class="btn quiet" data-act="word" data-share="0">Word 저장</button>' +
         '<button type="button" class="btn quiet" data-act="png" data-share="0">이미지 저장</button>' +
         '</div>' +
-        '<div class="export-section-label">📤 바로 공유</div>' +
+        '<div class="export-section-label">' + ic('share') + '바로 공유</div>' +
         '<div class="export-grid share-row">' +
         '<button type="button" class="btn share-btn" data-act="pdf" data-share="1">PDF 공유</button>' +
         '<button type="button" class="btn share-btn" data-act="word" data-share="1">Word 공유</button>' +
         '<button type="button" class="btn share-btn" data-act="png" data-share="1">이미지 공유</button>' +
         '</div>' +
-        '<div class="export-section-label">🔗 다른 앱으로</div>' +
+        '<div class="export-section-label">' + ic('link') + '다른 앱으로</div>' +
         '<div class="export-grid apps-row">' +
         '<button type="button" class="btn quiet" data-app="obsidian">옵시디언</button>' +
         '<button type="button" class="btn quiet" data-app="gdocs">구글 문서</button>' +

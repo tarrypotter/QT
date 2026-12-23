@@ -1107,3 +1107,65 @@ body.dark .skeleton-card .sk-thumb, body.dark .skeleton-card .sk-line { backgrou
 .notice-acc .acc-body button.mini-link { background: none; border-top: 0; border-left: 0; border-right: 0; padding: 0; cursor: pointer; font-family: inherit; }
 .notice-acc .acc-body ol.notice-steps { margin: 6px 0 10px; padding-left: 20px; }
 .notice-acc .acc-body ol.notice-steps li { margin: 4px 0; padding-left: 2px; }
+
+/* ===== 1.5.0 디자인 다듬기 =====
+   인스타 참고: ① 흰색 두 단계(줄 대신 바탕색 차이로 칸 나누기) ② AI 티 빼기(이모지·영어 대문자 라벨·과한 그림자)
+   ③ 한글 글꼴(Pretendard, 단어 단위 줄바꿈) ④ 하나의 움직임 곡선. '새벽 하늘' 남색·금색은 그대로. */
+:root {
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Helvetica Neue', sans-serif;
+  --paper: #f2f3f7;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --lift: 0 1px 2px rgba(22, 31, 59, .05);
+  --lift-hover: 0 8px 22px rgba(22, 31, 59, .08);
+}
+body { letter-spacing: 0; word-break: keep-all; overflow-wrap: break-word; }
+h1, h2, h3, .home-title { text-wrap: balance; }
+.home-title { letter-spacing: -.02em; }
+
+/* 작은 제목은 한글로, 띄어쓰기 없이 */
+.eyebrow { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.eyebrow:empty { display: none; }
+.focus-head .eyebrow { font-size: 12px; letter-spacing: 0; }
+
+/* 선 아이콘 한 벌 */
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; }
+.notice-summary .notice-ic, .notice-acc .acc-ic { display: inline-flex; align-items: center; justify-content: center; color: #a07a3c; font-size: 0; }
+.notify-item .notify-ic { display: inline-flex; color: var(--brand); padding-top: 2px; font-size: 0; }
+.notify-empty span { font-size: 0; }
+.notify-empty span .ic { width: 28px; height: 28px; color: var(--muted); }
+.cal-card .cal-ic { display: inline-flex; margin-right: 8px; color: var(--brand); }
+.export-section-label { display: flex; align-items: center; gap: 6px; letter-spacing: 0; font-size: 12px; }
+.export-section-label .ic { width: 15px; height: 15px; }
+body.dark .notice-summary .notice-ic, body.dark .notice-acc .acc-ic { color: var(--gold); }
+body.dark .notify-item .notify-ic, body.dark .cal-card .cal-ic { color: #a9b5d8; }
+
+/* 흰색 두 단계: 테두리 줄 대신 바탕(#f2f3f7)과 카드(#fff) 차이로 나눠요 */
+.sermon-card, .stat, .service-chip, .note-row, .cal-card { border-color: transparent; box-shadow: var(--lift); }
+.sermon-card { transition: box-shadow .18s var(--ease), transform .18s var(--ease); }
+.sermon-card:hover { border-color: transparent; box-shadow: var(--lift-hover); }
+.sermon-card:active { transform: scale(.98); }
+.service-chip { transition: background-color .16s var(--ease), color .16s var(--ease); }
+.service-chip:hover { border-color: transparent; }
+.empty-state { border: 0; background: var(--surface); box-shadow: var(--lift); }
+.stat strong { letter-spacing: 0; }
+.date-tile { background: var(--brand-deep); }
+.btn { transition-timing-function: var(--ease); }
+body.dark .sermon-card, body.dark .stat, body.dark .service-chip, body.dark .empty-state, body.dark .note-row, body.dark .cal-card { box-shadow: none; border-color: transparent; }
+body.dark .sermon-card:hover { background: #20242f; box-shadow: none; }
+
+/* 예배 고르기: 휴대폰에서도 한 줄에 6개 모두 (짧은 이름) */
+.service-chip .sm { display: none; }
+@media (max-width: 560px) {
+  .service-filter { display: flex; flex-wrap: nowrap; gap: 6px; overflow: visible; padding: 2px 0 6px; }
+  .service-chip { flex: 1 1 0; width: auto; min-width: 0; padding: 0 2px; min-height: 36px; font-size: 13px; letter-spacing: 0; }
+  .service-chip .lg { display: none; }
+  .service-chip .sm { display: inline; }
+}
+
+/* 보관함 오류는 글자색으로 (⚠️ 대신) */
+.vault-status.err { color: var(--danger); }
+body.dark .vault-status.err { color: #ff8a80; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sermon-card, .service-chip, .btn { transition: none; }
+}
