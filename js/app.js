@@ -118,9 +118,11 @@
     }
   }
 
-  function persist() {
+  function persist(fromVault) {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({ version: 2, savedAt: nowISO(), notes: state.notes, prefs: state.prefs }));
+      // 1.4.0: 코드 보관함을 켠 기기는 바뀐 큐티를 몇 초 뒤 보관함에도 올려요.
+      if (!fromVault && typeof vaultSchedule === 'function' && vault) vaultSchedule();
       return true;
     } catch (e) {
       toast('저장 공간이 부족해요. 설정에서 JSON 백업 후 기록을 정리해 주세요.', 5000);
@@ -372,7 +374,11 @@
 
   function renderHome(main) {
     var cached = state.sermons;
-    var body = cached.length ? homeHtml(cached) : '<div class="home"><div class="empty-state">설교 목록을 불러오는 중…</div></div>';
+    /* 1.4.0: 처음 불러오는 동안 글자 대신 설교 카드 모양 뼈대를 보여 줘요. */
+    var skeleton = '<div class="home"><div class="sermon-grid" aria-busy="true" aria-label="설교 목록을 불러오는 중">' +
+      new Array(7).join('<div class="skeleton-card" aria-hidden="true"><div class="sk-thumb"></div><div class="sk-line"></div><div class="sk-line short"></div></div>') +
+      '</div></div>';
+    var body = cached.length ? homeHtml(cached) : skeleton;
     main.innerHTML = body;
     if (cached.length) bindHome(main, cached);
 
@@ -418,7 +424,8 @@
       '<div class="sermon-grid" id="sermonGrid">' + (list.length ? list.map(sermonCard).join('') :
         '<div class="empty-state"><strong>아직 등록된 설교가 없어요</strong>저장소에 설교 자막이 올라오면 이곳에 나타납니다.</div>') + '</div>' +
       '<nav class="pager" id="sermonPager" aria-label="설교 목록 쪽"></nav>' +
-      '<p class="privacy-note">기록은 이 브라우저에만 저장됩니다. 다른 기기로 옮기려면 <a href="#/notes">나의 큐티</a>의 저장·공유나 설정의 JSON 백업을 이용해 주세요.</p>' +
+      (vault ? '<p class="privacy-note">큐티는 이 브라우저와 코드 보관함에 함께 저장돼요. 다른 기기에서는 설정 → 코드 보관함에 코드를 넣으면 같은 큐티가 보여요.</p>'
+        : '<p class="privacy-note">기록은 이 브라우저에만 저장됩니다. 다른 기기에서도 쓰려면 설정의 <b>코드 보관함</b>이나 JSON 백업을 이용해 주세요.</p>') +
       '</div>';
   }
 
@@ -2434,6 +2441,8 @@
         '<button type="button" class="btn quiet" data-import>JSON 불러오기</button></div>' +
         '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
 
+        '<h3>코드 보관함</h3>' + vaultSectionHtml() +
+
         '<h3>앱</h3>' +
         '<div class="field-row"><div><div class="label">버전</div><div class="desc">ver1(멀티노트) · DB와 여러 기능을 넣어 테스트한 초기 버전 (설교 등록은 두 버전 함께 업데이트)</div></div>' +
         '<a class="btn quiet small" href="' + VER1_URL + '" target="_blank" rel="noopener">ver1 바로가기 ↗</a></div>' +
@@ -2442,8 +2451,9 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/tw-hub/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.3.23)</summary><ul class="cl-list"><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
-        '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업을 꼭 해 주세요.</p>',
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.4.0)</summary><ul class="cl-list"><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
+          : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
       onMount: function (body) {
         var snowCb = $('#snowToggle', body);
@@ -2463,7 +2473,335 @@
           if (file.files && file.files[0]) handleImportFile(file.files[0]);
         });
         $('[data-install]', body).addEventListener('click', function () { expandNotice(); });
+        wireVault($('#vaultBox', body));
       }
+    });
+  }
+
+  /* ================= 코드 보관함 (1.4.0) =================
+     로그인 없이 '코드' 하나로 여러 기기·브라우저의 큐티를 맞춰요.
+     코드는 열쇠일 뿐이고, 큐티는 클라우드플레어 D1(qt-vault 워커)에 저장돼요.
+     알림 워커(qt-push)의 KV와는 따로라 알림 용량을 쓰지 않아요.
+     - 앱을 열 때 한 번 받고, 큐티를 고치면 5초 쉬었다가 바뀐 글만 올려요.
+     - 서버가 막혀도 큐티는 먼저 이 기기에 저장돼요. */
+  var VAULT_API = 'https://qt-vault.albajangbu-xh16.workers.dev';
+  var LS_VAULT = 'qtlife.vault';
+  var VAULT_CHUNK = 250;
+  var vault = loadVault();
+  var vaultBusy = false, vaultAgain = false, vaultLastPull = 0, vaultShowCode = false;
+
+  function loadVault() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LS_VAULT) || 'null');
+      if (v && typeof v.code === 'string' && v.code) { v.sent = v.sent && typeof v.sent === 'object' ? v.sent : {}; return v; }
+    } catch (e) {}
+    return null;
+  }
+  function saveVault() {
+    try { if (vault) localStorage.setItem(LS_VAULT, JSON.stringify(vault)); else localStorage.removeItem(LS_VAULT); } catch (e) {}
+  }
+  function noteSig(n) { return String(n.updatedAt || '') + '|' + JSON.stringify(n).length; }
+  function editingNoteId() { return state.editing && state.editing.note ? state.editing.note.id : null; }
+
+  function vaultPending() {
+    if (!vault) return { notes: [], deleted: [] };
+    var present = {};
+    var notes = state.notes.filter(function (n) {
+      if (isEmptyNote(n)) return false;
+      present[n.id] = true;
+      return vault.sent[n.id] !== noteSig(n);
+    });
+    var deleted = Object.keys(vault.sent).filter(function (id) { return !present[id]; });
+    return { notes: notes, deleted: deleted };
+  }
+
+  function vaultCall(path, body) {
+    function once() {
+      return fetch(VAULT_API + path, {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }).then(function (r) {
+        return r.json().catch(function () { return { ok: false, error: 'bad_response' }; }).then(function (d) {
+          if (!r.ok || !d.ok) { var e = new Error(d.error || 'error'); e.code = d.error || 'error'; throw e; }
+          return d;
+        });
+      });
+    }
+    // 잠깐 끊긴 경우를 위해 한 번만 다시 해 봐요.
+    return once().catch(function (e) {
+      if (e.code === 'unknown_code' || e.code === 'vault_full' || e.code === 'too_large') throw e;
+      return new Promise(function (res) { setTimeout(res, 1500); }).then(once);
+    });
+  }
+
+  function applyVaultNotes(list) {
+    var changed = 0, skipped = false, editingId = editingNoteId();
+    (list || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      var cur = noteById(r.id);
+      if (r.id === editingId) { skipped = true; return; }
+      if (r.deleted) {
+        if (cur && String(cur.updatedAt || '') <= String(r.updatedAt || '')) {
+          state.notes = state.notes.filter(function (x) { return x.id !== r.id; });
+          changed++;
+        }
+        delete vault.sent[r.id];
+        return;
+      }
+      var n = sanitizeNote(r.note);
+      if (!n) return;
+      if (!cur) { state.notes.push(n); vault.sent[n.id] = noteSig(n); changed++; return; }
+      if (String(n.updatedAt || '') > String(cur.updatedAt || '')) {
+        Object.keys(n).forEach(function (k) { cur[k] = n[k]; });
+        vault.sent[cur.id] = noteSig(cur);
+        changed++;
+      } else if (String(n.updatedAt || '') === String(cur.updatedAt || '')) {
+        vault.sent[cur.id] = noteSig(cur);
+      }
+      // 이 기기 것이 더 최근이면 그대로 두고, 다음에 올려요.
+    });
+    if (changed) {
+      persist(true);
+      updateNavCount();
+      if (!editingId && (state.route.name === 'notes' || state.route.name === 'sermons')) render();
+    }
+    return { changed: changed, skipped: skipped };
+  }
+
+  function vaultSync(force) {
+    if (!vault) return Promise.resolve(null);
+    if (vault.error === 'unknown' && !force) return Promise.resolve(null);
+    if (navigator.onLine === false) { vault.error = 'offline'; saveVault(); refreshVaultUI(); return Promise.resolve(null); }
+    if (vaultBusy) { vaultAgain = true; return Promise.resolve(null); }
+    vaultBusy = true;
+    refreshVaultUI();
+    var code = vault.code;
+    var p = vaultPending();
+    var sendNotes = p.notes.slice(0, VAULT_CHUNK);
+    var sendDel = p.deleted.slice(0, Math.max(0, VAULT_CHUNK - sendNotes.length));
+    if (p.notes.length + p.deleted.length > sendNotes.length + sendDel.length) vaultAgain = true;
+    var sigs = {};
+    sendNotes.forEach(function (n) { sigs[n.id] = noteSig(n); });
+    var at = nowISO();
+    vaultLastPull = Date.now();
+    return vaultCall('/vault/sync', {
+      code: code, since: vault.since || 0,
+      notes: sendNotes, deleted: sendDel.map(function (id) { return { id: id, at: at }; })
+    }).then(function (d) {
+      if (!vault || vault.code !== code) return null;
+      sendNotes.forEach(function (n) { vault.sent[n.id] = sigs[n.id]; });
+      sendDel.forEach(function (id) { delete vault.sent[id]; });
+      var res = applyVaultNotes(d.notes);
+      // 쓰는 중인 큐티에 다른 기기의 새 글이 오면, 다음에 다시 받을 수 있게 위치를 그대로 둬요.
+      if (!res.skipped) vault.since = d.now;
+      if (d.more) vaultAgain = true;
+      vault.at = nowISO();
+      vault.error = '';
+      saveVault();
+      return res;
+    }).catch(function (e) {
+      if (!vault) return null;
+      if (e.code === 'unknown_code') {
+        vault.error = 'unknown';
+        toast('보관함 코드를 찾지 못했어요. 다른 기기에서 새 코드로 바꿨다면 설정에서 새 코드를 넣어 주세요.', 5600);
+      } else if (e.code === 'vault_full') {
+        vault.error = 'full';
+      } else {
+        vault.error = 'net';
+      }
+      saveVault();
+      return null;
+    }).then(function (res) {
+      vaultBusy = false;
+      refreshVaultUI();
+      if (vaultAgain && vault && !vault.error) { vaultAgain = false; setTimeout(function () { vaultSync(); }, 400); }
+      else vaultAgain = false;
+      return res;
+    });
+  }
+
+  var vaultSchedule = debounce(function () {
+    if (!vault || vault.error === 'unknown') return;
+    var p = vaultPending();
+    if (p.notes.length || p.deleted.length) vaultSync();
+  }, 5000);
+
+  function vaultTimeText() {
+    if (!vault) return '';
+    if (vaultBusy) return '맞추는 중…';
+    if (vault.error === 'unknown') return '⚠️ 코드를 찾지 못했어요. 새 코드를 넣어 주세요';
+    if (vault.error === 'full') return '⚠️ 보관함이 가득 찼어요 (큐티 5,000개까지)';
+    if (vault.error === 'offline') return '인터넷이 연결되면 맞춰요';
+    if (vault.error === 'net') return '⚠️ 지금은 서버에 닿지 않아요. 큐티는 이 기기에 저장돼 있어요';
+    var p = vaultPending();
+    var wait = p.notes.length + p.deleted.length;
+    if (wait) return '올릴 큐티 ' + wait + '개 남음';
+    return vault.at ? '맞춤 ' + hhmm(vault.at) : '';
+  }
+
+  function maskCode(code) {
+    var s = String(code || '');
+    return vaultShowCode ? s : s.replace(/^(QT-)(\w{4})-(\w{4})-(\w{4})$/, '$1••••-••••-$4');
+  }
+
+  function vaultSectionHtml() {
+    if (!vault) {
+      return '<div id="vaultBox">' +
+        '<p>코드 하나로 다른 휴대폰·브라우저에서도 같은 큐티를 써요. 로그인은 필요 없어요.</p>' +
+        '<div class="sheet-actions" style="justify-content:flex-start;margin-top:8px">' +
+        '<button type="button" class="btn quiet" data-vault-new>코드 만들기</button></div>' +
+        '<div class="vault-join"><input id="vaultCodeIn" class="author-input" type="text" maxlength="24" placeholder="QT-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="보관함 코드 입력">' +
+        '<button type="button" class="btn quiet small" data-vault-join>코드 넣기</button></div>' +
+        '<p class="export-note" style="margin-top:6px">다른 기기에서 만든 코드를 넣으면, 이 기기 큐티와 보관함 큐티가 합쳐져요. 같은 큐티는 더 최근에 고친 쪽을 남겨요.</p>' +
+        '</div>';
+    }
+    return '<div id="vaultBox">' +
+      '<div class="vault-code"><code id="vaultCodeText">' + esc(maskCode(vault.code)) + '</code>' +
+      '<button type="button" class="btn quiet small" data-vault-show>' + (vaultShowCode ? '가리기' : '보기') + '</button>' +
+      '<button type="button" class="btn quiet small" data-vault-copy>복사</button></div>' +
+      '<p class="vault-status" id="vaultStatus">' + esc(vaultTimeText()) + '</p>' +
+      '<div class="sheet-actions" style="justify-content:flex-start;margin-top:8px">' +
+      '<button type="button" class="btn quiet small" data-vault-sync>지금 맞추기</button>' +
+      '<button type="button" class="btn quiet small" data-vault-renew>새 코드로 바꾸기</button>' +
+      '<button type="button" class="btn quiet small" data-vault-leave>이 기기 연결 끊기</button>' +
+      '<button type="button" class="btn quiet small vault-danger" data-vault-wipe>보관함 지우기</button></div>' +
+      '<p class="export-note" style="margin-top:6px">큐티를 고치면 저절로 보관함에 올라가요. 이 코드를 아는 사람은 내 큐티를 볼 수 있으니 다른 사람에게 알려 주지 마세요.</p>' +
+      '</div>';
+  }
+
+  function refreshVaultUI() {
+    var st = document.getElementById('vaultStatus');
+    if (st) st.textContent = vaultTimeText();
+  }
+
+  function redrawVault() {
+    var box = document.getElementById('vaultBox');
+    if (!box) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = vaultSectionHtml();
+    var fresh = wrap.firstChild;
+    box.parentNode.replaceChild(fresh, box);
+    wireVault(fresh);
+  }
+
+  function vaultErrorText(e) {
+    if (e && e.code === 'unknown_code') return '이 코드를 찾지 못했어요. 글자를 다시 확인해 주세요.';
+    if (navigator.onLine === false) return '인터넷에 연결된 뒤 다시 해 주세요.';
+    return '지금은 서버에 닿지 않아요. 잠시 뒤 다시 해 주세요.';
+  }
+
+  function startVault(code, joined) {
+    flushEditing();
+    vault = { code: code, since: 0, sent: {}, at: '', error: '' };
+    saveVault();
+    redrawVault();
+    var before = state.notes.filter(function (n) { return !isEmptyNote(n); }).length;
+    var total = 0;
+    (function loop() {
+      vaultSync(true).then(function (res) {
+        if (res) total += res.changed;
+        if (vaultBusy || vaultAgain) return setTimeout(loop, 700);
+        var p = vaultPending();
+        if (vault && !vault.error && (p.notes.length || p.deleted.length)) return setTimeout(loop, 400);
+        redrawVault();
+        if (!vault || vault.error) { toast('보관함에 아직 다 올리지 못했어요. 인터넷이 되면 이어서 올려요.', 4600); return; }
+        toast(joined
+          ? '보관함과 맞췄어요. 보관함에서 ' + total + '개를 받았고, 이 기기 큐티 ' + before + '개도 함께 올렸어요.'
+          : '코드를 만들고 큐티 ' + before + '개를 보관함에 올렸어요. 다른 기기에서 이 코드를 넣어 보세요.', 5600);
+      });
+    })();
+  }
+
+  function wireVault(box) {
+    if (!box) return;
+    var q = function (s) { return box.querySelector(s); };
+    var btnNew = q('[data-vault-new]');
+    if (btnNew) btnNew.addEventListener('click', function () {
+      btnNew.disabled = true;
+      vaultCall('/vault/new', {}).then(function (d) {
+        vaultShowCode = true;
+        startVault(d.code, false);
+      }).catch(function (e) { btnNew.disabled = false; toast(vaultErrorText(e), 4200); });
+    });
+    var btnJoin = q('[data-vault-join]');
+    if (btnJoin) btnJoin.addEventListener('click', function () {
+      var raw = String(q('#vaultCodeIn').value || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+      if (raw.indexOf('QT') === 0 && raw.length === 14) raw = raw.slice(2);
+      if (raw.length !== 12) { toast('코드는 QT- 뒤에 12글자예요. 예: QT-AB2C-D3EF-G4HJ', 4200); return; }
+      var code = 'QT-' + raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8);
+      btnJoin.disabled = true;
+      // 먼저 코드가 있는지만 확인해요(아무것도 올리지 않음).
+      vaultCall('/vault/sync', { code: code, since: Date.now() }).then(function () {
+        startVault(code, true);
+      }).catch(function (e) { btnJoin.disabled = false; toast(vaultErrorText(e), 4200); });
+    });
+    var btnShow = q('[data-vault-show]');
+    if (btnShow) btnShow.addEventListener('click', function () { vaultShowCode = !vaultShowCode; redrawVault(); });
+    var btnCopy = q('[data-vault-copy]');
+    if (btnCopy) btnCopy.addEventListener('click', function () {
+      var code = vault ? vault.code : '';
+      var done = function () { toast('코드를 복사했어요. 다른 사람에게는 알려 주지 마세요.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { vaultShowCode = true; redrawVault(); toast('복사가 안 돼요. 보이는 코드를 적어 두세요.'); });
+      else { vaultShowCode = true; redrawVault(); toast('보이는 코드를 적어 두세요.'); }
+    });
+    var btnSync = q('[data-vault-sync]');
+    if (btnSync) btnSync.addEventListener('click', function () {
+      flushEditing();
+      vault.error = '';
+      vaultSync(true).then(function (res) {
+        redrawVault();
+        if (vault && !vault.error) toast(res && res.changed ? '다른 기기의 큐티 ' + res.changed + '개를 받았어요.' : '보관함과 같아요.');
+        else toast(vaultTimeText().replace('⚠️ ', ''), 4200);
+      });
+    });
+    var btnRenew = q('[data-vault-renew]');
+    if (btnRenew) btnRenew.addEventListener('click', function () {
+      confirmSheet({ title: '새 코드로 바꿀까요?', message: '지금 코드는 더 이상 쓸 수 없어요. 다른 기기에서도 새 코드를 다시 넣어야 해요. 큐티는 그대로 있어요.', okLabel: '새 코드로 바꾸기' })
+        .then(function (ok) {
+          if (!ok) return openSettings();
+          vaultCall('/vault/renew', { code: vault.code }).then(function (d) {
+            vault.code = d.code; vault.error = ''; saveVault();
+            vaultShowCode = true; openSettings();
+            toast('새 코드로 바꿨어요. 다른 기기에도 새 코드를 넣어 주세요.', 4600);
+          }).catch(function (e) { openSettings(); toast(vaultErrorText(e), 4200); });
+        });
+    });
+    var btnLeave = q('[data-vault-leave]');
+    if (btnLeave) btnLeave.addEventListener('click', function () {
+      confirmSheet({ title: '이 기기 연결을 끊을까요?', message: '이 기기의 큐티와 보관함은 그대로 있어요. 앞으로 이 기기에서 쓴 큐티만 보관함에 올라가지 않아요. 코드를 다시 넣으면 다시 이어져요.', okLabel: '연결 끊기' })
+        .then(function (ok) {
+          if (ok) { vault = null; vaultShowCode = false; saveVault(); toast('이 기기 연결을 끊었어요.'); }
+          openSettings();
+        });
+    });
+    var btnWipe = q('[data-vault-wipe]');
+    if (btnWipe) btnWipe.addEventListener('click', function () {
+      confirmSheet({ title: '보관함을 지울까요?', message: '서버 보관함의 큐티를 모두 지우고 코드도 없앱니다. 이 기기의 큐티는 그대로 남아요. 다른 기기는 더 이상 맞춰지지 않아요. 되돌릴 수 없어요.', okLabel: '보관함 지우기', danger: true })
+        .then(function (ok) {
+          if (!ok) return openSettings();
+          vaultCall('/vault/delete', { code: vault.code }).then(function () {
+            vault = null; vaultShowCode = false; saveVault(); openSettings();
+            toast('보관함을 지웠어요. 이 기기의 큐티는 그대로예요.', 4200);
+          }).catch(function (e) { openSettings(); toast(vaultErrorText(e), 4200); });
+        });
+    });
+  }
+
+  function bootVault() {
+    if (!vault) return;
+    setTimeout(function () { vaultSync(); }, 1500);
+    document.addEventListener('visibilitychange', function () {
+      if (!vault) return;
+      if (document.hidden) {
+        var p = vaultPending();
+        if (p.notes.length || p.deleted.length) vaultSync();
+      } else if (Date.now() - vaultLastPull > 60000) {
+        vaultSync();
+      }
+    });
+    window.addEventListener('online', function () {
+      if (vault && vault.error !== 'unknown') { vault.error = ''; vaultSync(); }
     });
   }
 
@@ -3003,8 +3341,49 @@
     });
   }
 
+  /* 1.4.0 새 버전으로 바뀌면 한 번만 무엇이 바뀌었는지 알려 줘요 (처음 온 사람에게는 안 띄워요). */
+  var UPDATE_NOTES = { '1.4.0': '새 버전 1.4.0 · 코드 하나로 다른 기기에서도 같은 큐티를 쓰는 ‘코드 보관함’이 생겼어요 (설정)' };
+  function maybeShowUpdated() {
+    var meta = document.querySelector('meta[name="qt-build"]');
+    var build = meta ? meta.getAttribute('content') : '';
+    if (!build) return;
+    var last = state.prefs.lastBuild;
+    var hadNotes = state.notes.some(function (n) { return !isEmptyNote(n); }) || state.prefs.authorAsked;
+    if (last === build) return;
+    state.prefs.lastBuild = build;
+    persist(true);
+    if (!hadNotes || !UPDATE_NOTES[build]) return;
+    toast(UPDATE_NOTES[build], 6500);
+  }
+
+  /* 1.4.0 인터넷이 끊기면 아래에 알려 줘요. 큐티는 이 기기에 그대로 저장돼요. */
+  function bootOffline() {
+    var bar = document.createElement('div');
+    bar.className = 'offline-bar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    bar.innerHTML = '<div class="offline-bar-text"><strong>인터넷 연결이 끊겼어요</strong>쓰는 큐티는 이 기기에 저장돼요. 설교 영상·음성은 연결되면 다시 나와요.</div>' +
+      '<button type="button">다시 확인</button>';
+    document.body.appendChild(bar);
+    var wasOff = false;
+    function update() {
+      var off = navigator.onLine === false;
+      bar.classList.toggle('show', off);
+      if (!off && wasOff) toast('인터넷이 다시 연결됐어요.');
+      wasOff = off;
+    }
+    bar.querySelector('button').addEventListener('click', function () {
+      if (navigator.onLine === false) toast('아직 연결되지 않았어요. 와이파이나 데이터를 확인해 주세요.', 3600);
+      else { update(); if (state.route.name === 'sermons' && !state.sermons.length) render(); }
+    });
+    window.addEventListener('offline', update);
+    window.addEventListener('online', function () { update(); if (state.route.name === 'sermons' && !state.sermons.length) render(); });
+    update();
+  }
+
   function boot() {
     loadStore();
+    bootOffline();
     loadNotices();
     applyTheme();
     bindGlobal();
@@ -3015,6 +3394,8 @@
     }
     updateNavCount();
     render();
+    bootVault();
+    setTimeout(maybeShowUpdated, 2800);
     setTimeout(maybeAskAuthor, 900);
     setTimeout(maybeShowIconNotice, 1600);
 

@@ -1055,3 +1055,52 @@ body.dark .thumb { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
 .pager-btn.on { background: #c69a3e; border-color: #c69a3e; color: #182651; }
 .pager-btn:disabled { opacity: .35; cursor: default; }
 .pager-btn:not(.on):not(:disabled):hover { border-color: #c69a3e; }
+
+/* 1.4.0 코드 보관함 */
+.vault-join { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.vault-join .author-input { width: 210px; letter-spacing: .04em; text-transform: uppercase; }
+.vault-code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.vault-code code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; letter-spacing: .06em; padding: 7px 12px; border-radius: 10px; background: var(--soft); color: var(--brand); border: 1px dashed var(--gold); }
+.vault-status { font-size: 12px; color: var(--muted); margin: 6px 0 0; min-height: 1em; }
+.btn.vault-danger { color: #b3261e; }
+body.dark .btn.vault-danger { color: #ff8a80; }
+
+/* 1.4.0 앱을 켤 때 뜨는 첫 화면 — '새벽 하늘' */
+.app-splash { position: fixed; inset: 0; z-index: 5000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden;
+  background: linear-gradient(180deg, #0f1a3d 0%, #17254f 42%, #2b3f7a 74%, #c99a68 128%); color: #fff; transition: opacity .42s ease, transform .42s ease; }
+.app-splash.show { display: flex; }
+.app-splash.hide { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.app-splash-glow { position: absolute; left: 50%; bottom: -38vh; width: 120vw; height: 60vh; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 160, .55), rgba(255, 214, 160, 0)); animation: splashDawn 1.6s ease-out both; }
+.app-splash-icon { position: relative; width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); animation: splashRise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.app-splash-church { position: relative; margin-top: 22px; font-size: 12px; letter-spacing: .32em; color: var(--gold); font-weight: 700; animation: splashFade .7s .15s both; }
+.app-splash-name { position: relative; margin-top: 6px; font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .02em; animation: splashFade .7s .22s both; }
+.app-splash-line { position: relative; width: 36px; height: 2px; margin: 14px 0 12px; border-radius: 2px; background: var(--gold); animation: splashLine .8s .3s both; }
+.app-splash-word { position: relative; font-size: 13px; color: rgba(255, 255, 255, .78); animation: splashFade .7s .38s both; }
+@keyframes splashRise { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes splashFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes splashLine { from { width: 0; opacity: 0; } to { width: 36px; opacity: 1; } }
+@keyframes splashDawn { from { opacity: 0; transform: translate(-50%, 8vh); } to { opacity: 1; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .app-splash, .app-splash * { animation: none !important; transition: none !important; }
+}
+
+/* 1.4.0 인터넷이 끊겼을 때 알림 줄 */
+.offline-bar { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: translateX(-50%); z-index: 1200; display: none; align-items: center; gap: 12px;
+  width: min(540px, calc(100% - 24px)); padding: 12px 12px 12px 16px; border-radius: 16px; background: #17254f; color: #fff; box-shadow: 0 12px 30px rgba(15, 26, 61, .3); border: 1px solid rgba(213, 169, 108, .45); }
+.offline-bar.show { display: flex; }
+.offline-bar-text { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .82); }
+.offline-bar-text strong { display: block; font-size: 14px; color: #fff; }
+.offline-bar button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--gold); color: #17254f; font-size: 13px; font-weight: 700; }
+
+/* 1.4.0 설교 목록을 불러오는 동안 보이는 뼈대 */
+.skeleton-card { border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.skeleton-card .sk-thumb { aspect-ratio: 16 / 9; background: var(--soft); }
+.skeleton-card .sk-line { height: 12px; margin: 12px 14px 0; border-radius: 6px; background: var(--soft); }
+.skeleton-card .sk-line.short { width: 45%; margin-bottom: 14px; }
+.skeleton-card .sk-thumb, .skeleton-card .sk-line { background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); background-size: 200% 100%; background-repeat: no-repeat; animation: skShine 1.3s linear infinite; }
+body.dark .skeleton-card { background: #171a23; border-color: #262b38; }
+body.dark .skeleton-card .sk-thumb, body.dark .skeleton-card .sk-line { background-color: #222734; background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent); }
+@keyframes skShine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-card .sk-thumb, .skeleton-card .sk-line { animation: none; } }
+@media (max-width: 420px) { .vault-code code { font-size: 14px; letter-spacing: .02em; padding: 7px 10px; } .vault-code .btn.small { padding-left: 10px; padding-right: 10px; } }

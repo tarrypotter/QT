@@ -1,0 +1,13 @@
+# 코드 보관함 워커 (비밀 값 없음, 공개 저장소에 있어도 괜찮아요)
+name = "qt-vault"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qt-vault"
+database_id = "62616313-cd2c-458b-a77d-b86e62356c47"

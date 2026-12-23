@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS vaults (id TEXT PRIMARY KEY, created INTEGER NOT NULL, seen INTEGER);
+CREATE TABLE IF NOT EXISTS notes (
+  vault TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated TEXT NOT NULL,
+  deleted INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL,
+  PRIMARY KEY (vault, id)
+);
+CREATE INDEX IF NOT EXISTS notes_vault_rev ON notes (vault, rev);
