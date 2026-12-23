@@ -1104,3 +1104,4 @@ body.dark .skeleton-card .sk-thumb, body.dark .skeleton-card .sk-line { backgrou
 @keyframes skShine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-card .sk-thumb, .skeleton-card .sk-line { animation: none; } }
 @media (max-width: 420px) { .vault-code code { font-size: 14px; letter-spacing: .02em; padding: 7px 10px; } .vault-code .btn.small { padding-left: 10px; padding-right: 10px; } }
+.notice-acc .acc-body button.mini-link { background: none; border-top: 0; border-left: 0; border-right: 0; padding: 0; cursor: pointer; font-family: inherit; }
