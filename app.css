@@ -1627,9 +1627,12 @@ body.dark .toast { background: #2b3651; }
   .script-inner:has(.script-search:not([hidden])) .script-top { height: 0; overflow: hidden; }
   .jump-grid { flex-wrap: nowrap; }
   .player:has(.player-empty) { display: none; }
-  .player-bar, .workspace[data-layout="stack"] .player-bar { margin-top: 6px; }
+  .player-bar, .workspace[data-layout="stack"] .player-bar { margin-top: 4px; gap: 3px; }
+  .workspace[data-layout="stack"] .player-bar .jump-btn { padding: 0 3px; }
+  .workspace[data-layout="stack"] .video-toggle { font-size: 12px; padding: 0 1px; }
   .play-btn { width: 36px; height: 36px; }
-  .script-tools, .workspace[data-layout="stack"] .script-tools { margin: 6px 0 3px; }
+  .script-tools, .workspace[data-layout="stack"] .script-tools { margin: 2px 0 1px; }
+  .chip-btn { height: 28px; }
 }
 /* 낮고 좁은 칸(접은 폰을 눕혔을 때): 제목 한 줄, 영상 작게 */
 @container script (max-height: 420px) and (max-width: 329.98px) {
