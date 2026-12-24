@@ -67,6 +67,55 @@ async function seq(){F.innerHTML='';out.innerHTML='';var i=add(382,580,hash);awa
   log(s.join('x')+' 글칸='+Math.round(b.width)+'x'+Math.round(b.height)+' 열림='+d.getElementById('focusDialog').open+' 글끝보임='+(fc.scrollHeight-fc.scrollTop-fc.clientHeight<30)+' 완료단추='+Math.round(dn.right)+' 커서='+fc.selectionStart+'/'+fc.value.length+' | '+check(i).split(' | ').slice(1).join(' | '))}
  d.querySelector('[data-focus-done]').click();await wait(300);log('원래 칸에 반영='+/덧붙임$/.test(ta.value));
  /* 지우고 끝 */ ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}));log('SEQ-DONE')}
-if(q.get('seq')){var bt=document.createElement('button');bt.textContent='시작';bt.onclick=seq;document.getElementById('bar').appendChild(bt)}
+
+/* 기능 비교: 예전 앱과 새 앱에 같은 일을 시켜 결과를 견줘요 */
+async function func(label,base){
+ var R=[],L=function(k,v){R.push(k+' = '+(typeof v==='string'?v:JSON.stringify(v)))};
+ localStorage.clear();seed();F.innerHTML='';
+ var i=document.createElement('iframe');i.style.width='1100px';i.style.height='800px';F.appendChild(i);
+ async function go(hs,ms){i.src='about:blank';await wait(120);i.src=base+'index.html?x='+Math.random()+'#'+hs;await new Promise(function(r){i.onload=r});await wait(ms||2500);return [i.contentDocument,i.contentWindow]}
+ var st=function(){return JSON.parse(localStorage.getItem('qtlife.v2'))};
+ var x,d,w,$=function(q){return d.querySelector(q)},T=function(q){var e=$(q);return e?e.textContent.trim():'없음'},C=function(q){$(q).click()},I=function(q,v,t){var e=$(q);e.value=v;e.dispatchEvent(new Event(t||'input',{bubbles:true}))};
+ var vis=function(q){return [].filter.call(d.querySelectorAll(q),function(e){return e.offsetParent!==null}).length};
+ async function T_(name,fn){try{await fn()}catch(e){L(name,'오류 '+e.message)}}
+ await T_('홈',async function(){x=await go('/sermons',4000);d=x[0];w=x[1];L('홈 편수',T('#sermonCount'));L('홈 첫 쪽 카드',vis('.sermon-card'));L('첫 카드 주소',$('.sermon-card').getAttribute('href'));
+  C('.pager-btn[data-page="2"]');await wait(100);L('2쪽 카드',vis('.sermon-card'));L('지금 쪽',T('.pager-btn.on'));
+  I('#sermonSearch','다니엘');L('검색',T('#sermonCount'));I('#sermonSearch','');C('[data-service="4"]');L('목요',T('#sermonCount'));C('[data-service="4"]');L('목요 해제',T('#sermonCount'));
+  I('#sermonMonth','2026-11','change');L('11월',T('#sermonCount'));I('#sermonMonth','','change');
+  C('.notice-summary');L('공지',[$('#noticeBody').hidden,T('.notice-tag'),d.querySelectorAll('.notice-acc').length]);C('.notice-summary');L('공지 접기',$('#noticeBody').hidden);
+  C('[data-notify]');await wait(1500);L('알림 창',[$('#sheet').open,T('#sheetTitle'),d.querySelectorAll('#sheetBody button').length]);C('[data-sheet-close]');L('창 닫기',$('#sheet').open)});
+ await T_('큐티 쓰기',async function(){x=await go('/sermon/a_261203001',4500);d=x[0];w=x[1];L('새 큐티 상태',T('#saveStatus'));
+  ['passageBody','observation','summary','reflection','application','prayer','thoughtNote'].forEach(function(k,n){I('[data-field='+k+']','시험 '+n+'\n둘째 줄')});I('#noteTitle','시험 제목');I('#notePassage','요한복음 1:1');await wait(1600);
+  var n=st().notes.filter(function(a){return a.sermonId==='a_261203001'});L('저장된 큐티',n.map(function(a){return [a.title,a.passage,a.date,a.passageBody,a.observation,a.summary,a.reflection,a.application,a.prayer,a.thoughtNote]}));L('저장 표시',T('#saveStatus').replace(/\d+/g,'#'));L('글자 수',T('#charCount'));
+  C('[data-quote="3"]');await wait(1300);L('인용',$('[data-field=observation]').value);
+  C('[data-focus=summary]');await wait(300);L('크게 쓰기',[$('#focusDialog').open,$('#focusContent').value]);I('#focusContent','크게 쓴 글');await wait(900);I('#focusContent','크게 쓴 글 더');await wait(300);C('#focusUndo');L('되돌리기',$('#focusContent').value);C('[data-focus-done]');await wait(200);L('돌아온 글',$('[data-field=summary]').value)});
+ await T_('재생',async function(){var P=w.QTPlayer;L('문장 수',T('#segCount'));C('[data-cue="20"] .w');await wait(1800);L('단어 눌러 재생',[P.isPlaying(),$('#playBtn').getAttribute('aria-label'),Math.abs(P.getTime()-P.getTime())<1,$('.cue.active')?$('.cue.active').dataset.idx>=20:'없음',!!$('.w.speaking')||$('.cue.active').classList.contains('resting')]);
+  C('#playBtn');await wait(400);L('멈춤',[P.isPlaying(),$('#playBtn').getAttribute('aria-label')]);P.seek(200,false);await wait(500);
+  for(var j of [-10,10,-30,-60,30,60]){var t0=P.getTime();C('[data-jump="'+j+'"]');await wait(120);L('이동 '+j,Math.round((P.getTime()-t0)/5)*5);if(P.isPlaying())C('#playBtn');await wait(250)}
+  P.seek(600,false);await wait(700);L('막대 값',[$('#seek').value,T('#timeLabel'),$('.cue.active').dataset.idx,T('.cue.active .words')]);
+  I('#seek','900');I('#seek','900','change');await wait(600);L('막대로 이동',[Math.round(P.getTime()),$('.cue.active').dataset.idx]);I('#rate','1.5','change');L('속도',d.querySelector('audio')?d.querySelector('audio').playbackRate:'?');
+  C('#followBtn');L('따라가기 끔',[$('#followBtn').getAttribute('aria-pressed'),st().prefs.follow]);C('#followBtn');L('따라가기 켬',st().prefs.follow);
+  C('#searchBtn');I('#searchInput','하나님');await wait(400);L('스크립트 검색',[T('#segCount'),vis('.cue')]);C('#searchClose');await wait(300);L('검색 닫기',[T('#segCount'),$('#searchBar').hidden]);
+  C('#jumpMore');L('도구',$('#jumpGrid').hidden);C('#fontPlus');C('#fontPlus');L('글자 크기',[st().prefs.scriptSize,w.getComputedStyle($('.cue-text')).fontSize]);C('#fontMinus');L('글자 작게',st().prefs.scriptSize)});
+ await T_('배치',async function(){L('좌우',$('#ws').dataset.layout);I('#wideSplitSize','45');L('비율',[T('#wideSplitValue'),localStorage.getItem('qtlife.split.wide')]);C('#noteToggle');L('큐티 접기',[$('#ws').className,T('.nt-label')]);C('#noteToggle');L('큐티 펴기',$('#ws').className);C('#noteFullBtn');L('스크립트 접기',[$('#ws').className,T('.nt-label')]);C('#noteToggle');L('다시',$('#ws').className);
+  $('#splitGrip').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));L('손잡이 키',T('#wideSplitValue'));
+  x=await go('/sermon/21bLRRMvuJ8',4500);d=x[0];w=x[1];C('#videoToggle');L('영상 접기',[$('#ws').className,T('#videoToggle')]);C('#videoToggle');L('영상 펴기',[$('#ws').className,T('#videoToggle')]);L('이어 쓰던 글',$('[data-field=summary]').value)});
+ await T_('나의 큐티',async function(){x=await go('/notes',3500);d=x[0];w=x[1];L('통계',[].map.call(d.querySelectorAll('.stat strong'),function(e){return e.textContent}));L('목록',[].map.call(d.querySelectorAll('.note-row .body strong'),function(e){return e.textContent}));
+  I('#noteSort','old','change');L('오래된순',T('.note-row .body strong'));I('#noteSearch','염려');L('찾기',[T('#noteListTitle'),T('#noteListCount')]);I('#noteSearch','');C('#calCard summary');C('[data-cal-day="2026-12-09"]');L('달력',[T('#noteListTitle'),T('#noteListCount')]);C('[data-cal-nav="-1"]');L('이전 달',T('#calMonth'));C('[data-cal-clear]');L('해제',T('#noteListCount'));
+  C('[data-note-del="ex4"]');await wait(300);L('삭제 확인',[T('#sheetTitle'),$('#sheet').open]);C('[data-ok]');await wait(500);L('삭제 뒤',st().notes.length);
+  C('[data-note-export="ex2"]');await wait(300);L('저장 창',[].map.call(d.querySelectorAll('#sheetBody button'),function(e){return e.textContent.trim()}));
+  var got=[];w.URL.createObjectURL=function(b){got.push([b.type,b.size>900]);b.text().then(function(t){got.last=t});return 'blob:x'};w.HTMLAnchorElement.prototype.click=function(){got.push(this.download)};
+  C('[data-act=word][data-share="0"]');await wait(1500);C('[data-act=pdf][data-share="0"]');await wait(3000);C('[data-act=png][data-share="0"]');await wait(3000);L('파일 저장',got);C('[data-sheet-close]');
+  C('[data-new-note]');await wait(1200);L('새 큐티 화면',[w.location.hash.slice(0,7),T('.note-top a')]);I('[data-field=prayer]','혼자 쓴 기도');await wait(1500);L('새 큐티 저장',st().notes.length)});
+ await T_('설정',async function(){C('[data-settings]');await wait(300);L('설정 단추',[].map.call(d.querySelectorAll('#sheetBody button, #sheetBody a'),function(e){return e.textContent.trim()}));L('작은 제목',[].map.call(d.querySelectorAll('#sheetBody h3'),function(e){return e.textContent}));
+  I('#themeSelect','dark','change');L('어두운 화면',[d.body.classList.contains('dark'),st().prefs.theme]);I('#themeSelect','light','change');I('#authorInput','11기 시험');L('이름',st().prefs.author);C('.snow-switch input');L('눈',localStorage.getItem('qtlife.snow'));C('.snow-switch input');
+  var blob=null;w.URL.createObjectURL=function(b){blob=b;return 'blob:x'};w.HTMLAnchorElement.prototype.click=function(){};C('[data-backup]');await wait(400);var js=JSON.parse(await blob.text());L('백업 모양',[js.app,js.version,js.notes.length,Object.keys(js).sort(),Object.keys(js.notes[0]).sort()]);
+  js.notes.push(Object.assign({},js.notes[0],{id:'imp1',sermonId:null,title:'불러온 예시',updatedAt:'2026-12-20T00:00:00.000Z'}));
+  var dt=new w.DataTransfer();dt.items.add(new w.File([JSON.stringify(js)],'b.json',{type:'application/json'}));$('#importFile').files=dt.files;$('#importFile').dispatchEvent(new Event('change',{bubbles:true}));await wait(900);L('불러오기 창',[T('#sheetTitle'),[].map.call(d.querySelectorAll('#sheetBody button'),function(e){return e.textContent.trim()})]);
+  var b=[].filter.call(d.querySelectorAll('#sheetBody button'),function(e){return /병합/.test(e.textContent)})[0];b.click();await wait(600);L('불러온 뒤',[st().notes.length,st().notes.some(function(n){return n.title==='불러온 예시'})]);L('알림 글',T('#toast'))});
+ return R}
+async function cmp(){out.innerHTML='';var a=await func('예전',q.get('old')),b=await func('새',''),n=0;b.forEach(function(x,k){if(x!==a[k]){n++;log('다름 예전: '+a[k]);log('다름 새것: '+x)}});if(a.length!==b.length)log('개수 다름 '+a.length+' / '+b.length);log('견준 항목 '+b.length+' · 다른 항목 '+n+' · 오류 '+b.filter(function(x){return /오류/.test(x)}).length);b.forEach(function(x){log(x.slice(0,230))});log('CMP-DONE')}
+if(q.get('old')){var bc=document.createElement('button');bc.textContent='견주기';bc.onclick=cmp;document.getElementById('bar').appendChild(bc)}
+else if(q.get('seq')){var bt=document.createElement('button');bt.textContent='시작';bt.onclick=seq;document.getElementById('bar').appendChild(bt)}
 else if(q.get('auto'))auto();else (async function(){document.getElementById('bar').hidden=true;await wait(3500);var hs=hash.split('|');var fr=(q.get('s')||'382x580').split(',').map(function(x,j){x=x.split('x');return add(x[0],x[1],hs[j]||hs[0])});await wait(+(q.get('w')||5000));if(q.get('a'))await Promise.all(fr.map(function(i,j){var A=q.get('a').split('|');return acts(i,A[j]!==undefined?A[j]:A[0])}));if(q.get('ck'))fr.forEach(function(i){log(i.title+': '+check(i))});if(q.get('ff'))fr.forEach(function(i){i.contentDocument.documentElement.style.setProperty('--serif',"'"+q.get('ff')+"',serif")});log('READY')})();
 </script></body></html>

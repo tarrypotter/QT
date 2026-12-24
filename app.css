@@ -1171,7 +1171,7 @@ select.quiet-select, .rate, .field-row select {
 .nav-badge { top: calc(50% - 18px); background: var(--gold); color: #16224a; box-shadow: 0 0 0 2px var(--dawn); }
 
 /* --- 단추 --- */
-.btn { font-weight: 600; letter-spacing: -.005em; transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease), transform .16s var(--ease); }
+.btn { text-decoration: none; font-weight: 600; letter-spacing: -.005em; transition: background-color .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease), transform .16s var(--ease); }
 .btn:hover, .export-grid.share-row .btn.share-btn:hover { filter: none; background: var(--brand-deep); }
 .btn:active { filter: none; transform: scale(.975); }
 .btn.quiet { border-color: var(--line-strong); color: var(--brand); background: transparent; }
@@ -1430,6 +1430,8 @@ body.dark .cue .w.speaking { background: #38487a; color: #f0f3ff; }
 .verse-hint, body.dark .verse-hint { background: none; border-left: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 0; margin-top: 12px; margin-bottom: 26px; font-size: 13.5px; }
 .verse-hint .linked { font-size: 13.5px; }
 .hint-link { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+.library .note-panel, body.dark .library .note-panel { background: none; }
+.note-meta + .note-form { margin-top: 26px; }
 .note-form section { margin-bottom: 34px; }
 .section-head { margin-bottom: 4px; }
 .note-form label { font-family: var(--serif); font-size: 17.5px; font-weight: 600; letter-spacing: -.02em; gap: 8px; }
@@ -1651,6 +1653,8 @@ body.dark .toast { background: #2b3651; }
 }
 /* 좁은 칸: 재생줄을 한 줄로. 시간·속도·영상 단추는 '도구'를 누르면 나와요 */
 @container script (max-width: 340px) and (max-height: 620px) {
+  .script-search { margin-bottom: 4px; } .script-search input, body.dark .script-search input { height: 36px; }
+  .jump-grid { margin-top: 3px; padding: 1px 4px; } .script-inner > .script-tools { margin: 6px 0 2px; }
   .player-bar { flex-wrap: wrap; gap: 4px; }
   .workspace[data-layout="stack"] .player-bar { flex-wrap: wrap; }
   .player-bar .jump-btn { height: 32px; padding: 0 5px; font-size: 13px; }
