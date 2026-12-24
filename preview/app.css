@@ -1262,6 +1262,7 @@ body.dark .vault-status.err { color: #ff8a80; }
   container: focus / size;
   padding-left: max(16px, var(--sl), calc((100vw - 860px) / 2)); padding-right: max(16px, var(--sr), calc((100vw - 860px) / 2));
 }
+.focus-head > .focus-actions { flex: none; }
 @container focus (max-height: 420px) {
   .focus-head { align-items: center; }
   .focus-head .eyebrow, .focus-foot span:first-child { display: none; }

@@ -21,10 +21,22 @@ function check(i){var d=i.contentDocument,W=i.contentWindow.innerWidth,H=i.conte
  }
  return r.join(' | ')||'ok'}
 var SIZES=[[320,568],[344,882],[360,640],[382,580],[385,571],[390,844],[382,300],[412,915],[430,932],[280,653],[349,316],[480,320],[540,720],[568,320],[594,368],[600,960],[669,867],[673,841],[700,700],[720,720],[768,1024],[820,1180],[844,390],[841,673],[951,585],[932,430],[1024,768],[1180,820],[1280,720],[1440,900],[1920,1080]];
-async function one(s){var i=add(s[0],s[1],hash);await wait(6500);
-  var open=q.get('open');if(open){var b=i.contentDocument.querySelector(open);if(b)b.click();await wait(700)}
-  return s.join('x')+': '+check(i)}
-async function auto(){for(var k=0;k<SIZES.length;k+=8){F.innerHTML='';(await Promise.all(SIZES.slice(k,k+8).map(one))).forEach(log)}F.innerHTML='';log('DONE')}
+async function one(s){var i=add(s[0],s[1],hash);await wait(6500);var w=i.contentWindow,d=i.contentDocument,L=[s.join('x')+': '+check(i)];
+ async function step(name,fn){try{fn()}catch(e){L.push('   '+name+' ERR '+e.message);return}await wait(700);var c=check(i),bad=c.split(' | ').filter(function(x){return /^(PAGE|OUT|HEADER|TEXT|BAR|DIV)/.test(x)});if(bad.length)L.push('   '+name+' '+bad.join(' | '))}
+ var ck=function(x){return function(){d.querySelector(x).click()}};
+ await step('도구열기',ck('#jumpMore'));await step('검색열기',ck('#searchBtn'));ck('#searchBtn')();ck('#jumpMore')();
+ await step('스크립트접기',ck('#noteFullBtn'));await step('다시펴기',ck('#noteToggle'));await step('큐티접기',ck('#noteToggle'));await step('큐티펴기',ck('#noteToggle'));
+ var ta=d.querySelector('[data-field=observation]');ta.value='시험 기록';ta.dispatchEvent(new Event('input',{bubbles:true}));
+ await step('저장창',ck('[data-export]'));ck('[data-sheet-close]')();
+ await step('나의큐티',function(){w.location.hash='#/notes'});await step('달력',ck('#calCard summary'));await step('새큐티',ck('[data-new-note]'));
+ await step('목록',function(){w.location.hash='#/sermons'});await step('공지',ck('.notice-summary'));await step('알림창',ck('[data-notify]'));ck('[data-sheet-close]')();
+ await step('설정창',ck('[data-settings]'));ck('[data-sheet-close]')();
+ return L.join('\n')}
+async function auto(){for(var k=0;k<SIZES.length;k+=11){F.innerHTML='';(await Promise.all(SIZES.slice(k,k+11).map(one))).forEach(log)}
+ F.innerHTML='';log('--- 반쯤 접기(흉내)');var i=add(951,585,hash);await wait(6000);var w=i.contentWindow,d=i.contentDocument,g=function(){var v=d.getElementById('wsDivider').getBoundingClientRect(),z=d.getElementById('ws');return z.dataset.layout+' 경계 x='+Math.round(v.left+v.width/2)+' y='+Math.round(v.top+v.height/2)};
+ log('펼침 '+g());w.viewport={segments:[new DOMRect(0,0,463,585),new DOMRect(488,0,463,585)]};w.dispatchEvent(new Event('resize'));log('책처럼 '+g()+' (기대 475)');
+ i.style.width='669px';i.style.height='867px';w.viewport={segments:[new DOMRect(0,0,669,421),new DOMRect(0,446,669,421)]};await wait(300);w.dispatchEvent(new Event('resize'));log('노트북처럼 '+g()+' (기대 y 433)');
+ w.viewport=undefined;w.dispatchEvent(new Event('resize'));log('다시 펼침 '+g());F.innerHTML='';log('AUTO-DONE')}
 /* 돌리기·펼치기 시험: 글, 위치, 재생이 이어지는지 */
 function topOf(box,sel){var t=box.getBoundingClientRect().top,a=box.querySelectorAll(sel);for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(r.height&&r.bottom>t+2)return i+'('+Math.round((t-r.top)/r.height*100)+'%)'}}
 async function seq(){F.innerHTML='';out.textContent='';var i=add(382,580,hash);await wait(6000);var w=i.contentWindow,d=i.contentDocument;
