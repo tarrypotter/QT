@@ -1262,14 +1262,13 @@ body.dark .service-chip[aria-pressed="true"] { background: #2b3651; color: #fff;
 body.dark .thumb { box-shadow: none; } body.dark .thumb.yt img { filter: saturate(.8) brightness(.9); }
 @media (max-width: 767px) { .thumb { width: 116px; } .sermon-card { gap: 14px; } }
 
-/* 음성 설교 그림: 글자가 서로 겹치지 않게 차례로 쌓아요 */
-.thumb.audio-card { display: flex; flex-direction: column; align-items: flex-start; padding: 6.5% 7% 6%; }
-.audio-card > span:not(.dawn-sun) { position: relative; inset: auto !important; left: auto !important; right: auto !important; z-index: 2; max-width: 100%; }
+/* 음성 설교 그림: 글자가 서로 겹치지 않게 차례로 쌓고, 제목이 두 줄이라 자리가 없으면 설교자 줄이 빠져요(옆 글자에 그대로 있어요) */
+.thumb.audio-card { display: flex; flex-flow: column wrap; align-content: flex-start; padding: 7px 9px; }
+.audio-card > span:not(.dawn-sun) { position: relative; inset: auto !important; left: auto !important; right: auto !important; z-index: 2; width: 100%; }
 .ac-svc { font-weight: 600; font-size: 7.6cqw; }
 .ac-title { font-family: var(--serif); font-weight: 600; font-size: 12.5cqw; line-height: 1.22 !important; margin-top: 3cqw; text-shadow: none; }
 .ac-passage { font-size: 7cqw; font-weight: 500; margin-top: auto; }
 .ac-speaker { background: none; color: rgba(255, 255, 255, .8) !important; padding: 0; font-weight: 500; font-size: 7cqw; margin-top: .6cqw; }
-@container (max-width: 160px) { .audio-card .ac-speaker { display: none; } }
 
 .pager { gap: 4px; margin: 0; padding: 22px 0 6px; border-top: 1px solid var(--line); }
 .pager-btn { min-width: 42px; height: 42px; padding: 0; border: 0; font-weight: 500; font-size: 15px; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
