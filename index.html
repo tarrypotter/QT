@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="qt-build" content="1.8.1">
+<meta name="qt-build" content="1.8.2">
 <title>세종월드교회 큐티노트 ver2</title>
 <meta name="description" content="세종월드교회 큐티노트 ver2 — 설교를 들으며 스크립트를 따라가고, 오늘의 큐티를 내 브라우저에 기록하는 로컬 노트. 서버·로그인 없이 내 기기에만 저장됩니다.">
 <meta name="theme-color" content="#17234d">
@@ -15,22 +15,72 @@
 <meta name="apple-mobile-web-app-title" content="세종월드교회 큐티노트">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="./manifest.webmanifest?v=1.8.1">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1.8.1">
-<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=1.8.1">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.8.1">
+<link rel="manifest" href="./manifest.webmanifest?v=1.8.2">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1.8.2">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=1.8.2">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.8.2">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="./app.css?v=1.8.1">
+<link rel="stylesheet" href="./app.css?v=1.8.2">
+<!-- 세종월드교회 앱 모음에서 열었을 때만 보이는 '앱 모음' 돌아가기 손잡이 (따로 열면 안 보임) -->
+<script>
+(function () {
+  var HOME = 'https://tarrypotter.github.io/sejong/#/home', K = 'sejong-from', KL = 'sejong-from-len';
+  var ss; try { ss = window.sessionStorage; } catch (e) { return; }
+  try {
+    var u = new URL(location.href);
+    if (u.searchParams.get('from') === 'sejong') {
+      ss.setItem(K, '1'); ss.setItem(KL, String(history.length));
+      u.searchParams.delete('from');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    }
+  } catch (e) {}
+  if (ss.getItem(K) !== '1') return;
+  var lastInput = 0;
+  document.addEventListener('input', function () { lastInput = Date.now(); }, true);
+  function leave() {
+    var a = document.activeElement; if (a && a.blur) a.blur();
+    var wait = Math.max(0, 700 - (Date.now() - lastInput));   // 쓰던 글이 저장될 틈
+    setTimeout(function () {
+      var arr = +ss.getItem(KL) || 1, gone = false;
+      window.addEventListener('pagehide', function () { gone = true; }, {once: true});
+      if (arr > 1 && history.length >= arr) history.go(-(history.length - arr + 1));
+      else { try { window.close(); } catch (e) {} }
+      setTimeout(function () { if (!gone && !document.hidden) location.href = HOME; }, 600);
+    }, wait);
+  }
+  function mount() {
+    if (document.getElementById('sjBack')) return;
+    var st = document.createElement('style');
+    st.textContent =
+      '#sjBack{position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sj-back-bottom,120px));z-index:2147483000;display:flex;align-items:center;gap:4px;height:40px;padding:0 12px 0 6px;border:0;border-radius:0 20px 20px 0;' +
+      'background:rgba(18,26,22,.78);color:#F4F1E9;font:650 13px/1 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em;' +
+      '-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:0 6px 18px -8px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08);' +
+      'cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:width .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1),transform .15s,opacity .2s;overflow:hidden;white-space:nowrap;max-width:120px}' +
+      '#sjBack svg{width:18px;height:18px;flex:none}#sjBack:active{transform:scale(.94)}' +
+      '#sjBack.mini{padding:0 6px 0 4px;max-width:30px;opacity:.85}#sjBack.mini span{opacity:0}#sjBack span{transition:opacity .2s}' +
+      '@media print{#sjBack{display:none}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.id = 'sjBack'; b.type = 'button'; b.setAttribute('aria-label', '세종월드교회 앱 모음으로 돌아가기');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span>앱 모음</span>';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); leave(); });
+    document.body.appendChild(b);
+    setTimeout(function () { b.classList.add('mini'); }, 2600);
+    if (window.MutationObserver) new MutationObserver(function () { if (!document.getElementById('sjBack')) { document.body.appendChild(b); } }).observe(document.body, {childList: true});
+  }
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+})();
+</script>
 </head>
 <body>
 <!-- 1.5.0 앱을 켤 때 뜨는 첫 화면 (홈 화면 앱은 매번, 브라우저는 창마다 한 번) -->
 <div class="app-splash" id="appSplash" aria-hidden="true">
   <div class="app-splash-glow"></div>
-  <img class="app-splash-icon" src="./icon-512-rounded.png?v=1.8.1" width="96" height="96" alt="">
+  <img class="app-splash-icon" src="./icon-512-rounded.png?v=1.8.2" width="96" height="96" alt="">
   <div class="app-splash-church">세종월드교회</div>
   <div class="app-splash-name">큐티노트</div>
   <div class="app-splash-line"></div>
@@ -59,7 +109,7 @@
 
 <header class="app-header">
   <a class="brand" href="#/sermons" aria-label="세종월드교회 큐티노트 ver2 설교 목록">
-    <img class="brand-mark" id="brandMark" src="./brand-light.png?v=1.8.1" width="36" height="36" alt="">
+    <img class="brand-mark" id="brandMark" src="./brand-light.png?v=1.8.2" width="36" height="36" alt="">
     <span class="brand-copy"><span>세종월드교회</span><strong>큐티노트 <em class="ver-badge">ver2</em></strong></span>
   </a>
   <nav class="main-nav" aria-label="주 메뉴">
@@ -108,10 +158,10 @@
 
 <noscript><p style="padding:24px;font:16px/1.7 sans-serif">이 앱은 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
 
-<script src="./js/player.js?v=1.8.1" defer></script>
-<script src="./js/export.js?v=1.8.1" defer></script>
-<script src="./js/snow.js?v=1.8.1" defer></script>
-<script src="./js/app.js?v=1.8.1" defer></script>
+<script src="./js/player.js?v=1.8.2" defer></script>
+<script src="./js/export.js?v=1.8.2" defer></script>
+<script src="./js/snow.js?v=1.8.2" defer></script>
+<script src="./js/app.js?v=1.8.2" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
