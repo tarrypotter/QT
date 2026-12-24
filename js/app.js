@@ -629,10 +629,10 @@
         '</div>' +
         '<div id="playerStatus" hidden></div>' +
         '<div class="jump-grid" id="jumpGrid" hidden>' +
-        '<button type="button" class="jump-btn" data-jump="-30">' + ic('back10') + '30초</button>' +
-        '<button type="button" class="jump-btn" data-jump="-60">' + ic('back10') + '60초</button>' +
-        '<button type="button" class="jump-btn" data-jump="30">30초' + ic('fwd10') + '</button>' +
-        '<button type="button" class="jump-btn" data-jump="60">60초' + ic('fwd10') + '</button>' +
+        '<button type="button" class="jump-btn" data-jump="-30" aria-label="30초 전">' + ic('back10') + '30초</button>' +
+        '<button type="button" class="jump-btn" data-jump="-60" aria-label="60초 전">' + ic('back10') + '60초</button>' +
+        '<button type="button" class="jump-btn" data-jump="30" aria-label="30초 후">30초' + ic('fwd10') + '</button>' +
+        '<button type="button" class="jump-btn" data-jump="60" aria-label="60초 후">60초' + ic('fwd10') + '</button>' +
         '<span class="jump-sep" aria-hidden="true"></span>' +
         '<span class="jump-label">글자</span>' +
         '<button type="button" class="jump-btn size-btn" id="fontMinus" aria-label="스크립트 글자 작게" title="글자 작게">가−</button>' +

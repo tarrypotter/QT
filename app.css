@@ -1185,7 +1185,7 @@ body.dark .btn, body.dark .export-grid.share-row .btn.share-btn { color: #131b30
 body.dark .btn.quiet, body.dark .export-grid .btn.quiet { background: transparent; color: var(--brand); }
 body.dark .btn.quiet:hover { background: var(--soft); }
 body.dark .btn.ghost { color: var(--muted); } body.dark .btn.ghost:hover { background: var(--soft); color: var(--ink); }
-body.dark .btn.danger { background: #c4635b; color: #fff; }
+body.dark .btn.danger { background: #b6524a; color: #fff; }
 body.dark .btn.vault-danger { color: #ff9a90; }
 .icon-btn { border: 0; background: transparent; color: var(--muted); border-radius: 50%; }
 .icon-btn:hover { background: var(--soft); }
