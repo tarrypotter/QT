@@ -1774,3 +1774,8 @@ body.dark .toast { background: #2b3651; }
   .has-back .brand-mark, .app-header.has-back .brand-copy > span, .has-back .ver-badge { display: none; }
 }
 @media (max-width: 360px) { .has-back .brand { display: none; } }
+/* 2026-12-25: 음성 설교의 ♫ 칸도 유튜브 '영상 접기'처럼 접어요(video-collapsed·video-squeeze 공통). 소리는 그대로 나와요. */
+.workspace.video-collapsed .player .player-empty,
+.workspace.video-squeeze .player .player-empty { display: none; }
+.workspace.video-collapsed .player:has(.player-empty),
+.workspace.video-squeeze .player:has(.player-empty) { display: none; }
