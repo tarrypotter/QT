@@ -21,8 +21,27 @@ function check(i){var d=i.contentDocument,W=i.contentWindow.innerWidth,H=i.conte
  }
  return r.join(' | ')||'ok'}
 var SIZES=[[320,568],[344,882],[360,640],[382,580],[385,571],[390,844],[382,300],[412,915],[430,932],[280,653],[349,316],[480,320],[540,720],[568,320],[594,368],[600,960],[669,867],[673,841],[700,700],[720,720],[768,1024],[820,1180],[844,390],[841,673],[951,585],[932,430],[1024,768],[1180,820],[1280,720],[1440,900],[1920,1080]];
-async function auto(){for(var s of SIZES){F.innerHTML='';var i=add(s[0],s[1],hash);await wait(3200);
-  var open=q.get('open');if(open){var b=i.contentDocument.querySelector(open);if(b)b.click();await wait(500)}
-  log(s.join('x')+': '+check(i))}log('DONE')}
-if(q.get('auto'))auto();else (q.get('s')||'382x580').split(',').forEach(function(x){x=x.split('x');add(x[0],x[1],hash)});
+async function one(s){var i=add(s[0],s[1],hash);await wait(6500);
+  var open=q.get('open');if(open){var b=i.contentDocument.querySelector(open);if(b)b.click();await wait(700)}
+  return s.join('x')+': '+check(i)}
+async function auto(){for(var k=0;k<SIZES.length;k+=8){F.innerHTML='';(await Promise.all(SIZES.slice(k,k+8).map(one))).forEach(log)}F.innerHTML='';log('DONE')}
+/* 돌리기·펼치기 시험: 글, 위치, 재생이 이어지는지 */
+function topOf(box,sel){var t=box.getBoundingClientRect().top,a=box.querySelectorAll(sel);for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(r.height&&r.bottom>t+2)return i+'('+Math.round((t-r.top)/r.height*100)+'%)'}}
+async function seq(){F.innerHTML='';out.textContent='';var i=add(382,580,hash);await wait(6000);var w=i.contentWindow,d=i.contentDocument;
+ var ta=d.querySelector('[data-field=observation]');ta.value='펼쳐도 남아 있어야 하는 글\n'.repeat(12);ta.dispatchEvent(new Event('input',{bubbles:true}));
+ var keep=ta;w.QTPlayer.seek(600,false);d.getElementById('followBtn').click();await wait(900);
+ var tr=d.getElementById('transcript'),np=d.getElementById('notePanel');tr.style.scrollBehavior='auto';
+ var cue=d.querySelectorAll('.cue')[60];if(cue)tr.scrollTop+=cue.getBoundingClientRect().top-tr.getBoundingClientRect().top+4;
+ np.scrollTop+=ta.getBoundingClientRect().top-np.getBoundingClientRect().top+30;await wait(400);
+ w.QTPlayer.play();await wait(1500);
+ for(var s of [[382,580],[951,585],[669,867],[594,368],[382,580],[385,571],[1280,720],[390,844],[844,390],[382,580]]){i.style.width=s[0]+'px';i.style.height=s[1]+'px';await wait(900);
+  log(s.join('x')+' '+d.getElementById('ws').dataset.layout+' 자막맨위='+topOf(tr,'.cue')+' 큐티맨위='+topOf(np,'.note-top, .note-title, .note-meta, .note-form section')+' 글='+keep.value.length+(keep.isConnected?'':' 끊김')+' 재생='+w.QTPlayer.isPlaying()+' '+w.QTPlayer.getTime().toFixed(1)+' 읽기전용='+ta.readOnly)}
+ w.QTPlayer.pause();log('--- 크게 쓰기 창');i.style.width='594px';i.style.height='368px';await wait(400);
+ d.querySelector('[data-focus=observation]').click();await wait(600);var fc=d.getElementById('focusContent');fc.value+='크게 쓰기에서 덧붙임';fc.dispatchEvent(new Event('input',{bubbles:true}));fc.setSelectionRange(fc.value.length,fc.value.length);
+ for(var s of [[594,368],[594,200],[951,585],[382,580],[382,320]]){i.style.width=s[0]+'px';i.style.height=s[1]+'px';await wait(500);var b=fc.getBoundingClientRect(),dn=d.querySelector('[data-focus-done]').getBoundingClientRect();
+  log(s.join('x')+' 글칸='+Math.round(b.width)+'x'+Math.round(b.height)+' 열림='+d.getElementById('focusDialog').open+' 글끝보임='+(fc.scrollHeight-fc.scrollTop-fc.clientHeight<30)+' 완료단추='+Math.round(dn.right)+' 커서='+fc.selectionStart+'/'+fc.value.length+' | '+check(i).split(' | ').slice(1).join(' | '))}
+ d.querySelector('[data-focus-done]').click();await wait(300);log('원래 칸에 반영='+/덧붙임$/.test(ta.value));
+ /* 지우고 끝 */ ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}));log('SEQ-DONE')}
+if(q.get('seq')){var bt=document.createElement('button');bt.textContent='시작';bt.onclick=seq;document.getElementById('bar').appendChild(bt)}
+else if(q.get('auto'))auto();else (q.get('s')||'382x580').split(',').forEach(function(x){x=x.split('x');add(x[0],x[1],hash)});
 </script></body></html>
