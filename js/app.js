@@ -712,6 +712,25 @@
       statusEl.innerHTML = html;
       statusEl.hidden = false;
     }
+    /* 시험 중(2026-12-24): 주소에 ?clova 가 있을 때만, 영상이 있던 자리에 클로바노트를 띄워요(?clova=test 는 배치 확인용으로 앱 모음).
+       클로바노트가 다른 사이트 안에서 안 열리면 그 자리가 비어요. 사용자가 폰에서 되는 걸 확인하기 전에는 모두에게 켜지 마세요.
+       재생 시간은 알 수 없어서 스크립트가 소리를 따라가지는 못해요. */
+    var clovaFlag = /[?&]clova(=test)?(&|$)/.exec(location.search);
+    var clovaOn = !!clovaFlag && scriptOnly && !!host && /^https:\/\/clovanote\.naver\.com\/s\//.test(sermon.listen_url || '');
+    function mountClova() {
+      var box = $('#ws');
+      box.classList.add('has-clova');
+      host.innerHTML = '<div class="frame clova-frame"><iframe title="클로바노트" allow="autoplay; fullscreen"></iframe></div>';
+      host.querySelector('iframe').src = clovaFlag[1] ? 'https://tarrypotter.github.io/sejong/' : sermon.listen_url;
+      showStatus('<button type="button" id="clovaToggle" aria-expanded="true" aria-controls="playerHost">클로바노트 접기</button>' +
+        '<span>안 보이면 <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a></span>');
+      /* 접어도 화면만 숨기고 닫지 않아요. 닫으면 소리가 끊겨요. */
+      $('#clovaToggle').addEventListener('click', function () {
+        var folded = box.classList.toggle('clova-folded');
+        this.textContent = folded ? '클로바노트 펼치기' : '클로바노트 접기';
+        this.setAttribute('aria-expanded', String(!folded));
+      });
+    }
     QTPlayer.mount(host, sermon, {
       onTime: function (t, d) { onTick(t, d); },
       onState: function (playing) {
@@ -729,7 +748,7 @@
       /* 1.8.7: 음성 파일이 아직 없어 스크립트로만 올린 설교. 1.8.8: 클로바노트 공유 링크로 바로 듣기 */
       var listenNote = esc(sermon.notice || '음성 파일이 아직 없어 스크립트로만 먼저 올려 드려요. 원본 음성이 확보되면 추가할 예정입니다.');
       if (sermon.listen_url) listenNote += ' <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">클로바노트에서 듣기 ↗</a>';
-      showStatus(listenNote);
+      if (clovaOn) mountClova(); else showStatus(listenNote);
     } else if (!QTPlayer.hasPlayer()) {
       var openUrl = sermon.url || sermon.media_url;
       showStatus(openUrl

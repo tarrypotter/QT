@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v77-20261224';
+const CACHE = 'qtlife-v78-20261224';
 const ASSETS = [
   './',
   './index.html',
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
 
   // 화면 이동은 네트워크 우선(새 배포 반영), 실패하면 캐시
   if (req.mode === 'navigate') {
-    // 앱 화면만 다뤄요. lab/ 같은 다른 화면을 './index.html' 자리에 저장하면 인터넷이 없을 때 앱 대신 그 화면이 떠요.
+    // 앱 화면만 다뤄요. 다른 화면을 './index.html' 자리에 저장하면 인터넷이 없을 때 앱 대신 그 화면이 떠요.
     const scope = new URL(self.registration.scope).pathname;
     if (url.pathname !== scope && url.pathname !== scope + 'index.html') return;
     e.respondWith(
