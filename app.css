@@ -1005,7 +1005,7 @@ body.dark .thumb { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
 body.dark .btn.vault-danger { color: #ff8a80; }
 
 /* 1.8.3 앱을 켤 때 뜨는 첫 화면 — '새벽 하늘'. 바탕색(#17254f)과 가운데 아이콘(112px)은 처음부터 그대로 있고, 하늘빛과 글자만 떠올라요 */
-#launch { display: none; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #17254f; box-shadow: 0 0 0 160px #17254f; color: #fff; text-align: center; -webkit-user-select: none; user-select: none; }
+#launch { display: none; position: fixed; inset: 0; z-index: 2147483600; overflow: hidden; background: #17254f; box-shadow: 0 0 0 160px #17254f; color: #fff; text-align: center; -webkit-user-select: none; user-select: none; }
 #launch.on { display: block; }
 #launch.off { opacity: 0; pointer-events: none; transition: opacity .32s ease; }
 #launch::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0f1a3d 0%, #17254f 42%, #2b3f7a 74%, #c99a68 128%); animation: launchFade .6s ease-out both; }
