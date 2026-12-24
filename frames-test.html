@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>화면 크기 시험</title>
+<style>body{font:13px/1.4 sans-serif;margin:0;background:#c9ccd3}#f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}figure{margin:0}iframe{border:1px solid #888;background:#fff;display:block}pre{white-space:pre-wrap;background:#fff;padding:8px}button{margin:2px}</style></head><body>
+<div id="bar"></div><div id="f"></div><pre id="out" aria-label="결과"></pre>
+<script>
+/* 예시 데이터 */
+function seed(){var P={author:'시험',authorAsked:true,iconNotice:'church-xmas-2026',lastBuild:q.get('bd')||'1.6.0',theme:q.get('d')==='1'?'dark':'light'};
+ function N(id,sid,date,title,pas,o){return Object.assign({id:id,sermonId:sid,date:date,title:title,passage:pas,passageBody:'',observation:'',summary:'',reflection:'',application:'',prayer:'',thoughtNote:'',createdAt:'2026-12-10T01:00:00.000Z',updatedAt:'2026-12-10T01:00:00.000Z'},o)}
+ var ns=[N('ex1','21bLRRMvuJ8','2026-12-09','','열왕기하 9:1-10',{passageBody:'예시로 적은 본문이에요. 실제 큐티가 아니라 화면을 시험하려고 넣은 글이에요.',observation:'예시 문장이에요. 말씀을 들으며 떠오른 생각을 적는 자리예요.\n\n두 번째 문단도 이렇게 이어져요. 줄이 길어지면 자연스럽게 다음 줄로 내려가고, 칸은 글만큼 늘어나요.',summary:'오늘 말씀을 한 문장으로 줄여 적은 예시예요.',prayer:'기도 제목 예시예요.'}),
+ N('ex2',null,'2026-12-14','조용한 아침의 예시 큐티','시편 23:1-6',{observation:'설교 없이 혼자 쓴 큐티 예시예요. 아침에 짧게 읽고 적어 봤어요.'}),
+ N('ex3','fhQ05Ypb310','2026-12-06','염려를 내려놓는 연습','마태복음 6:25-32',{reflection:'느낀 점 예시예요. 목록에서 두 줄까지만 보여야 해서 조금 길게 적어 둔 문장이에요. 이 뒤로는 잘려서 보이지 않을 수도 있어요. 조금 더 길게 적어 볼게요.'}),
+ N('ex4',null,'2026-11-28','감사 제목 정리','',{thoughtNote:'지난달 예시 기록이에요.'})];
+ localStorage.setItem('qtlife.v2',JSON.stringify({version:2,savedAt:'2026-12-10T01:00:00.000Z',notes:ns,prefs:P}));localStorage.setItem('qtlife.snow','off');sessionStorage.setItem('qtlife.splash','1');
+ ['qtlife.split.mobile.v2','qtlife.split.wide','qtlife.note.collapsed','qtlife.video.collapsed'].forEach(function(k){localStorage.removeItem(k)})}
+async function acts(i,str){var d=i.contentDocument,w=i.contentWindow;for(var a of str.split(';')){if(!a)continue;var k=a.slice(0,1),v=a.slice(2);try{
+ if(k==='c')d.querySelector(v).click();else if(k==='w')await wait(+v);else if(k==='s')d.querySelector(v).scrollIntoView({block:'start',behavior:'instant'});
+ else if(k==='y'){var z=v.split('@');d.querySelector(z[0]).scrollTop=+z[1]}else if(k==='t'){var y=v.split('=');var e=d.querySelector(y[0]);e.value=y[1];e.dispatchEvent(new Event('input',{bubbles:true}))}
+ else if(k==='k')w.QTPlayer.seek(+v,false);else if(k==='f')d.querySelector(v).focus()}catch(e){log('ERR '+a+' '+e.message)}await wait(250)}}
+/* frames.html?s=382x580,594x368&h=#/sermon/ID  또는 ?auto=1 */
+var q=new URLSearchParams(location.search),out=document.getElementById('out'),F=document.getElementById('f');
+var hash=q.get('h')||'/sermons';if(q.get('clear')){localStorage.clear();sessionStorage.clear()}else seed();
+function log(t){out.textContent+=t+'\n'}
+function add(w,h,hs){var g=document.createElement('figure');g.innerHTML='<figcaption>'+w+'x'+h+'</figcaption>';var i=document.createElement('iframe');i.title=w+'x'+h;i.style.width=w+'px';i.style.height=h+'px';i.src=(q.get('b')||'')+'index.html?x='+Math.random()+'#'+hs;g.appendChild(i);F.appendChild(g);return i}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function check(i){var d=i.contentDocument,W=i.contentWindow.innerWidth,H=i.contentWindow.innerHeight,r=[];
+ var vis=function(e){if(!e)return null;var b=e.getBoundingClientRect();return b.width&&b.height?b:null};
+ if(d.documentElement.scrollWidth>W)r.push('PAGE-OVER '+d.documentElement.scrollWidth);
+ d.querySelectorAll('header *, #main *, dialog[open] *').forEach(function(e){if(e.closest('.jump-grid,svg,.thumb,.visually-hidden,.app-splash,iframe,.player'))return;var b=vis(e);if(b&&(b.right>W+1||b.left<-1))r.push('OUT '+e.tagName+'.'+(e.id||e.className)+' '+Math.round(b.left)+'~'+Math.round(b.right))});
+ var hd=d.querySelector('.brand'),nav=d.querySelector('.main-nav');if(hd&&nav&&hd.getBoundingClientRect().right>nav.getBoundingClientRect().left+1)r.push('HEADER-LAP');
+ var ws=d.getElementById('ws');if(ws){var t=vis(d.getElementById('transcript')),p=vis(d.querySelector('.script-panel')),n=vis(d.getElementById('notePanel')),b=vis(d.querySelector('.player-bar')),v=vis(d.querySelector('.player .frame'));
+  r.unshift(ws.dataset.layout+(ws.classList.contains('video-squeeze')?' squeeze':'')+' split='+d.getElementById('splitSize').value+' script='+(p?Math.round(p.width)+'x'+Math.round(p.height):'-')+' text='+(t?Math.round(t.height):'-')+' video='+(v?Math.round(v.width)+'x'+Math.round(v.height):'-')+' bar='+(b?Math.round(b.height):'-')+' note='+(n?Math.round(n.width)+'x'+Math.round(n.height):'-'));
+  if(t&&p&&t.bottom>p.bottom+1)r.push('TEXT-CUT '+Math.round(t.bottom-p.bottom));
+  if(p&&b)d.querySelectorAll('.player-bar > *, .script-tools > *, .script-head *').forEach(function(e){var c=vis(e);if(c&&(c.right>p.right+1))r.push('BAR-CUT '+(e.id||e.className)+' '+Math.round(c.right-p.right))});
+  var dv=vis(d.getElementById('wsDivider'));if(dv)d.querySelectorAll('#wsDivider > *, #splitControl > *').forEach(function(e){if(e.className=='visually-hidden')return;var c=vis(e);if(c&&(c.right>dv.right+1||c.bottom>dv.bottom+1))r.push('DIV-CUT '+(e.id||e.className))});
+ }
+ return r.join(' | ')||'ok'}
+var SIZES=[[320,568],[344,882],[360,640],[382,580],[385,571],[390,844],[382,300],[412,915],[430,932],[280,653],[349,316],[480,320],[540,720],[568,320],[594,368],[600,960],[669,867],[673,841],[700,700],[720,720],[768,1024],[820,1180],[844,390],[841,673],[951,585],[932,430],[1024,768],[1180,820],[1280,720],[1440,900],[1920,1080]];
+async function one(s){var i=add(s[0],s[1],hash);await wait(6500);var w=i.contentWindow,d=i.contentDocument,L=[s.join('x')+': '+check(i)];
+ async function step(name,fn){try{fn()}catch(e){L.push('   '+name+' ERR '+e.message);return}await wait(700);var c=check(i),bad=c.split(' | ').filter(function(x){return /^(PAGE|OUT|HEADER|TEXT|BAR|DIV)/.test(x)});if(bad.length)L.push('   '+name+' '+bad.join(' | '))}
+ var ck=function(x){return function(){d.querySelector(x).click()}};
+ await step('도구열기',ck('#jumpMore'));await step('검색열기',ck('#searchBtn'));ck('#searchBtn')();ck('#jumpMore')();
+ await step('스크립트접기',ck('#noteFullBtn'));await step('다시펴기',ck('#noteToggle'));await step('큐티접기',ck('#noteToggle'));await step('큐티펴기',ck('#noteToggle'));
+ var ta=d.querySelector('[data-field=observation]');ta.value='시험 기록';ta.dispatchEvent(new Event('input',{bubbles:true}));
+ await step('저장창',ck('[data-export]'));ck('[data-sheet-close]')();
+ await step('나의큐티',function(){w.location.hash='#/notes'});await step('달력',ck('#calCard summary'));await step('새큐티',ck('[data-new-note]'));
+ await step('목록',function(){w.location.hash='#/sermons'});await step('공지',ck('.notice-summary'));await step('알림창',ck('[data-notify]'));ck('[data-sheet-close]')();
+ await step('설정창',ck('[data-settings]'));ck('[data-sheet-close]')();
+ return L.join('\n')}
+async function auto(){for(var k=0;k<SIZES.length;k+=11){F.innerHTML='';(await Promise.all(SIZES.slice(k,k+11).map(one))).forEach(log)}
+ F.innerHTML='';log('--- 반쯤 접기(흉내)');var i=add(951,585,hash);await wait(6000);var w=i.contentWindow,d=i.contentDocument,g=function(){var v=d.getElementById('wsDivider').getBoundingClientRect(),z=d.getElementById('ws');return z.dataset.layout+' 경계 x='+Math.round(v.left+v.width/2)+' y='+Math.round(v.top+v.height/2)};
+ log('펼침 '+g());w.viewport={segments:[new DOMRect(0,0,463,585),new DOMRect(488,0,463,585)]};w.dispatchEvent(new Event('resize'));log('책처럼 '+g()+' (기대 475)');
+ i.style.width='669px';i.style.height='867px';w.viewport={segments:[new DOMRect(0,0,669,421),new DOMRect(0,446,669,421)]};await wait(300);w.dispatchEvent(new Event('resize'));log('노트북처럼 '+g()+' (기대 y 433)');
+ w.viewport=undefined;w.dispatchEvent(new Event('resize'));log('다시 펼침 '+g());F.innerHTML='';log('AUTO-DONE')}
+/* 돌리기·펼치기 시험: 글, 위치, 재생이 이어지는지 */
+function topOf(box,sel){var t=box.getBoundingClientRect().top,a=box.querySelectorAll(sel);for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(r.height&&r.bottom>t+2)return i+'('+Math.round((t-r.top)/r.height*100)+'%)'}}
+async function seq(){F.innerHTML='';out.textContent='';var i=add(382,580,hash);await wait(6000);var w=i.contentWindow,d=i.contentDocument;
+ var ta=d.querySelector('[data-field=observation]');ta.value='펼쳐도 남아 있어야 하는 글\n'.repeat(12);ta.dispatchEvent(new Event('input',{bubbles:true}));
+ var keep=ta;w.QTPlayer.seek(600,false);d.getElementById('followBtn').click();await wait(900);
+ var tr=d.getElementById('transcript'),np=d.getElementById('notePanel');tr.style.scrollBehavior='auto';
+ var cue=d.querySelectorAll('.cue')[60];if(cue)tr.scrollTop+=cue.getBoundingClientRect().top-tr.getBoundingClientRect().top+4;
+ np.scrollTop+=ta.getBoundingClientRect().top-np.getBoundingClientRect().top+30;await wait(400);
+ w.QTPlayer.play();await wait(1500);
+ for(var s of [[382,580],[951,585],[669,867],[594,368],[382,580],[385,571],[1280,720],[390,844],[844,390],[382,580]]){i.style.width=s[0]+'px';i.style.height=s[1]+'px';await wait(900);
+  log(s.join('x')+' '+d.getElementById('ws').dataset.layout+' 자막맨위='+topOf(tr,'.cue')+' 큐티맨위='+topOf(np,'.note-top, .note-title, .note-meta, .note-form section')+' 글='+keep.value.length+(keep.isConnected?'':' 끊김')+' 재생='+w.QTPlayer.isPlaying()+' '+w.QTPlayer.getTime().toFixed(1)+' 읽기전용='+ta.readOnly)}
+ w.QTPlayer.pause();log('--- 크게 쓰기 창');i.style.width='594px';i.style.height='368px';await wait(400);
+ d.querySelector('[data-focus=observation]').click();await wait(600);var fc=d.getElementById('focusContent');fc.value+='크게 쓰기에서 덧붙임';fc.dispatchEvent(new Event('input',{bubbles:true}));fc.setSelectionRange(fc.value.length,fc.value.length);
+ for(var s of [[594,368],[594,200],[951,585],[382,580],[382,320]]){i.style.width=s[0]+'px';i.style.height=s[1]+'px';await wait(500);var b=fc.getBoundingClientRect(),dn=d.querySelector('[data-focus-done]').getBoundingClientRect();
+  log(s.join('x')+' 글칸='+Math.round(b.width)+'x'+Math.round(b.height)+' 열림='+d.getElementById('focusDialog').open+' 글끝보임='+(fc.scrollHeight-fc.scrollTop-fc.clientHeight<30)+' 완료단추='+Math.round(dn.right)+' 커서='+fc.selectionStart+'/'+fc.value.length+' | '+check(i).split(' | ').slice(1).join(' | '))}
+ d.querySelector('[data-focus-done]').click();await wait(300);log('원래 칸에 반영='+/덧붙임$/.test(ta.value));
+ /* 지우고 끝 */ ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}));log('SEQ-DONE')}
+if(q.get('seq')){var bt=document.createElement('button');bt.textContent='시작';bt.onclick=seq;document.getElementById('bar').appendChild(bt)}
+else if(q.get('auto'))auto();else (async function(){document.getElementById('bar').hidden=true;var hs=hash.split('|');var fr=(q.get('s')||'382x580').split(',').map(function(x,j){x=x.split('x');return add(x[0],x[1],hs[j]||hs[0])});await wait(+(q.get('w')||5000));if(q.get('a'))await Promise.all(fr.map(function(i,j){var A=q.get('a').split('|');return acts(i,A[j]!==undefined?A[j]:A[0])}));if(q.get('ck'))fr.forEach(function(i){log(i.title+': '+check(i))});log('READY')})();
+</script></body></html>
