@@ -722,7 +722,7 @@
       box.classList.add('has-clova');
       host.innerHTML = '<div class="frame clova-frame"><iframe title="클로바노트" allow="autoplay; fullscreen"></iframe></div>';
       host.querySelector('iframe').src = clovaFlag[1] ? 'https://tarrypotter.github.io/sejong/' : sermon.listen_url;
-      showStatus('이번 설교는 음성 파일이 없어 클로바노트로 들어요. 스크립트를 눌러도 소리는 움직이지 않아요. ' +
+      showStatus('이번 설교만 클로바노트로 들어요. ‘모바일 웹으로 계속하기’를 눌러 주세요. 스크립트를 눌러도 소리는 움직이지 않아요. ' +
         '안 보이면 <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a>');
       /* 소리를 따라갈 수 없으니 '따라가기' 자리에 접기 단추를 둬요. 접어도 화면만 숨기고 닫지 않아요(닫으면 소리가 끊겨요). */
       followBtn.hidden = true;
@@ -1023,7 +1023,7 @@
         quote(Number(quoteBtn.getAttribute('data-quote')));
         return;
       }
-      if (scriptOnly) { toast('음성 파일이 아직 없어 스크립트로만 볼 수 있어요.'); return; }
+      if (scriptOnly) { toast(clovaOn ? '이번 설교는 스크립트를 눌러도 소리가 움직이지 않아요. 위 클로바노트에서 옮겨 주세요.' : '음성 파일이 아직 없어 스크립트로만 볼 수 있어요.'); return; }
       var w = e.target.closest('.w');
       if (w) {
         var i = Number(w.getAttribute('data-i'));
