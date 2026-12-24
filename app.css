@@ -1004,24 +1004,23 @@ body.dark .thumb { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
 .btn.vault-danger { color: #b3261e; }
 body.dark .btn.vault-danger { color: #ff8a80; }
 
-/* 1.4.0 앱을 켤 때 뜨는 첫 화면 — '새벽 하늘' */
-.app-splash { position: fixed; inset: 0; z-index: 5000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden;
-  background: linear-gradient(180deg, #0f1a3d 0%, #17254f 42%, #2b3f7a 74%, #c99a68 128%); color: #fff; transition: opacity .42s ease, transform .42s ease; }
-.app-splash.show { display: flex; }
-.app-splash.hide { opacity: 0; transform: scale(1.03); pointer-events: none; }
-.app-splash-glow { position: absolute; left: 50%; bottom: -38vh; width: 120vw; height: 60vh; transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 214, 160, .55), rgba(255, 214, 160, 0)); animation: splashDawn 1.6s ease-out both; }
-.app-splash-icon { position: relative; width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); animation: splashRise .7s cubic-bezier(.2, .8, .2, 1) both; }
-.app-splash-church { position: relative; margin-top: 22px; font-size: 12px; letter-spacing: .32em; color: var(--gold); font-weight: 700; animation: splashFade .7s .15s both; }
-.app-splash-name { position: relative; margin-top: 6px; font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .02em; animation: splashFade .7s .22s both; }
-.app-splash-line { position: relative; width: 36px; height: 2px; margin: 14px 0 12px; border-radius: 2px; background: var(--gold); animation: splashLine .8s .3s both; }
-.app-splash-word { position: relative; font-size: 13px; color: rgba(255, 255, 255, .78); animation: splashFade .7s .38s both; }
-@keyframes splashRise { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
-@keyframes splashFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes splashLine { from { width: 0; opacity: 0; } to { width: 36px; opacity: 1; } }
-@keyframes splashDawn { from { opacity: 0; transform: translate(-50%, 8vh); } to { opacity: 1; transform: translateX(-50%); } }
+/* 1.8.3 앱을 켤 때 뜨는 첫 화면 — '새벽 하늘'. 바탕색(#17254f)과 가운데 아이콘(112px)은 처음부터 그대로 있고, 하늘빛과 글자만 떠올라요 */
+#launch { display: none; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #17254f; box-shadow: 0 0 0 160px #17254f; color: #fff; text-align: center; -webkit-user-select: none; user-select: none; }
+#launch.on { display: block; }
+#launch.off { opacity: 0; pointer-events: none; transition: opacity .32s ease; }
+#launch::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0f1a3d 0%, #17254f 42%, #2b3f7a 74%, #c99a68 128%); animation: launchFade .6s ease-out both; }
+#launch > i { position: absolute; left: 50%; bottom: -38vh; width: 120vw; height: 60vh; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 160, .55), rgba(255, 214, 160, 0)); animation: launchDawn 1.2s ease-out both; }
+#launch > div { position: absolute; inset: 0; transform: translateY(var(--y, 0px)); }
+#launch img { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; }
+#launch p { position: absolute; left: 0; right: 0; top: calc(50% + 78px); margin: 0; line-height: 1.4; animation: launchFade .5s .08s both; }
+#launch small, #launch b, #launch span { display: block; }
+#launch small { font-size: 13px; font-weight: 500; letter-spacing: .06em; color: var(--gold); }
+#launch b { margin-top: 4px; font-family: var(--serif); font-size: 30px; font-weight: 600; }
+#launch span { margin-top: 10px; font-size: 13px; color: rgba(255, 255, 255, .78); }
+@keyframes launchFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes launchDawn { from { opacity: 0; transform: translate(-50%, 8vh); } to { opacity: 1; transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
-  .app-splash, .app-splash * { animation: none !important; transition: none !important; }
+  #launch, #launch * , #launch::before { animation: none !important; transition: none !important; }
 }
 
 /* 1.4.0 인터넷이 끊겼을 때 알림 줄 */
@@ -1517,8 +1516,6 @@ body.dark .push-card { background: #101624; }
 .import-summary, .sheet-body .note-box, body.dark .import-summary, body.dark .sheet-body .note-box { background: var(--soft); border: 0; font-size: 14px; }
 .toast { background: #17234d; border-radius: 12px; font-size: 14px; padding: 12px 18px; transition-timing-function: var(--ease); }
 body.dark .toast { background: #2b3651; }
-.app-splash-church { letter-spacing: .06em; font-weight: 500; font-size: 13px; }
-.app-splash-name { font-weight: 600; letter-spacing: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheetIn .3s var(--ease); }
