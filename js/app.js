@@ -604,11 +604,11 @@
       var hasVideo = sermon.source_type !== 'audio' && !!sermon.videoId;
 
       main.innerHTML = '<div class="workspace" id="ws">' +
-        '<aside class="script-panel">' +
+        '<aside class="script-panel"><div class="script-inner"><div class="script-top">' +
         '<div class="script-head"><div class="titles"><h2>' + esc(sermon.title) + '</h2>' +
         '<p class="sub">' + esc(fmtDot(sermon.date)) + (sermon.speaker ? ' · ' + esc(sermon.speaker) : '') + (sermon.passage ? ' · ' + esc(sermon.passage) : '') + '</p></div>' +
         '<a class="icon-btn" href="#/sermons" aria-label="설교 목록으로">‹</a></div>' +
-        '<div class="player" id="playerHost"></div>' +
+        '<div class="player" id="playerHost"></div></div>' +
         '<div class="player-bar">' +
         '<button type="button" class="play-btn" id="playBtn" aria-label="재생">▶</button>' +
         '<button type="button" class="jump-btn" data-jump="-10" aria-label="10초 전">↶10</button>' +
@@ -630,14 +630,14 @@
         '<button type="button" class="jump-btn size-btn" id="fontMinus" aria-label="스크립트 글자 작게" title="글자 작게">가−</button>' +
         '<button type="button" class="jump-btn size-btn" id="fontPlus" aria-label="스크립트 글자 크게" title="글자 크게">가+</button>' +
         '</div>' +
-        '<div class="script-tools"><span>스크립트 <strong id="segCount">0</strong></span><span class="grow"></span>' +
+        '<div class="script-tools"><span class="seg-label">스크립트 <strong id="segCount">0</strong></span><span class="grow"></span>' +
         '<button type="button" class="chip-btn ws-note-full" id="noteFullBtn" aria-pressed="false" title="스크립트를 접고 큐티노트를 넓게 봅니다">큐티 크게</button>' +
         '<button type="button" class="chip-btn" id="followBtn" aria-pressed="true" title="재생 중인 문장을 자동으로 따라갑니다">따라가기</button>' +
         '<button type="button" class="chip-btn" id="searchBtn" aria-expanded="false">검색</button></div>' +
         '<div class="script-search" id="searchBar" hidden><input type="search" id="searchInput" placeholder="스크립트에서 찾기" aria-label="스크립트 검색">' +
         '<button type="button" id="searchClose" aria-label="검색 닫기">✕</button></div>' +
         '<div class="transcript" id="transcript" tabindex="0" role="region" aria-label="설교 스크립트"><div class="transcript-empty">스크립트를 불러오는 중…</div></div>' +
-        '</aside>' +
+        '</div></aside>' +
         '<div class="divider" id="wsDivider">' +
         '<button type="button" class="note-toggle" id="noteToggle" aria-controls="notePanel" aria-expanded="true"><span aria-hidden="true">✎</span><span class="nt-label">큐티노트 접기</span></button>' +
         '<div class="drag-grip" id="splitGrip" role="separator" tabindex="0" aria-controls="notePanel" aria-label="스크립트와 큐티노트 높이 조절" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="55" aria-valuetext="스크립트 55%, 큐티노트 45%"><span aria-hidden="true">⌄</span></div>' +
@@ -738,6 +738,7 @@
         jumpGrid.hidden = !open;
         jumpMore.setAttribute('aria-expanded', String(open));
         jumpMore.setAttribute('aria-pressed', String(open));
+        if (ws) ws.classList.toggle('tools-open', open);
       });
     }
 
@@ -1101,25 +1102,65 @@
     function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
     function lsSet(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
 
-    var isNarrowQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
-    function narrow() { return isNarrowQuery ? isNarrowQuery.matches : window.innerWidth <= 767; }
-    function dividerSize() { return narrow() ? 48 : 14; }
+    /* 1.6.0: 기기 이름이나 폭 하나가 아니라 '지금 쓸 수 있는 가로·세로'로 배치를 정해요.
+       side = 좌우로 나란히, stack = 위아래. CSS는 #ws의 data-layout만 따라가요. */
+    var SCRIPT_MIN = 240, NOTE_MIN = 280;      // 좌우로 둘 때 각 칸의 최소 폭
+    var boxW = 0, boxH = 0, layout = 'stack', fold = null;
+    var coarseQuery = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    function narrow() { return layout === 'stack'; }
+    function dividerSize() {
+      if (narrow()) return boxH < 420 ? 40 : 48;
+      return coarseQuery && coarseQuery.matches ? 24 : 14;
+    }
+    function isTyping() {
+      var a = document.activeElement;
+      return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'range' && a.type !== 'checkbox'));
+    }
+    /* 반쯤 접은 화면: 브라우저가 접힌 자리를 알려 주면(지원하는 기기만) 그 자리에 경계를 맞춰요. */
+    function readFold() {
+      var segs = null;
+      try { segs = (window.viewport && window.viewport.segments) || (window.visualViewport && window.visualViewport.segments); } catch (e) {}
+      if (!segs || segs.length !== 2 || !ws) return null;
+      var a = segs[0], b = segs[1], box = ws.getBoundingClientRect();
+      if (b.left >= a.right) return { side: true, at: (a.right + b.left) / 2 - box.left };
+      if (b.top >= a.bottom) return { side: false, at: (a.bottom + b.top) / 2 - box.top };
+      return null;
+    }
+    function pickLayout(w, h) {
+      if (fold) return fold.side ? 'side' : 'stack';
+      if (w >= 768) return 'side';
+      return w >= 540 && w >= h * 0.95 ? 'side' : 'stack';
+    }
+    function splitRange() {
+      if (narrow()) return [20, 80];
+      var span = Math.max(1, boxW - dividerSize());
+      var lo = Math.max(20, Math.ceil(SCRIPT_MIN / span * 100));
+      var hi = Math.min(78, Math.floor((span - NOTE_MIN) / span * 100));
+      return [lo, Math.max(lo, hi)];
+    }
     function clampSplit(n) {
       n = Math.round(Number(n));
-      if (!isFinite(n)) n = narrow() ? 55 : 31;
-      return Math.max(20, Math.min(narrow() ? 80 : 78, n));
+      if (!isFinite(n)) n = narrow() ? 66 : 31;
+      var r = splitRange();
+      return Math.max(r[0], Math.min(r[1], n));
     }
+    /* 영상까지 넣으면 스크립트가 거의 안 보이는 높이면 영상만 잠시 접어요(소리는 계속). */
+    var VIDEO_MIN_H = 240;
+    function scriptHeight(n) { return narrow() ? (boxH - dividerSize()) * n / 100 : boxH; }
 
     function applySplit(value, save) {
       if (!ws) return;
       var n = clampSplit(value);
       var expr = 'calc(' + n + '% - ' + (n * dividerSize() / 100).toFixed(2) + 'px)';
-      ws.style.setProperty('--split-top', expr);   // 모바일: 위아래 비율
-      ws.style.setProperty('--split-left', expr);  // 넓은 화면: 좌우 비율
+      ws.style.setProperty('--divider-size', dividerSize() + 'px');
+      ws.style.setProperty('--split-top', expr);   // 위아래 비율
+      ws.style.setProperty('--split-left', expr);  // 좌우 비율
       var text = '스크립트 ' + n + '%, 큐티노트 ' + (100 - n) + '%';
+      var range = splitRange();
       ['#splitSize', '#wideSplitSize'].forEach(function (sel) {
         var el = $(sel);
         if (!el) return;
+        el.min = String(range[0]); el.max = String(range[1]);
         el.value = String(n);
         el.setAttribute('aria-valuetext', text);
       });
@@ -1129,13 +1170,15 @@
       if (outWide) outWide.textContent = n + ' : ' + (100 - n);
       var gripEl = $('#splitGrip');
       if (gripEl) {
+        gripEl.setAttribute('aria-valuemin', String(range[0]));
+        gripEl.setAttribute('aria-valuemax', String(range[1]));
         gripEl.setAttribute('aria-valuenow', String(n));
         gripEl.setAttribute('aria-valuetext', text);
         gripEl.setAttribute('aria-orientation', narrow() ? 'horizontal' : 'vertical');
       }
-      if (save) lsSet(narrow() ? 'qtlife.split.mobile.v2' : 'qtlife.split.wide', String(n));
-      /* 스크립트 칸이 너무 좁으면 영상이 스크립트를 가리지 않도록 먼저 집어 둡니다. */
-      ws.classList.toggle('video-squeeze', narrow() && n < 46);
+      if (save && !fold) lsSet(narrow() ? 'qtlife.split.mobile.v2' : 'qtlife.split.wide', String(n));
+      /* 스크립트 칸이 너무 낮으면 영상이 스크립트를 가리지 않도록 먼저 접어 둡니다. */
+      ws.classList.toggle('video-squeeze', scriptHeight(ws.classList.contains('note-collapsed') ? 100 : n) < VIDEO_MIN_H);
       syncVideoButton();
     }
 
@@ -1163,17 +1206,21 @@
       if (on && ws.classList.contains('collapsed')) setScriptCollapsed(false, false);
       ws.classList.toggle('note-collapsed', !!on);
       if (save) lsSet('qtlife.note.collapsed', on ? '1' : '0');
+      resqueeze();
       syncDivider();
       if (panel && !on) {
         panel.scrollTop = noteScrollBeforeCollapse !== null ? noteScrollBeforeCollapse : 0;
       }
     }
 
+    function resqueeze() { applySplit(Number($('#splitSize') && $('#splitSize').value), false); }
+
     function setScriptCollapsed(on) {
       if (!ws) return;
       if (on && ws.classList.contains('note-collapsed')) ws.classList.remove('note-collapsed');
       ws.classList.toggle('collapsed', !!on);
       if (on) lsSet('qtlife.note.collapsed', '0');
+      resqueeze();
       syncDivider();
       var panel = $('#notePanel');
       if (panel && on) panel.scrollTop = 0;
@@ -1220,8 +1267,10 @@
         if (!ws) return;
         if (!videoHidden()) { setVideoCollapsed(true, true); return; }
         setVideoCollapsed(false, true);
-        var current = Number($('#splitSize') && $('#splitSize').value) || 0;
-        if (narrow() && current < 46) applySplit(48, true);
+        if (!ws.classList.contains('video-squeeze')) return;
+        var need = narrow() ? Math.ceil(VIDEO_MIN_H / Math.max(1, boxH - dividerSize()) * 100) : 101;
+        if (need <= 80) applySplit(need, true);
+        else toast('화면이 낮아서 영상은 접어 뒀어요. 소리는 그대로 나와요.');
       });
     }
 
@@ -1253,7 +1302,7 @@
         if (!drag || !ws) return;
         drag.moved = true;
         var box = ws.getBoundingClientRect();
-        var span = drag.wide ? box.width : (box.height - 48);
+        var span = (drag.wide ? box.width : box.height) - dividerSize();
         if (span <= 0) return;
         var ratio = drag.wide ? (e.clientX - box.left) / span * 100 : (e.clientY - box.top) / span * 100;
         applySplit(ratio, true);
@@ -1281,21 +1330,97 @@
 
     /* 저장된 비율·접기 상태 되살리기 */
     function savedSplit() {
+      if (fold) return fold.at / Math.max(1, fold.side ? boxW : boxH) * 100;
       var raw = lsGet(narrow() ? 'qtlife.split.mobile.v2' : 'qtlife.split.wide');
       var fallback = narrow() ? 66 : 31;
       return (raw === null || raw === '') ? fallback : Number(raw);
     }
-    applySplit(savedSplit(), false);
+    /* 돌리기·접기·펼치기·화면 나누기: 화면을 다시 그리지 않고 배치만 바꿔서
+       쓰던 글, 보던 위치, 설교 재생이 그대로 이어져요. */
+    function relayout() {
+      if (!ws) return;
+      var cs = getComputedStyle(ws);
+      var w = ws.clientWidth;
+      var h = ws.clientHeight - (parseFloat(cs.paddingBottom) || 0);
+      if (!w || !h) return;
+      /* 글을 쓰는 동안 폭은 그대로인데 높이만 줄었으면 키보드가 올라온 거라 배치를 바꾸지 않아요. */
+      if (isTyping() && w === boxW && h < boxH && !readFold()) return;
+      boxW = w; boxH = h;
+      fold = readFold();
+      layout = pickLayout(w, h);
+      ws.setAttribute('data-layout', layout);
+      ws.classList.toggle('short', h < 460);
+      applySplit(savedSplit(), false);
+      syncDivider();
+    }
+    relayout();
     setVideoCollapsed(lsGet('qtlife.video.collapsed') === '1', false);
     syncDivider();
     if (lsGet('qtlife.note.collapsed') === '1') setNoteCollapsed(true, false);
 
-    window.addEventListener('resize', debounce(function () {
-      if (!ws || !document.body.contains(ws)) return;
-      applySplit(savedSplit(), false);
-      if (!narrow()) setScriptCollapsed(false);
-      syncDivider();
-    }, 180));
+    keepReadingPlace(transcript, '.cue');
+    keepReadingPlace($('#notePanel'), '.note-top, .note-title, .note-meta, .note-form section');
+    watchSize(ws, relayout);
+  }
+
+  /* 칸 크기가 바뀔 때마다 부르고, 화면이 사라지면 스스로 멈춰요. */
+  function watchSize(el, fn) {
+    if (!el) return;
+    var stop = function () {};
+    function run() {
+      if (!document.body.contains(el)) { stop(); return; }
+      fn();
+    }
+    var posture = navigator.devicePosture;
+    window.addEventListener('resize', run);
+    if (posture && posture.addEventListener) posture.addEventListener('change', run);
+    var ro = window.ResizeObserver ? new ResizeObserver(run) : null;
+    if (ro) ro.observe(el);
+    stop = function () {
+      window.removeEventListener('resize', run);
+      if (posture && posture.removeEventListener) posture.removeEventListener('change', run);
+      if (ro) ro.disconnect();
+    };
+  }
+
+  /* 폭이 바뀌면 줄 수가 달라져서 같은 스크롤 값이라도 다른 글이 보여요.
+     맨 위에 보이던 항목을 기억해 두었다가 크기가 바뀌면 그 자리로 돌려놓아요. */
+  function keepReadingPlace(box, selector) {
+    if (!box || !window.ResizeObserver) return;
+    var w = box.clientWidth, h = box.clientHeight, mark = null;
+    function remember() {
+      if (!box.clientHeight || box.clientWidth !== w || box.clientHeight !== h) return;
+      if (box.scrollTop < 2) { mark = null; return; }
+      var top = box.getBoundingClientRect().top;
+      var items = box.querySelectorAll(selector);
+      for (var i = 0; i < items.length; i++) {
+        var r = items[i].getBoundingClientRect();
+        if (r.height && r.bottom > top + 2) { mark = { el: items[i], part: (top - r.top) / r.height }; return; }
+      }
+    }
+    var raf = 0;
+    box.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; remember(); });
+    }, { passive: true });
+    watchSize(box, function () {
+      if (!box.clientHeight) return;
+      var changed = box.clientWidth !== w || box.clientHeight !== h;
+      w = box.clientWidth; h = box.clientHeight;
+      if (!changed || !mark || !mark.el.isConnected) return;
+      var m = mark;
+      function put() {
+        if (!m.el.isConnected) return;
+        var r = m.el.getBoundingClientRect();
+        if (!r.height) return;
+        var was = box.style.scrollBehavior;
+        box.style.scrollBehavior = 'auto';
+        box.scrollTop += r.top + r.height * m.part - box.getBoundingClientRect().top;
+        box.style.scrollBehavior = was;
+      }
+      put();
+      requestAnimationFrame(put);   // 입력칸 높이가 다시 맞춰진 다음 한 번 더
+    });
   }
 
   /* ================= 큐티 편집기 ================= */
@@ -1370,13 +1495,19 @@
   function bindEditor(root, note, opts) {
     opts = opts || {};
     /* 모바일: 입력칸 직접 타이핑 대신 탭 → 포커스 모드 전체화면 */
-    if (focusTapOn()) {
-      $$('textarea[data-field]', root).forEach(function (t) {
-        t.readOnly = true;
-        t.setAttribute('aria-haspopup', 'dialog');
-        t.setAttribute('aria-controls', 'focusDialog');
+    var areas = $$('textarea[data-field]', root);
+    function syncTapMode() {
+      var on = focusTapOn();
+      areas.forEach(function (t) {
+        if (t === document.activeElement && !t.readOnly) return;   // 지금 쓰는 칸은 건드리지 않아요
+        t.readOnly = on;
+        if (on) { t.setAttribute('aria-haspopup', 'dialog'); t.setAttribute('aria-controls', 'focusDialog'); }
+        else { t.removeAttribute('aria-haspopup'); t.removeAttribute('aria-controls'); }
       });
     }
+    syncTapMode();
+    watchSize(root, syncTapMode);
+    root.addEventListener('focusout', function () { setTimeout(syncTapMode, 0); });
     var status = $('#saveStatus', root);
     var charEl = $('#charCount', root);
     var timer = null;
@@ -1441,7 +1572,7 @@
       }
       /* 모바일에서는 입력칸을 누르면 바로 포커스 모드(전체화면)로 열립니다. */
       var ta = e.target.closest ? e.target.closest('textarea[data-field]') : null;
-      if (ta && focusTapOn() && Date.now() - focusClosedAt > 600) {
+      if (ta && ta.readOnly && Date.now() - focusClosedAt > 600) {
         e.preventDefault();
         openFocus(ta.getAttribute('data-field'), root);
       }
@@ -2290,6 +2421,7 @@
     if (!focusKey) return;
     var ta = $('#focusContent');
     if (!ta) return;
+    if (ta.clientWidth === focusW && ta.scrollHeight > ta.clientHeight) focusPart = ta.scrollTop / (ta.scrollHeight - ta.clientHeight);
     var k = focusPosKey(focusKey);
     focusPosMap[k] = {
       start: typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length,
@@ -2355,18 +2487,27 @@
     setTimeout(restoreCursor, 260);
   }
 
+  var focusW = 0, focusPart = 1;
   function syncFocusViewport() {
     var dlg = $('#focusDialog');
     if (!dlg || !dlg.open) return;
     var vv = window.visualViewport;
     if (!vv) return;
+    var ta = $('#focusContent');
+    var h = ta ? ta.clientHeight : 0;
     dlg.style.height = Math.round(vv.height) + 'px';
     dlg.style.maxHeight = Math.round(vv.height) + 'px';
     dlg.style.top = Math.round(vv.offsetTop || 0) + 'px';
+    if (!ta || (focusW === ta.clientWidth && h === ta.clientHeight)) return;
+    var turned = focusW && focusW !== ta.clientWidth;
+    focusW = ta.clientWidth;
+    if (ta.selectionStart >= ta.value.length - 20) ta.scrollTop = ta.scrollHeight;
+    else if (turned) ta.scrollTop = focusPart * (ta.scrollHeight - ta.clientHeight);
   }
 
   function closeFocus() {
     saveFocusPos();
+    focusW = 0;
     var closingKey = focusKey;
     var dlg = $('#focusDialog');
     if (dlg) {
@@ -2492,7 +2633,7 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.5.1)</summary><ul class="cl-list"><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.6.0)</summary><ul class="cl-list"><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
           : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
@@ -3386,6 +3527,7 @@
   var UPDATE_NOTES = {
     '1.4.0': '새 버전 1.4.0 · 코드 하나로 다른 기기에서도 같은 큐티를 쓰는 ‘코드 보관함’이 생겼어요 (설정)',
     '1.4.1': '코드 하나로 다른 기기에서도 같은 큐티를 쓰는 ‘코드 보관함’이 생겼어요. 홈 공지에서 사용법을 보세요',
+    '1.6.0': '접는 폰·태블릿·눕힌 화면에서도 보기 좋게 화면이 저절로 맞춰져요',
     '1.4.2': 'PC에서 쓰다가 휴대폰으로 이어 쓰는 ‘코드 보관함’이 생겼어요. 홈 공지에서 쉬운 사용법을 보세요'
   };
   function maybeShowUpdated() {
@@ -3433,6 +3575,7 @@
     applyTheme();
     bindGlobal();
     wireFocus();
+    keepReadingPlace($('#main'), '.home > :not(.sermon-grid), .sermon-card, .library > :not(.note-list), .note-row, .note-form section');
     updateBell();
     if (!location.hash) {
       try { history.replaceState(null, '', '#/sermons'); } catch (e) { location.hash = '#/sermons'; }

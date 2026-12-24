@@ -6,7 +6,7 @@
 var q=new URLSearchParams(location.search),out=document.getElementById('out'),F=document.getElementById('f');
 var hash=q.get('h')||'/sermons';
 function log(t){out.textContent+=t+'\n'}
-function add(w,h,hs){var g=document.createElement('figure');g.innerHTML='<figcaption>'+w+'x'+h+'</figcaption>';var i=document.createElement('iframe');i.title=w+'x'+h;i.style.width=w+'px';i.style.height=h+'px';i.src='index.html?x='+Math.random()+'#'+hs;g.appendChild(i);F.appendChild(g);return i}
+function add(w,h,hs){var g=document.createElement('figure');g.innerHTML='<figcaption>'+w+'x'+h+'</figcaption>';var i=document.createElement('iframe');i.title=w+'x'+h;i.style.width=w+'px';i.style.height=h+'px';i.src=(q.get('b')||'')+'index.html?x='+Math.random()+'#'+hs;g.appendChild(i);F.appendChild(g);return i}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function check(i){var d=i.contentDocument,W=i.contentWindow.innerWidth,H=i.contentWindow.innerHeight,r=[];
  var vis=function(e){if(!e)return null;var b=e.getBoundingClientRect();return b.width&&b.height?b:null};
