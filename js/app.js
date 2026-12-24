@@ -26,6 +26,14 @@
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
     share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+    back10: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    fwd10: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    expand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
   };
   function ic(name) {
@@ -203,7 +211,7 @@
     var dark = t === 'dark' || (t === 'system' && darkQuery && darkQuery.matches);
     document.body.classList.toggle('dark', !!dark);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#12141b' : '#213266');
+    if (meta) meta.setAttribute('content', dark ? '#101624' : '#17234d');
     applyBrandMark(dark);
   }
   /* 멀티노트처럼 라이트·다크에 따라 로고를 바꿉니다. */
@@ -348,9 +356,8 @@
   /* ================= 홈(설교 목록) ================= */
   /* 1.3.4: 설교 카드 그림. 유튜브는 영상 그림, 음성은 '새벽 하늘' 그림(멀티노트와 다른 모양). */
   var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-  function sermonThumb(s, p) {
-    var date = (p[1] && p[2]) ? p[1] + '.' + p[2] : '';
-    var badge = date ? '<span class="thumb-date">' + esc(date) + '</span>' : '';
+  /* 1.7.0: 날짜는 그림 위가 아니라 제목 위 글자로 보여요(그림 속 글자와 겹치지 않게). */
+  function sermonThumb(s) {
     if (s.source_type === 'audio') {
       /* 1.3.16: 유튜브 설교 그림처럼 제목·본문·설교자를 적은 음성 설교 그림 (배경은 ver2의 '새벽 하늘') */
       var svc = serviceLabelOf(s);
@@ -359,13 +366,13 @@
         '<span class="ac-title">' + esc(s.title || '') + '</span>' +
         (s.passage ? '<span class="ac-passage">' + esc(s.passage) + '</span>' : '') +
         '<span class="ac-speaker">' + esc(s.speaker || '임헌규 담임목사') + '</span>' +
-        badge + '</span>';
+        '</span>';
     }
     var id = String(s.videoId || '');
     if (!/^[\w-]{11}$/.test(id)) {
-      return '<span class="thumb dawn" aria-hidden="true"><span class="dawn-sun"></span>' + badge + '</span>';
+      return '<span class="thumb dawn" aria-hidden="true"><span class="dawn-sun"></span></span>';
     }
-    return '<span class="thumb yt" aria-hidden="true"><img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' + badge + '</span>';
+    return '<span class="thumb yt" aria-hidden="true"><img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180" onerror="this.parentNode.classList.add(\'noimg\');this.remove()"></span>';
   }
 
   function sermonCard(s) {
@@ -374,15 +381,16 @@
     var search = [s.title, s.speaker, s.passage, s.date].join(' ').toLowerCase();
     var service = serviceOf(s.date);
     return '<a class="sermon-card" href="#/sermon/' + encodeURIComponent(s.videoId) + '" data-search="' + esc(search) + '" data-weekday="' + weekdayOf(s.date) + '">' +
-      sermonThumb(s, p) +
+      sermonThumb(s) +
       '<span class="card-body">' +
+      '<span class="card-when">' +
+      (p[1] && p[2] ? '<span class="card-date">' + esc(p[1] + '.' + p[2]) + '</span>' : '') +
+      (service ? '<span>' + esc(service.label) + '</span>' : '') +
+      '<span>' + (s.source_type === 'audio' ? '음성' : '유튜브') + '</span></span>' +
       '<strong>' + esc(s.title) + '</strong>' +
       '<span class="card-meta">' + esc([s.passage, s.speaker].filter(Boolean).join(' · ') || fmtDot(s.date)) + '</span>' +
-      '<span class="card-tags">' +
-      (service ? '<span class="tag service">' + esc(service.label) + '</span>' : '') +
-      (s.source_type === 'audio' ? '<span class="tag audio">음성</span>' : '<span class="tag">유튜브</span>') +
-      (has ? '<span class="tag recorded">큐티 ' + has + '</span>' : '') +
-      '</span></span></a>';
+      (has ? '<span class="card-tags"><span class="tag recorded">' + ic('pen') + '큐티 ' + has + '</span></span>' : '') +
+      '</span></a>';
   }
 
   /* 홈 화면에서 고른 예배 구분(-1 = 모든 예배). 화면을 다시 그려도 유지합니다. */
@@ -482,11 +490,11 @@
       if (pager) {
         var html = '';
         if (pages > 1) {
-          html += '<button type="button" class="pager-btn" data-page="' + (homePage - 1) + '"' + (homePage === 1 ? ' disabled' : '') + ' aria-label="이전 쪽">‹</button>';
+          html += '<button type="button" class="pager-btn" data-page="' + (homePage - 1) + '"' + (homePage === 1 ? ' disabled' : '') + ' aria-label="이전 쪽">' + ic('left') + '</button>';
           for (var n = 1; n <= pages; n++) {
             html += '<button type="button" class="pager-btn' + (n === homePage ? ' on' : '') + '" data-page="' + n + '"' + (n === homePage ? ' aria-current="page"' : '') + '>' + n + '</button>';
           }
-          html += '<button type="button" class="pager-btn" data-page="' + (homePage + 1) + '"' + (homePage === pages ? ' disabled' : '') + ' aria-label="다음 쪽">›</button>';
+          html += '<button type="button" class="pager-btn" data-page="' + (homePage + 1) + '"' + (homePage === pages ? ' disabled' : '') + ' aria-label="다음 쪽">' + ic('right') + '</button>';
         }
         pager.innerHTML = html;
         pager.hidden = pages <= 1;
@@ -607,12 +615,12 @@
         '<aside class="script-panel"><div class="script-inner"><div class="script-top">' +
         '<div class="script-head"><div class="titles"><h2>' + esc(sermon.title) + '</h2>' +
         '<p class="sub">' + esc(fmtDot(sermon.date)) + (sermon.speaker ? ' · ' + esc(sermon.speaker) : '') + (sermon.passage ? ' · ' + esc(sermon.passage) : '') + '</p></div>' +
-        '<a class="icon-btn" href="#/sermons" aria-label="설교 목록으로">‹</a></div>' +
+        '<a class="icon-btn" href="#/sermons" aria-label="설교 목록으로">' + ic('left') + '</a></div>' +
         '<div class="player" id="playerHost"></div></div>' +
         '<div class="player-bar">' +
         '<button type="button" class="play-btn" id="playBtn" aria-label="재생">▶</button>' +
-        '<button type="button" class="jump-btn" data-jump="-10" aria-label="10초 전">↶10</button>' +
-        '<button type="button" class="jump-btn" data-jump="10" aria-label="10초 후">10↷</button>' +
+        '<button type="button" class="jump-btn" data-jump="-10" aria-label="10초 전">' + ic('back10') + '10</button>' +
+        '<button type="button" class="jump-btn" data-jump="10" aria-label="10초 후">10' + ic('fwd10') + '</button>' +
         '<button type="button" class="jump-btn" id="jumpMore" aria-expanded="false" aria-controls="jumpGrid" title="30·60초 이동과 글자 크기">도구</button>' +
         '<input type="range" class="seek" id="seek" min="0" max="0" step="1" value="0" aria-label="재생 위치">' +
         '<output class="time" id="timeLabel">0:00 / --:--</output>' +
@@ -621,10 +629,10 @@
         '</div>' +
         '<div id="playerStatus" hidden></div>' +
         '<div class="jump-grid" id="jumpGrid" hidden>' +
-        '<button type="button" class="jump-btn" data-jump="-30">↶ 30초</button>' +
-        '<button type="button" class="jump-btn" data-jump="-60">↶ 60초</button>' +
-        '<button type="button" class="jump-btn" data-jump="30">30초 ↷</button>' +
-        '<button type="button" class="jump-btn" data-jump="60">60초 ↷</button>' +
+        '<button type="button" class="jump-btn" data-jump="-30">' + ic('back10') + '30초</button>' +
+        '<button type="button" class="jump-btn" data-jump="-60">' + ic('back10') + '60초</button>' +
+        '<button type="button" class="jump-btn" data-jump="30">30초' + ic('fwd10') + '</button>' +
+        '<button type="button" class="jump-btn" data-jump="60">60초' + ic('fwd10') + '</button>' +
         '<span class="jump-sep" aria-hidden="true"></span>' +
         '<span class="jump-label">글자</span>' +
         '<button type="button" class="jump-btn size-btn" id="fontMinus" aria-label="스크립트 글자 작게" title="글자 작게">가−</button>' +
@@ -635,11 +643,11 @@
         '<button type="button" class="chip-btn" id="followBtn" aria-pressed="true" title="재생 중인 문장을 자동으로 따라갑니다">따라가기</button>' +
         '<button type="button" class="chip-btn" id="searchBtn" aria-expanded="false">검색</button></div>' +
         '<div class="script-search" id="searchBar" hidden><input type="search" id="searchInput" placeholder="스크립트에서 찾기" aria-label="스크립트 검색">' +
-        '<button type="button" id="searchClose" aria-label="검색 닫기">✕</button></div>' +
+        '<button type="button" id="searchClose" aria-label="검색 닫기">' + ic('close') + '</button></div>' +
         '<div class="transcript" id="transcript" tabindex="0" role="region" aria-label="설교 스크립트"><div class="transcript-empty">스크립트를 불러오는 중…</div></div>' +
         '</div></aside>' +
         '<div class="divider" id="wsDivider">' +
-        '<button type="button" class="note-toggle" id="noteToggle" aria-controls="notePanel" aria-expanded="true"><span aria-hidden="true">✎</span><span class="nt-label">큐티노트 접기</span></button>' +
+        '<button type="button" class="note-toggle" id="noteToggle" aria-controls="notePanel" aria-expanded="true"><span class="nt-ic" aria-hidden="true">' + ic('pen') + '</span><span class="nt-label">큐티노트 접기</span></button>' +
         '<div class="drag-grip" id="splitGrip" role="separator" tabindex="0" aria-controls="notePanel" aria-label="스크립트와 큐티노트 높이 조절" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="55" aria-valuetext="스크립트 55%, 큐티노트 45%"><span aria-hidden="true">⌄</span></div>' +
         '<div class="split-control" id="splitControl">' +
         '<button type="button" class="preset-btn" data-split-preset="30" title="스크립트 3 : 큐티노트 7">3:7</button>' +
@@ -756,10 +764,18 @@
     if (fontMinus) fontMinus.addEventListener('click', function () { applyScriptSize((Number(state.prefs.scriptSize) || 15) - 1, true); });
     if (fontPlus) fontPlus.addEventListener('click', function () { applyScriptSize((Number(state.prefs.scriptSize) || 15) + 1, true); });
 
+    /* 1.7.0: 막대에서 지난 만큼 색을 채워요(모양만, 값은 그대로). */
+    function paintRange(el) {
+      if (!el) return;
+      var lo = Number(el.min) || 0, hi = Number(el.max) || 0;
+      var pct = hi > lo ? (Number(el.value) - lo) / (hi - lo) * 100 : 0;
+      el.style.setProperty('--p', Math.max(0, Math.min(100, pct)).toFixed(2) + '%');
+    }
     var seek = $('#seek');
     if (seek) {
       seek.addEventListener('input', function () {
         seeking = true;
+        paintRange(seek);
         var t = Number(seek.value) || 0;
         var label = $('#timeLabel');
         if (label) label.textContent = clock(t) + ' / ' + clock(QTPlayer.getDuration());
@@ -911,6 +927,7 @@
         }
         var sv = String(Math.min(Math.floor(t), Number(seek.max) || 0));
         if (seek.value !== sv) seek.value = sv;
+        paintRange(seek);
       }
       if (!cues.length) return;
       var i = findCue(t);
@@ -1163,6 +1180,7 @@
         el.min = String(range[0]); el.max = String(range[1]);
         el.value = String(n);
         el.setAttribute('aria-valuetext', text);
+        paintRange(el);
       });
       var out = $('#splitValue');
       if (out) out.textContent = n + ' : ' + (100 - n);
@@ -1441,7 +1459,7 @@
       linked = '<span class="linked">설교 · ' + esc(opts.sermon.title) + ' (' + esc(fmtDot(opts.sermon.date)) + ')</span>';
     }
     return '<div class="note-top">' +
-      (opts.standalone ? '<a class="btn ghost small" href="#/notes">‹ 나의 큐티</a>' : '<span class="eyebrow">오늘의 큐티</span>') +
+      (opts.standalone ? '<a class="btn ghost small" href="#/notes">' + ic('left') + '나의 큐티</a>' : '<span class="eyebrow">오늘의 큐티</span>') +
       '<span class="save-status" id="saveStatus">' + (opts.isNew ? '새 큐티' : '저장됨') + '</span>' +
       '<button type="button" class="btn quiet small" data-export>저장 · 공유</button>' +
       '</div>' +
@@ -1455,7 +1473,7 @@
       '<form class="note-form" id="noteForm" autocomplete="off">' +
       FIELDS.map(function (f) {
         return '<section><div class="section-head"><label for="f_' + f.key + '"><span class="num">' + f.num + '</span>' + f.label + '</label>' +
-          '<button type="button" class="write-big" data-focus="' + f.key + '" aria-label="' + esc(f.label) + ' 크게 쓰기">⛶ 크게 쓰기</button></div>' +
+          '<button type="button" class="write-big" data-focus="' + f.key + '" aria-label="' + esc(f.label) + ' 크게 쓰기">' + ic('expand') + '크게 쓰기</button></div>' +
           '<textarea id="f_' + f.key + '" data-field="' + f.key + '"' + (f.tall ? ' class="tall"' : '') +
           ' placeholder="' + esc(f.ph) + '" rows="' + (f.tall ? 8 : 4) + '">' + esc(note[f.key] || '') + '</textarea></section>';
       }).join('') +
@@ -1640,7 +1658,7 @@
 
     main.innerHTML = '<div class="library">' +
       '<div class="library-head"><div><h1>나의 큐티</h1></div><span class="spacer"></span>' +
-      '<button type="button" class="btn small" data-new-note>＋ 새 큐티</button></div>' +
+      '<button type="button" class="btn small" data-new-note>' + ic('plus') + '새 큐티</button></div>' +
       '<div class="stats">' +
       '<div class="stat"><strong>' + notes.length + '</strong><span>남긴 기록</span></div>' +
       '<div class="stat"><strong>' + Object.keys(days).length + '</strong><span>큐티한 날</span></div>' +
@@ -1648,9 +1666,9 @@
       '</div>' +
       '<details class="cal-card" id="calCard">' +
       '<summary><span class="cal-ic" aria-hidden="true">' + ic('calendar') + '</span>달력으로 찾기<span class="cal-chev" aria-hidden="true">⌄</span></summary>' +
-      '<div class="cal-head"><button type="button" data-cal-nav="-1" aria-label="이전 달">‹</button>' +
+      '<div class="cal-head"><button type="button" data-cal-nav="-1" aria-label="이전 달">' + ic('left') + '</button>' +
       '<strong id="calMonth"></strong>' +
-      '<button type="button" data-cal-nav="1" aria-label="다음 달">›</button></div>' +
+      '<button type="button" data-cal-nav="1" aria-label="다음 달">' + ic('right') + '</button></div>' +
       '<div class="cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
       '<div class="cal-grid" id="calGrid"></div>' +
       '<div class="cal-foot"><span class="cal-legend">● 큐티한 날</span><button type="button" class="btn ghost small" data-cal-clear>날짜 선택 해제</button></div>' +
@@ -1838,8 +1856,8 @@
         if (hint) {
           var a = document.createElement('a');
           a.href = '#/sermon/' + encodeURIComponent(sermon.videoId);
-          a.textContent = '설교와 함께 보기 →';
-          a.style.cssText = 'display:inline-block;margin-top:6px;font-size:12px;font-weight:700';
+          a.textContent = '설교와 함께 보기';
+          a.className = 'hint-link';
           hint.appendChild(a);
         }
       }
@@ -2345,7 +2363,7 @@
             '<span class="notify-copy"><span class="notify-svc">' + esc(n.service || '설교') + '</span>' +
             '<strong>' + esc(n.title) + '</strong>' +
             '<span class="notify-meta">설교가 등록되었습니다 · ' + esc(fmtDot(n.date)) + '</span></span>' +
-            '<span class="notify-go" aria-hidden="true">›</span></button></li>';
+            '<span class="notify-go" aria-hidden="true">' + ic('right') + '</span></button></li>';
         }).join('') + '</ul>';
     }
 
@@ -3417,7 +3435,7 @@
     openSheet({
       eyebrow: '',
       title: '큐티 저장 · 공유',
-      body: '<p style="font-size:13px;color:#6a6e7c;margin-top:0">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) +
+      body: '<p class="export-doc">“' + esc(doc.title) + '” · ' + esc(fmtKo(note.date)) +
         (getAuthor() ? ' · 작성 ' + esc(getAuthor()) : '') + '</p>' +
         (getAuthor() ? '' : '<p class="author-hint">이름을 설정하면 파일에 ‘작성 · 이름’이 들어가요. <button type="button" class="link-btn" data-set-author>이름 설정</button></p>') +
         '<div class="export-section-label">' + ic('download') + '파일 저장</div>' +

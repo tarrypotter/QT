@@ -6,7 +6,7 @@
 <meta name="qt-build" content="1.6.0">
 <title>세종월드교회 큐티노트 ver2</title>
 <meta name="description" content="세종월드교회 큐티노트 ver2 — 설교를 들으며 스크립트를 따라가고, 오늘의 큐티를 내 브라우저에 기록하는 로컬 노트. 서버·로그인 없이 내 기기에만 저장됩니다.">
-<meta name="theme-color" content="#213266">
+<meta name="theme-color" content="#17234d">
 <meta name="application-name" content="세종월드교회 큐티노트 ver2">
 <meta property="og:title" content="세종월드교회 큐티노트 ver2">
 <meta property="og:description" content="로그인 없이 내 기기에만 저장되는 로컬 큐티 앱. 설교 스크립트를 따라가며 큐티를 적고 PDF·Word·이미지로 나눠요.">
@@ -21,6 +21,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.6.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@500;600&family=Noto+Serif+KR:wght@500;600&display=swap">
 <link rel="stylesheet" href="./app.css?v=1.6.0">
 </head>
 <body>
@@ -81,7 +84,7 @@
       <span class="eyebrow" id="sheetEyebrow"></span>
       <h2 id="sheetTitle"></h2>
     </div>
-    <button type="button" class="icon-btn" data-sheet-close aria-label="닫기">✕</button>
+    <button type="button" class="icon-btn" data-sheet-close aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
 </dialog>
@@ -93,8 +96,8 @@
       <h2 id="focusTitle">내용 작성</h2>
     </div>
     <div class="focus-actions">
-      <button type="button" class="focus-undo" id="focusUndo" disabled title="직전 입력 상태로 되돌립니다">↶ 되돌리기</button>
-      <button type="button" class="focus-done" data-focus-done>완료 ✕</button>
+      <button type="button" class="focus-undo" id="focusUndo" disabled title="직전 입력 상태로 되돌립니다"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>되돌리기</button>
+      <button type="button" class="focus-done" data-focus-done>완료</button>
     </div>
   </div>
   <textarea id="focusContent" aria-label="크게 쓰기" autocapitalize="sentences"></textarea>
