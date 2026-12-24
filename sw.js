@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v84-20261225';
+const CACHE = 'qtlife-v85-20261225';
 const ASSETS = [
   './',
   './index.html',
@@ -57,19 +57,20 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 설교 목록·자막은 캐시 우선 + 뒤에서 갱신 (오프라인에서도 읽기)
+  // 설교 목록·자막은 새것 먼저(새 설교와 고친 스크립트가 바로 보이게), 인터넷이 없으면 받아 둔 것.
+  // 주소 뒤 ?v=는 떼고 한 벌만 보관해요.
   if (url.pathname.indexOf('/captions/') !== -1) {
+    const key = url.origin + url.pathname;
     e.respondWith(
-      caches.match(req).then((cached) => {
-        const network = fetch(req).then((r) => {
+      fetch(req)
+        .then((r) => {
           if (r && r.ok) {
             const copy = r.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+            caches.open(CACHE).then((c) => c.put(key, copy));
           }
           return r;
-        }).catch(() => cached);
-        return cached || network;
-      })
+        })
+        .catch(() => caches.match(key).then((hit) => hit || Response.error()))
     );
     return;
   }

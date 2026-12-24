@@ -5,7 +5,7 @@
   'use strict';
   var KEY = 'qtlife.snow';
   var UNTIL = new Date(2027, 0, 7);           // 1월 6일까지
-  var STYLE = 'soft';                    // 'soft'(ver2) | 'crystal'(멀티노트)
+  var STYLE = 'soft';                    // 'soft' | 'crystal'
   if (new Date() >= UNTIL) { window.QTSnow = { on: function () { return false; }, set: function () {} }; return; }
 
   var canvas = null, ctx = null, flakes = [], raf = 0, last = 0, W = 0, H = 0, dpr = 1;

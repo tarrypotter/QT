@@ -21,4 +21,3 @@ npx wrangler d1 execute qt-vault --remote --file=schema.sql   # 처음 한 번
 npx wrangler deploy
 ```
 
-멀티노트에도 넣을 때는 같은 워커를 쓰면 같은 코드로 두 앱이 맞춰져요 (`ALLOWED_ORIGINS`에 이미 멀티노트 주소가 있어요).

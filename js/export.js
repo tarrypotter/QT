@@ -1,4 +1,4 @@
-/* 내보내기 (PDF / Word / 이미지) — 파일 안에는 앱 이름(ver2)을 넣지 않아요
+/* 내보내기 (PDF / Word / 이미지) — 파일 안에는 앱 이름을 넣지 않아요
    한글이 깨지지 않도록 PDF·이미지는 브라우저 캔버스로 그려 만들고,
    Word는 UTF-8 HTML 문서(.doc)로 만듭니다. */
 window.QTExport = (function () {

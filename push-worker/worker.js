@@ -1,4 +1,4 @@
-/* 세종월드교회 큐티노트 ver2 — 새 설교 웹 푸시 (Cloudflare Worker)
+/* 세종월드교회 큐티노트 — 새 설교 웹 푸시 (Cloudflare Worker)
  *
  *  GET  /                     상태 확인
  *  POST /subscribe           { subscription: { endpoint, keys:{p256dh,auth} } }
@@ -21,7 +21,7 @@ const SITE = 'https://tarrypotter.github.io/QT/';
 const INDEX_URL = SITE + 'captions/index.json';
 const ICON = SITE + 'icon-192.png';
 const BADGE = SITE + 'favicon-32.png';
-const DEFAULT_TITLE = '세종월드교회 큐티노트 ver2';
+const DEFAULT_TITLE = '세종월드교회 큐티노트';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

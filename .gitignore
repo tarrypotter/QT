@@ -1,3 +1,6 @@
 .vapid-private.txt
 .vapid-public.txt
 .webhook-token.txt
+tmp/
+align.log
+__pycache__/

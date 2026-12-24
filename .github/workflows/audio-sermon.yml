@@ -1,0 +1,131 @@
+# 노트북 없이 음성 설교(목·토)를 등록합니다. (2026-12-25 멀티노트 저장소에서 옮겨 옴)
+# incoming-audio/ 에 녹음·자막·정보(json)를 올리면:
+#   녹음 줄이기 → Cloudflare R2 올리기 → 자막·설교 목록 추가 → 커밋 → 사이트 배포 → 올린 파일 지우기
+#   → 단어별 시간 맞추기: 음성을 듣고 1분 덩어리를 문장 줄로 나누고 단어 시간을 붙여 다시 배포
+#     (15~25분 걸려요. 설교는 먼저 목록에 나오고, 맞추기가 실패해도 등록은 그대로 남아요.)
+# 손으로 실행하면서 설교 번호를 적으면, 이미 있는 음성 설교의 단어 시간을 맞춥니다.
+# 처음 한 번: 저장소 Settings → Secrets and variables → Actions 에 CLOUDFLARE_API_TOKEN 을 넣어 주세요.
+name: 음성 설교 등록
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'incoming-audio/**'
+      - '!incoming-audio/README.md'
+  workflow_dispatch:
+    inputs:
+      align_ids:
+        description: '단어 시간을 맞출 설교 번호 (여러 개는 띄어쓰기), 예 a_261210001'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: audio-sermon
+  cancel-in-progress: false
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ffmpeg 설치
+        if: github.event_name == 'push'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: 음성 설교 등록
+        id: reg
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 57cfb6c7aac11dcde24b98f6d9baa855
+        run: python3 scripts/register-audio-ci.py
+
+      - name: 저장소에 반영
+        id: commit
+        if: github.event_name == 'push'
+        env:
+          TITLES: ${{ steps.reg.outputs.titles }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A incoming-audio captions
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -q -m "음성 설교 등록: $TITLES"
+          git pull --rebase -q origin main
+          git push -q origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # 봇이 올린 커밋으로는 GitHub Pages가 저절로 다시 만들어지지 않아서 여기서 부탁합니다.
+      - name: 사이트 배포
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      # ---------- 단어별 시간 맞추기 ----------
+      - name: 단어 맞추기 준비
+        id: alignprep
+        if: steps.commit.outputs.changed == 'true' || inputs.align_ids != ''
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.alignprep.outputs.ok == 'true'
+        with:
+          python-version: '3.11'
+
+      - name: 음성인식 모델 캐시
+        if: steps.alignprep.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-v1
+
+      - name: 단어별 시간 맞추기
+        id: align
+        if: steps.alignprep.outputs.ok == 'true'
+        continue-on-error: true
+        env:
+          IDS: ${{ steps.reg.outputs.ids || inputs.align_ids }}
+        run: |
+          set -o pipefail
+          pip install -q faster-whisper
+          mkdir -p tmp/audio
+          git pull -q --rebase origin main || true
+          for id in $IDS; do
+            [[ "$id" =~ ^a_?[0-9a-z]+$ ]] || { echo "❌ 설교 번호가 이상해요: $id"; exit 1; }
+            url=$(python3 -c "import json,sys;print(next(x for x in json.load(open('captions/index.json')) if x['videoId']==sys.argv[1])['media_url'])" "$id")
+            curl -sfL -o "tmp/audio/$id.m4a" "$url"
+            python3 scripts/align-audio-sermon.py "$id" "tmp/audio/$id.m4a" --model small | tee -a align.log
+          done
+          grep -h "✅\|❌" align.log >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: 단어 시간 저장소에 반영
+        id: commit2
+        if: steps.align.outcome == 'success'
+        env:
+          IDS: ${{ steps.reg.outputs.ids || inputs.align_ids }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add captions
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -q -m "단어별 시간 맞추기: $IDS"
+          git pull --rebase -q origin main
+          git push -q origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: 사이트 다시 배포 (단어 시간)
+        if: steps.commit2.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: 단어 맞추기 실패 안내
+        if: steps.align.outcome == 'failure'
+        run: echo "⚠️ 단어별 시간 맞추기는 실패했어요. 설교 등록은 그대로예요. Actions에서 '음성 설교 등록'을 손으로 실행하며 설교 번호를 적으면 다시 맞춰요." >> "$GITHUB_STEP_SUMMARY"

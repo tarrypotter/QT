@@ -1,13 +1,10 @@
-# 세종월드교회 큐티노트 ver2
+# 세종월드교회 큐티노트
 
 설교 스크립트를 따라가며 오늘의 큐티를 적는 **로컬 전용** 웹앱. 서버·로그인·제출 기능이 없고,
 작성한 기록은 이 브라우저(`localStorage`)에만 저장됩니다.
 
-- **ver2 (이 저장소)** — 로그인 없이 내 기기에만 저장되는 로컬 버전
-- **ver1 (멀티노트)** — 로그인·DB·제출 기능이 있는 버전: https://qt-life-sermon-20261109.web.app/
-
 - 라이브: https://tarrypotter.github.io/QT/
-- 설교 노트 원본(교회 멀티노트): https://qt-life-sermon-20261109.web.app/ — **이 저장소와 별개이며 수정하지 않습니다.**
+- 설교 등록과 작업 규칙: [AGENTS.md](AGENTS.md)
 
 ## 구조
 
@@ -17,14 +14,15 @@ app.css               디자인 시스템 (모바일 우선, 다크 모드)
 js/app.js             저장소·라우터·화면·백업·설정
 js/player.js          유튜브 / 음성 재생기 공통 인터페이스
 js/export.js          PDF · Word · PNG 내보내기 (캔버스 렌더, 서버 없음)
-captions/index.json   설교 목록 (멀티노트와 동일한 구조)
+captions/index.json   설교 목록 (홈페이지와 새 설교 알림도 같이 읽어요)
 captions/<id>.json    설교 자막 {"segments":[{"start","end","text","words":[{"t","e","w"}]}]} — words는 단어별 실제 시각(음성 설교)
+captions/word-timings/  들으며 맞춘 단어별 시간
+incoming-audio/       음성 설교를 올리는 곳 (Actions가 등록하고 지움)
+scripts/              음성 설교 등록·단어 시간 맞추기
 sw.js, manifest.webmanifest, *.png   PWA
 ```
 
 ## 설교 등록 (커밋만으로)
-
-멀티노트와 같은 방식입니다.
 
 1. 자막을 `captions/<videoId>.json` 으로 만듭니다. (`{"segments":[{"start":3.14,"end":8.3,"text":"..."}]}`)
 2. `captions/index.json` 배열 맨 위에 한 줄을 추가합니다.
