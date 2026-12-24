@@ -712,18 +712,20 @@
       statusEl.innerHTML = html;
       statusEl.hidden = false;
     }
-    /* 시험 중(2026-12-24): 주소에 ?clova 가 있을 때만, 영상이 있던 자리에 클로바노트를 띄워요(?clova=test 는 배치 확인용으로 앱 모음).
-       클로바노트가 다른 사이트 안에서 안 열리면 그 자리가 비어요. 사용자가 폰에서 되는 걸 확인하기 전에는 모두에게 켜지 마세요.
-       재생 시간은 알 수 없어서 스크립트가 소리를 따라가지는 못해요. */
-    var clovaFlag = /[?&]clova(=test)?(&|$)/.exec(location.search);
-    var clovaOn = !!clovaFlag && scriptOnly && !!host && /^https:\/\/clovanote\.naver\.com\/s\//.test(sermon.listen_url || '');
+    /* 2026-12-25: 음성 파일이 없고 클로바노트 공유 링크(listen_url)만 있는 설교는 영상 자리에 클로바노트를 띄워요.
+       끄려면 CLOVA_ON을 false로 바꾸면 돼요(안내와 새 창 링크만 보여요). 음성 파일(media_url)이 붙으면 저절로 원래 재생기가 나와요.
+       아이폰에서는 클로바노트의 다음 화면이 하얗게 비는 일이 있어서 '새 창에서 듣기'를 늘 같이 보여 줘요.
+       재생 시간은 알 수 없어서 스크립트가 소리를 따라가지는 못해요. 주소에 ?clova=test 를 붙이면 배치 확인용으로 앱 모음을 띄워요. */
+    var CLOVA_ON = true;
+    var clovaTest = /[?&]clova=test(&|$)/.test(location.search);
+    var clovaOn = CLOVA_ON && scriptOnly && !!host && /^https:\/\/clovanote\.naver\.com\/s\/[\w-]+/.test(sermon.listen_url || '');
     function mountClova() {
       var box = $('#ws');
       box.classList.add('has-clova');
       host.innerHTML = '<div class="frame clova-frame"><iframe title="클로바노트" allow="autoplay; fullscreen"></iframe></div>';
-      host.querySelector('iframe').src = clovaFlag[1] ? 'https://tarrypotter.github.io/sejong/' : sermon.listen_url;
-      showStatus('이번 설교만 클로바노트로 들어요. ‘모바일 웹으로 계속하기’를 눌러 주세요. 스크립트를 눌러도 소리는 움직이지 않아요. ' +
-        '안 보이면 <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a>');
+      host.querySelector('iframe').src = clovaTest ? 'https://tarrypotter.github.io/sejong/' : sermon.listen_url;
+      showStatus('<span>이번 설교는 클로바노트로 들어요. 화면이 하얗게 비면 새 창에서 들어 주세요.</span>' +
+        '<a class="btn small" href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a>');
       /* 소리를 따라갈 수 없으니 '따라가기' 자리에 접기 단추를 둬요. 접어도 화면만 숨기고 닫지 않아요(닫으면 소리가 끊겨요). */
       followBtn.hidden = true;
       followBtn.insertAdjacentHTML('afterend', '<button type="button" class="chip-btn" id="clovaToggle" aria-expanded="true" aria-controls="playerHost">클로바 접기</button>');
@@ -1023,7 +1025,7 @@
         quote(Number(quoteBtn.getAttribute('data-quote')));
         return;
       }
-      if (scriptOnly) { toast(clovaOn ? '이번 설교는 스크립트를 눌러도 소리가 움직이지 않아요. 위 클로바노트에서 옮겨 주세요.' : '음성 파일이 아직 없어 스크립트로만 볼 수 있어요.'); return; }
+      if (scriptOnly) { toast(clovaOn ? '이번 설교는 스크립트를 눌러도 소리가 움직이지 않아요. 클로바노트에서 옮겨 주세요.' : '음성 파일이 아직 없어 스크립트로만 볼 수 있어요.'); return; }
       var w = e.target.closest('.w');
       if (w) {
         var i = Number(w.getAttribute('data-i'));
