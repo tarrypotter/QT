@@ -286,7 +286,7 @@ select.quiet-select {
 .chip-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 .script-search { flex: none; display: flex; gap: 6px; margin-bottom: 8px; }
-.script-search input { flex: 1; height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px; font-size: 16px; background: #fff; }
+.script-search input { flex: 1; min-width: 0; height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px; font-size: 16px; background: #fff; }
 .script-search button { border: 1px solid var(--line); background: #fff; border-radius: 9px; width: 38px; }
 
 .transcript {
@@ -1154,11 +1154,11 @@ body.dark .vault-status.err { color: #ff8a80; }
 /* --- 스크립트 칸 --- */
 .script-panel { container: script / size; padding: 0; }
 .workspace[data-layout="stack"] .script-panel { border-right: 0; }
-.script-inner { height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 16px 16px 0; overflow: hidden; }
-.script-top { flex: none; }
+.script-inner { height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 16px 16px 0; overflow: hidden auto; }
+.script-top, .script-inner > .player-bar { flex: none; }
 .player .frame { max-height: 45cqh; width: 100%; }
 @container script (max-height: 620px) { .player .frame { max-height: max(84px, 32cqh); } }
-.transcript { padding-bottom: calc(20px + var(--sb)); }
+.transcript { min-height: 48px; padding-bottom: calc(20px + var(--sb)); }
 .workspace[data-layout="stack"]:not(.note-collapsed) .transcript { padding-bottom: 14px; }
 .workspace[data-layout="stack"] .script-inner { padding: 9px 12px 0; }
 .workspace[data-layout="stack"] .script-head h2 { font-size: 15px; }
@@ -1195,6 +1195,10 @@ body.dark .vault-status.err { color: #ff8a80; }
   .script-inner, .workspace[data-layout="stack"] .script-inner { padding: 8px 12px 0; }
   .script-head h2, .workspace[data-layout="stack"] .script-head h2 { font-size: 14px; }
   .script-head .icon-btn { width: 32px; height: 32px; }
+  /* 도구나 검색을 여는 동안에는 제목·영상 자리를 스크립트에 내줘요(소리는 계속) */
+  .workspace.tools-open .script-top,
+  .script-inner:has(.script-search:not([hidden])) .script-top { height: 0; overflow: hidden; }
+  .jump-grid { flex-wrap: nowrap; }
   .player:has(.player-empty) { display: none; }
   .player-bar, .workspace[data-layout="stack"] .player-bar { margin-top: 6px; }
   .play-btn { width: 36px; height: 36px; }
