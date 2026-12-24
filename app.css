@@ -1285,6 +1285,7 @@ body.dark .vault-status.err { color: #ff8a80; }
   .brand-mark { width: 28px; height: 28px; }
   .home, .library { padding-top: 12px; }
   .notice-card { margin-top: 0; }
+  .home-sub { display: none; }
 }
 /* 아주 좁은 화면(접는 폰의 작은 바깥 화면·화면 나누기) */
 @media (max-width: 345px) {
