@@ -1758,3 +1758,19 @@ body.dark .toast { background: #2b3651; }
 #ws.has-clova .script-tools { margin: 0 0 4px; }
 /* 낮은 칸에서는 제목 자리를 클로바노트와 스크립트에 내줘요 */
 @container script (max-height: 420px) { #ws.has-clova .script-head { display: none; } #ws.has-clova .player { margin-top: 0; } #ws.has-clova .clova-frame { height: max(150px, 58cqh) !important; } }
+
+/* --- 1.8.9 뒤로 가기: 머리띠 왼쪽 위 (js/app.js syncBack) --- */
+.back-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 1px; height: 44px; margin-left: -9px; padding: 0 10px 0 3px;
+  border: 0; border-radius: 10px; background: none; color: #fff; font-size: 15px; font-weight: 500; white-space: nowrap;
+  touch-action: manipulation;
+}
+.back-btn[hidden] { display: none; }
+.back-btn svg { width: 24px; height: 24px; flex: none; }
+.back-btn:hover { background: rgba(255, 255, 255, .1); }
+.back-btn:active { opacity: .7; }
+/* 휴대폰에서는 로고와 작은 글자를 빼서 앱 이름과 메뉴가 눌리지 않게 해요 */
+@media (max-width: 767px) {
+  .has-back .brand-mark, .app-header.has-back .brand-copy > span, .has-back .ver-badge { display: none; }
+}
+@media (max-width: 360px) { .has-back .brand { display: none; } }

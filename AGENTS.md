@@ -35,6 +35,10 @@
 - **'저장 · 공유'**: 창을 열어 PDF·Word·이미지·옵시디언·구글 문서를 골라요. **'공유'**: 창 없이 큐티를 글로 바로 보내요(`shareNoteText`, 글 모양은 `js/export.js`의 `text`).
 - 공유 창은 누른 그 순간에만 열려요. `navigator.share` 앞에 기다리는 일(`await`, `setTimeout`)을 넣지 마세요.
 
+## 뒤로 가기 (1.8.9~)
+- 뒤로 가기는 머리띠 왼쪽 위 `#backBtn` 하나예요. 설교·큐티 화면에서는 앞 화면(없으면 목록)으로, 앱 모음에서 연 첫 화면에서는 '앱 모음'으로 가요. 따로 연 첫 화면에는 안 보여요.
+- 휴대폰의 뒤로 가기와 같은 일을 해요(`js/app.js`의 `goBack`·`onHashChange`). 화면 번호를 `history.state.qi`에 적으니 `history.replaceState`를 쓸 때 `history.state`를 지우지 마세요.
+
 ## 음성 파일이 없는 설교 (2026-12-25~)
 - `media_url`이 없고 `listen_url`(클로바노트 공유 주소)만 있으면 영상 자리에 클로바노트 화면이 떠요(`js/app.js` `mountClova`, 끄기는 `CLOVA_ON = false`). `media_url`이 붙으면 저절로 원래 재생기가 나와요.
 - 아이폰에서 클로바노트 화면이 하얗게 비는 일이 있어요. '새 창에서 듣기'는 빼지 마세요.
