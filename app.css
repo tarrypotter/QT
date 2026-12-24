@@ -1350,7 +1350,8 @@ body.dark .play-btn { color: #131b30; }
 }
 .jump-btn .ic { width: 15px; height: 15px; }
 .jump-btn:hover, .jump-btn[aria-pressed="true"] { background: var(--soft); color: var(--brand); }
-.jump-grid { background: var(--soft); border-radius: 10px; padding: 3px 6px; }
+.jump-grid { background: var(--soft); border-radius: 10px; padding: 3px 5px; gap: 1px; }
+.jump-grid .jump-btn { padding: 0 6px; } .jump-label { font-size: 13px; font-weight: 500; }
 .jump-grid .jump-btn:hover { background: var(--surface); }
 .time { font-size: 12.5px; }
 .rate, body.dark .rate { border: 0; background-color: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; padding: 0 17px 0 4px; background-size: 13px; background-position: right 1px center; border-radius: 8px; }
@@ -1435,12 +1436,13 @@ body.dark .cue .w.speaking { background: #38487a; color: #f0f3ff; }
 .write-big, body.dark .write-big { border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; min-height: 40px; padding: 0 8px; margin-right: -8px; border-radius: 9px; gap: 5px; }
 .write-big .ic { width: 14px; height: 14px; }
 .write-big:hover { color: var(--brand); }
-.note-form textarea, body.dark .note-form textarea, #focusContent, body.dark #focusContent {
+.note-form textarea, .note-form textarea:focus, body.dark .note-form textarea, body.dark .note-form textarea:focus,
+#focusContent, #focusContent:focus, body.dark #focusContent, body.dark #focusContent:focus {
   --lh: 34px; line-height: var(--lh); font-size: 17px; letter-spacing: -.005em; color: var(--ink); border: 0; border-radius: 0; box-shadow: none; padding: 0 2px; background-color: transparent;
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
   background-attachment: local; caret-color: var(--gold-ink); transition: none;
 }
-.note-form textarea:focus, body.dark .note-form textarea:focus, #focusContent:focus, body.dark #focusContent:focus { background-color: transparent; border: 0; box-shadow: none; --rule: var(--rule-on); }
+.note-form textarea:focus, body.dark .note-form textarea:focus, #focusContent:focus, body.dark #focusContent:focus { --rule: var(--rule-on); }
 .note-form textarea::placeholder, #focusContent::placeholder { color: #7f889d; opacity: 1; }
 .note-foot { font-size: 13px; color: var(--muted); }
 
@@ -1453,7 +1455,7 @@ body.dark .cue .w.speaking { background: #38487a; color: #f0f3ff; }
 .focus-done, body.dark .focus-done { border: 0; background: var(--brand); color: #fff; border-radius: 999px; min-height: 42px; padding: 8px 20px; font-size: 14.5px; font-weight: 600; }
 body.dark .focus-done { color: #131b30; }
 .focus-foot { font-size: 13px; }
-#focusContent, body.dark #focusContent { font-size: 18px; --lh: 36px; }
+#focusContent, #focusContent:focus, body.dark #focusContent, body.dark #focusContent:focus { font-size: 18px; --lh: 36px; }
 
 /* --- 창 --- */
 .sheet { border: 0; border-radius: 20px; box-shadow: 0 30px 80px rgba(14, 21, 42, .28); }
@@ -1593,8 +1595,8 @@ body.dark .toast { background: #2b3651; }
 /* 칸이 넉넉히 높으면 재생 막대를 한 줄로 길게(1.7.0). 낮은 칸은 아래 규칙대로 한 줄에 모아요. */
 @container script (min-height: 430px) {
   .player-bar, .workspace[data-layout="stack"] .player-bar { flex-wrap: wrap; row-gap: 0; margin-top: 6px; }
-  .player-bar .seek, .workspace[data-layout="stack"] .player-bar .seek { order: -2; flex: 1 0 calc(100% - 136px); height: 28px; }
-  .player-bar .time { order: -1; margin-left: 6px; }
+  .player-bar .seek, .workspace[data-layout="stack"] .player-bar .seek { order: -2; flex: 1 0 calc(100% - 118px); height: 28px; }
+  .player-bar .time { order: -1; flex: 0 0 106px; text-align: right; }
   .player-bar #jumpMore { margin-right: auto; }
   .workspace[data-layout="stack"] .player-bar .jump-btn { height: 36px; padding: 0 8px; font-size: 13.5px; }
   .workspace[data-layout="stack"] .script-tools { margin: 4px 0; }
@@ -1699,7 +1701,7 @@ body.dark .toast { background: #2b3651; }
 }
 @container focus (max-height: 260px) {
   .focus-foot { display: none; }
-  #focusContent, body.dark #focusContent { --lh: 30px; }
+  #focusDialog #focusContent, #focusDialog #focusContent:focus { --lh: 30px; }
 }
 
 /* --- 낮은 화면: 머리띠를 얇게 --- */
