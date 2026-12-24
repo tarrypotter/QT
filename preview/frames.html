@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>화면 크기 시험</title>
+<style>body{font:13px/1.4 sans-serif;margin:8px;background:#ddd}#f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}figure{margin:0}iframe{border:1px solid #888;background:#fff;display:block}pre{white-space:pre-wrap;background:#fff;padding:8px}button{margin:2px}</style></head><body>
+<div id="bar"></div><div id="f"></div><pre id="out" aria-label="결과"></pre>
+<script>
+/* frames.html?s=382x580,594x368&h=#/sermon/ID  또는 ?auto=1 */
+var q=new URLSearchParams(location.search),out=document.getElementById('out'),F=document.getElementById('f');
+var hash=q.get('h')||'/sermons';
+function log(t){out.textContent+=t+'\n'}
+function add(w,h,hs){var g=document.createElement('figure');g.innerHTML='<figcaption>'+w+'x'+h+'</figcaption>';var i=document.createElement('iframe');i.title=w+'x'+h;i.style.width=w+'px';i.style.height=h+'px';i.src='index.html?x='+Math.random()+'#'+hs;g.appendChild(i);F.appendChild(g);return i}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function check(i){var d=i.contentDocument,W=i.contentWindow.innerWidth,H=i.contentWindow.innerHeight,r=[];
+ var vis=function(e){if(!e)return null;var b=e.getBoundingClientRect();return b.width&&b.height?b:null};
+ if(d.documentElement.scrollWidth>W)r.push('PAGE-OVER '+d.documentElement.scrollWidth);
+ d.querySelectorAll('header *, #main *, dialog[open] *').forEach(function(e){if(e.closest('.jump-grid,svg,.thumb,.visually-hidden,.app-splash,iframe,.player'))return;var b=vis(e);if(b&&(b.right>W+1||b.left<-1))r.push('OUT '+e.tagName+'.'+(e.id||e.className)+' '+Math.round(b.left)+'~'+Math.round(b.right))});
+ var hd=d.querySelector('.brand'),nav=d.querySelector('.main-nav');if(hd&&nav&&hd.getBoundingClientRect().right>nav.getBoundingClientRect().left+1)r.push('HEADER-LAP');
+ var ws=d.getElementById('ws');if(ws){var t=vis(d.getElementById('transcript')),p=vis(d.querySelector('.script-panel')),n=vis(d.getElementById('notePanel')),b=vis(d.querySelector('.player-bar')),v=vis(d.querySelector('.player .frame'));
+  r.unshift(ws.dataset.layout+(ws.classList.contains('video-squeeze')?' squeeze':'')+' split='+d.getElementById('splitSize').value+' script='+(p?Math.round(p.width)+'x'+Math.round(p.height):'-')+' text='+(t?Math.round(t.height):'-')+' video='+(v?Math.round(v.width)+'x'+Math.round(v.height):'-')+' bar='+(b?Math.round(b.height):'-')+' note='+(n?Math.round(n.width)+'x'+Math.round(n.height):'-'));
+  if(t&&p&&t.bottom>p.bottom+1)r.push('TEXT-CUT '+Math.round(t.bottom-p.bottom));
+  if(p&&b)d.querySelectorAll('.player-bar > *, .script-tools > *, .script-head *').forEach(function(e){var c=vis(e);if(c&&(c.right>p.right+1))r.push('BAR-CUT '+(e.id||e.className)+' '+Math.round(c.right-p.right))});
+  var dv=vis(d.getElementById('wsDivider'));if(dv)d.querySelectorAll('#wsDivider > *, #splitControl > *').forEach(function(e){if(e.className=='visually-hidden')return;var c=vis(e);if(c&&(c.right>dv.right+1||c.bottom>dv.bottom+1))r.push('DIV-CUT '+(e.id||e.className))});
+ }
+ return r.join(' | ')||'ok'}
+var SIZES=[[320,568],[344,882],[360,640],[382,580],[385,571],[390,844],[382,300],[412,915],[430,932],[280,653],[349,316],[480,320],[540,720],[568,320],[594,368],[600,960],[669,867],[673,841],[700,700],[720,720],[768,1024],[820,1180],[844,390],[841,673],[951,585],[932,430],[1024,768],[1180,820],[1280,720],[1440,900],[1920,1080]];
+async function auto(){for(var s of SIZES){F.innerHTML='';var i=add(s[0],s[1],hash);await wait(3200);
+  var open=q.get('open');if(open){var b=i.contentDocument.querySelector(open);if(b)b.click();await wait(500)}
+  log(s.join('x')+': '+check(i))}log('DONE')}
+if(q.get('auto'))auto();else (q.get('s')||'382x580').split(',').forEach(function(x){x=x.split('x');add(x[0],x[1],hash)});
+</script></body></html>
