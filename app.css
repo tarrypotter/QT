@@ -1322,6 +1322,11 @@ body.dark .pager-btn.on { color: #131b30; }
 .note-row .actions .btn, .note-row .actions .btn.quiet { border: 0; background: none; min-height: 36px; padding: 4px 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .note-row .actions .btn.quiet { color: var(--brand); font-weight: 600; }
 .note-row .actions .btn:hover { background: var(--soft); }
+/* 1.8.1 칸 어디를 눌러도 열려요: 누르는 느낌은 설교 목록과 같게 */
+.note-row { cursor: pointer; transition: opacity .16s var(--ease); -webkit-tap-highlight-color: transparent; }
+.note-row:active:not(:has(.actions :active)) { opacity: .6; }
+.note-row .body strong { transition: color .16s var(--ease); }
+@media (hover: hover) { .note-row:hover:not(:has(.actions :hover)) .body strong { color: var(--brand); } }
 
 /* --- 설교 스크립트 --- */
 .workspace { background: var(--surface); }
