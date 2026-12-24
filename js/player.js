@@ -85,6 +85,13 @@ window.QTPlayer = (function () {
       return;
     }
 
+    /* 1.8.7: 음성 파일 없이 스크립트만 올린 설교(음성 주소 없음)는 재생기를 띄우지 않아요. */
+    if (sermon.source_type === 'audio' && !sermon.media_url) {
+      mode = null;
+      host.innerHTML = '';
+      return;
+    }
+
     if (sermon.videoId) {
       mode = 'youtube';
       host.innerHTML = '<div class="frame"><div id="ytPlayer"></div></div>';
