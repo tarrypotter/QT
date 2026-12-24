@@ -1450,6 +1450,13 @@ body.dark .cue .w.speaking { background: #38487a; color: #f0f3ff; }
 body.dark .note-form textarea::placeholder, body.dark #focusContent::placeholder { color: #8791a8; }
 .note-foot { font-size: 13px; color: var(--muted); }
 
+/* 1.8.0 글로 바로 공유: 두 단추는 한 묶음이라, 자리가 모자라면 같이 다음 줄 오른쪽으로 가요 */
+.note-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.note-top [data-share-text] { padding: 5px 15px 5px 12px; }
+@media (max-width: 400px) { .note-acts { gap: 6px; } .note-top .note-acts .btn.small { padding: 5px 11px; } }
+@media (max-width: 350px) { .note-top [data-share-text] .ic { display: none; } }
+.share-text { width: 100%; font: inherit; font-size: 16px; line-height: 1.7; color: var(--ink); background: var(--soft); border: 0; border-radius: 12px; padding: 12px 14px; resize: vertical; }
+
 /* 크게 쓰기 */
 .focus-head { align-items: center; border-bottom: 0; }
 .focus-head .eyebrow { color: var(--gold-ink); font-size: 13.5px; }
@@ -1682,6 +1689,8 @@ body.dark .toast { background: #2b3651; }
 /* --- 큐티 칸 --- */
 #ws .note-panel { container: note / inline-size; padding: 14px 16px calc(34px + var(--sb)); }
 #ws[data-layout="side"] .note-panel { padding: clamp(12px, 2.4vh, 22px) clamp(14px, 3vw, 42px) calc(40px + var(--sb)); }
+@container note (max-width: 330px) { .note-acts { gap: 6px; } .note-top .note-acts .btn.small { padding: 5px 11px; } }
+@container note (max-width: 296px) { .note-top [data-share-text] .ic { display: none; } }
 .note-title { font-size: clamp(21px, calc(4vw + 8px), 27px); }
 @container note (min-width: 1px) { .note-title { font-size: clamp(21px, calc(4cqi + 8px), 30px); } }
 .note-form textarea { min-height: 136px; }
