@@ -1218,7 +1218,8 @@ body.dark .notice-acc, body.dark .notice-acc:first-child { border-top-color: rgb
 .search-field input, select.quiet-select { height: 48px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface); }
 .search-field input::placeholder { color: var(--muted); opacity: 1; }
 .search-field input:focus, select.quiet-select:focus-visible { border-color: var(--rule-on); box-shadow: 0 0 0 3px rgba(33, 50, 102, .08); outline: none; }
-select.quiet-select { padding: 0 32px 0 14px; color: var(--ink-2); }
+select.quiet-select { padding: 0 30px 0 13px; color: var(--ink-2); font-size: 15px; }
+.search-field input { padding: 0 6px 0 38px; }
 
 /* 예배 고르기: 한 줄 스위치 */
 .service-filter { display: flex; flex-wrap: nowrap; gap: 2px; padding: 3px; margin: 0; border-radius: 12px; background: #e8ecf4; width: fit-content; max-width: 100%; }
@@ -1519,6 +1520,7 @@ body.dark .toast { background: #2b3651; }
   .library-head h1 { font-size: 25px; }
   .stat { padding: 0 14px; }
 }
+@media (max-width: 420px) { select.quiet-select { font-size: 14px; padding: 0 26px 0 11px; background-position: right 8px center; } .search-field input { padding-left: 35px; } .search-field svg { left: 11px; } }
 @media (max-width: 380px) { .main-nav a, .main-nav .nav-btn { font-size: 13px; padding: 8px 6px; } .main-nav a::after { left: 6px; right: 6px; } }
 @media (max-width: 345px) { .thumb { width: 96px; } .stat { padding: 0 10px; } }
 @media print { .note-form textarea { background-image: none; line-height: 1.7; } }
@@ -1589,6 +1591,15 @@ body.dark .toast { background: #2b3651; }
 .workspace[data-layout="stack"] .video-toggle { font-size: 12.5px; padding: 0 3px; min-height: 30px; }
 .workspace[data-layout="stack"] .script-tools { margin: 9px 0 5px; }
 
+/* 칸이 넉넉히 높으면 재생 막대를 한 줄로 길게(1.7.0). 낮은 칸은 아래 규칙대로 한 줄에 모아요. */
+@container script (min-height: 430px) {
+  .player-bar, .workspace[data-layout="stack"] .player-bar { flex-wrap: wrap; row-gap: 0; margin-top: 6px; }
+  .player-bar .seek, .workspace[data-layout="stack"] .player-bar .seek { order: -2; flex: 1 0 calc(100% - 136px); height: 28px; }
+  .player-bar .time { order: -1; margin-left: 6px; }
+  .player-bar #jumpMore { margin-right: auto; }
+  .workspace[data-layout="stack"] .player-bar .jump-btn { height: 36px; padding: 0 8px; font-size: 13.5px; }
+  .workspace[data-layout="stack"] .script-tools { margin: 4px 0; }
+}
 /* 영상 옆에 제목: 위아래 배치에서 칸이 넓거나, 칸이 낮을 때 */
 @container script (min-width: 560px) {
   .workspace[data-layout="stack"]:not(.video-collapsed):not(.video-squeeze) .script-top { display: flex; flex-direction: row-reverse; gap: 14px; align-items: flex-start; }
