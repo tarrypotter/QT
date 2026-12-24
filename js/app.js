@@ -1462,6 +1462,7 @@
       (opts.standalone ? '<a class="btn ghost small" href="#/notes">' + ic('left') + '나의 큐티</a>' : '<span class="eyebrow">오늘의 큐티</span>') +
       '<span class="save-status" id="saveStatus">' + (opts.isNew ? '새 큐티' : '저장됨') + '</span>' +
       '<button type="button" class="btn quiet small" data-export>저장 · 공유</button>' +
+      '<button type="button" class="btn small" data-share-text aria-label="큐티를 글로 바로 공유">' + ic('share') + '공유</button>' +
       '</div>' +
       '<input id="noteTitle" class="note-title" type="text" value="' + esc(note.title || '') + '" placeholder="' + esc((opts.sermon && opts.sermon.title) || '제목') + '" maxlength="140" aria-label="큐티 제목">' +
       '<div class="note-meta">' +
@@ -1605,6 +1606,16 @@
         collect();
         if (isNew && isEmptyNote(note)) { toast('먼저 큐티 내용을 적어 주세요.'); return; }
         openExportSheet(note, opts.sermon);
+      });
+    }
+
+    /* 1.8.0 공유: 화면에 지금 적힌 그대로 글로 보내요. 저장된 기록은 건드리지 않아요. */
+    var shareBtn = $('[data-share-text]', root);
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        var now = { title: fieldVal('#noteTitle'), date: fieldVal('#noteDate') || note.date, passage: fieldVal('#notePassage') };
+        FIELDS.forEach(function (f) { now[f.key] = fieldVal('[data-field="' + f.key + '"]'); });
+        shareNoteText(now, opts.sermon);
       });
     }
 
@@ -1960,12 +1971,12 @@
         '<p>브라우저 기록·캐시를 지우거나 앱을 삭제하면 그 기록도 같이 사라져요. 아이폰은 파일 앱, 안드로이드는 다운로드 폴더에 저장됩니다.</p>') +
 
       accItem('file', '큐티, 카톡으로 바로 보내기',
-        '<p>제출 대신 파일로 나눠요. 큐티 화면의 <b>저장 · 공유</b>에서 고르면 됩니다.</p>' +
+        '<p>큐티 화면 위의 <b>공유</b>를 누르면 쓴 큐티가 글 그대로 바로 보내져요. 파일로 나누려면 <b>저장 · 공유</b>에서 골라요.</p>' +
         '<ul><li><b>PDF</b> — 인쇄물처럼 보관, 카톡 문서로 전송</li>' +
         '<li><b>Word(.doc)</b> — 한글·워드에서 열어 수정</li>' +
         '<li><b>이미지(PNG)</b> — 카톡·문자로 바로 보내기</li>' +
         '<li><b>옵시디언 · 구글 문서</b> — 내 노트 앱으로 바로 보내기</li></ul>' +
-        '<p>공유 창이 없는 브라우저에서는 파일로 저장되고 안내가 떠요.</p>') +
+        '<p>공유 창이 없는 브라우저에서는 글은 복사되고, 파일은 저장돼요.</p>') +
 
       accItem('phone', '앱처럼 편하게 쓰기 (홈 화면 추가)',
         '<p><b>아이폰(Safari)</b> — 하단 <b>공유</b> → <b>홈 화면에 추가</b></p>' +
@@ -2624,7 +2635,7 @@
       eyebrow: '',
       title: '설정',
       body:
-        '<div class="field-row"><div><div class="label">내 이름</div><div class="desc">PDF·Word·이미지에 ‘작성 · 이름’으로 들어가요</div></div>' +
+        '<div class="field-row"><div><div class="label">내 이름</div><div class="desc">PDF·Word·이미지와 글 공유에 ‘작성 · 이름’으로 들어가요</div></div>' +
         '<input id="authorInput" class="author-input" type="text" maxlength="20" placeholder="예: 11기 홍길동" value="' + esc(state.prefs.author || '') + '"></div>' +
         '<div class="field-row"><div><div class="label">화면 모드</div><div class="desc">밤에 눈이 편한 어두운 화면</div></div>' +
         '<select id="themeSelect"><option value="system"' + (theme === 'system' ? ' selected' : '') + '>기기 설정에 맞춤</option>' +
@@ -2651,7 +2662,7 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.7.0)</summary><ul class="cl-list"><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.8.0)</summary><ul class="cl-list"><li><b>1.8.0</b> <span class="cl-date">2026.12.24</span><ul><li>큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 누르면 쓴 큐티가 파일이 아닌 글로 카톡·문자 같은 곳에 바로 보내져요. 적지 않은 칸은 빠져요</li><li>공유 창이 없는 브라우저에서는 글이 복사돼요. 보낼 곳에 붙여넣으면 돼요</li><li>PDF·Word·이미지·옵시디언·구글 문서는 전처럼 ‘저장 · 공유’에 있어요</li></ul></li><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
           : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
@@ -3240,6 +3251,50 @@
     return Promise.resolve();
   }
 
+  /* ================= 글로 바로 공유 (1.8.0) =================
+     파일을 만들지 않고 큐티를 글 그대로 보내요. 공유 창은 누른 그 순간에 열려야 해서 기다리는 일 없이 바로 불러요. */
+  function shareNoteText(note, sermon) {
+    var text;
+    try { text = QTExport.text(note, sermon, getAuthor()); }
+    catch (e) { toast('먼저 큐티 내용을 적어 주세요.'); return; }
+    var data = { text: text };
+    var canShare = false;
+    try { canShare = !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch (e) { canShare = false; }
+    if (!canShare) { copyNoteText(text, '이 브라우저는 공유 창을 지원하지 않아 큐티를 복사했어요. 보낼 곳에 붙여넣어 주세요.'); return; }
+    navigator.share(data).catch(function (err) {
+      if (err && err.name === 'AbortError') { toast('공유를 취소했어요.'); return; }
+      if (err && err.name === 'InvalidStateError') return;   // 공유 창이 이미 열려 있어요
+      copyNoteText(text, '공유 창을 열지 못해 큐티를 복사했어요. 보낼 곳에 붙여넣어 주세요.');
+    });
+  }
+  function copyNoteText(text, okMsg) {
+    var copied;
+    try { copied = navigator.clipboard.writeText(text).then(function () { return true; }, function () { return copyFallbackText(text); }); }
+    catch (e) { copied = Promise.resolve(copyFallbackText(text)); }
+    copied.then(function (ok) {
+      if (ok) { toast(okMsg, 5000); return; }
+      openSheet({
+        eyebrow: '',
+        title: '큐티 글 복사',
+        body: '<p style="margin-top:0">저절로 복사하지 못했어요. 아래 글을 길게 눌러 복사한 뒤 보낼 곳에 붙여넣어 주세요.</p>' +
+          '<textarea class="share-text" readonly rows="10" aria-label="공유할 큐티 글">' + esc(text) + '</textarea>'
+      });
+    });
+  }
+  function copyFallbackText(text) {
+    var before = document.activeElement;
+    var box = document.createElement('textarea');
+    box.value = text;
+    box.readOnly = true;
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(box);
+    var ok = false;
+    try { box.focus({ preventScroll: true }); box.select(); box.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) {}
+    box.remove();
+    if (before && before.focus) { try { before.focus({ preventScroll: true }); } catch (e) {} }
+    return ok;
+  }
+
   /* ================= 내 이름 (1.3.2) =================
      큐티를 저장·공유할 때 파일에 '작성 · 이름'으로 들어가요. 이 기기에만 저장돼요. */
   function getAuthor() { return String(state.prefs.author || '').trim(); }
@@ -3545,6 +3600,7 @@
   var UPDATE_NOTES = {
     '1.4.0': '새 버전 1.4.0 · 코드 하나로 다른 기기에서도 같은 큐티를 쓰는 ‘코드 보관함’이 생겼어요 (설정)',
     '1.4.1': '코드 하나로 다른 기기에서도 같은 큐티를 쓰는 ‘코드 보관함’이 생겼어요. 홈 공지에서 사용법을 보세요',
+    '1.8.0': '큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 쓴 큐티를 카톡 같은 곳에 글로 바로 보내요',
     '1.7.0': '화면을 더 차분하게 다듬었어요. 큐티 쓰는 칸이 줄 노트가 됐어요. 기능은 그대로예요',
     '1.6.0': '접는 폰·태블릿·눕힌 화면에서도 보기 좋게 화면이 저절로 맞춰져요',
     '1.4.2': 'PC에서 쓰다가 휴대폰으로 이어 쓰는 ‘코드 보관함’이 생겼어요. 홈 공지에서 쉬운 사용법을 보세요'

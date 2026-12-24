@@ -1450,6 +1450,10 @@ body.dark .cue .w.speaking { background: #38487a; color: #f0f3ff; }
 body.dark .note-form textarea::placeholder, body.dark #focusContent::placeholder { color: #8791a8; }
 .note-foot { font-size: 13px; color: var(--muted); }
 
+/* 1.8.0 글로 바로 공유 */
+.note-top [data-share-text] { padding: 5px 15px 5px 12px; }
+.share-text { width: 100%; font: inherit; font-size: 16px; line-height: 1.7; color: var(--ink); background: var(--soft); border: 0; border-radius: 12px; padding: 12px 14px; resize: vertical; }
+
 /* 크게 쓰기 */
 .focus-head { align-items: center; border-bottom: 0; }
 .focus-head .eyebrow { color: var(--gold-ink); font-size: 13.5px; }

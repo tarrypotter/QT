@@ -1,0 +1,48 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>공유 시험</title>
+<style>body{font:13px/1.4 sans-serif;margin:0;background:#c9ccd3}#f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}figure{margin:0}iframe{border:1px solid #888;background:#fff;display:block}#out p{margin:0;background:#fff;white-space:pre-wrap}</style></head><body>
+<div id="f"></div><div id="out" aria-label="결과"></div>
+<script>
+var q=new URLSearchParams(location.search),F=document.getElementById('f'),O=document.getElementById('out'),B=q.get('b')||'',OLD=q.get('old');
+function log(t){var p=document.createElement('p');p.textContent=t;O.appendChild(p)}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function seed(author){var P={author:author,authorAsked:true,iconNotice:'church-xmas-2026',lastBuild:'1.8.0',theme:q.get('d')?'dark':'light'};
+ function N(id,sid,date,title,pas,o){return Object.assign({id:id,sermonId:sid,date:date,title:title,passage:pas,passageBody:'',observation:'',summary:'',reflection:'',application:'',prayer:'',thoughtNote:'',createdAt:'2026-12-10T01:00:00.000Z',updatedAt:'2026-12-10T01:00:00.000Z'},o)}
+ var ns=[N('ex1','21bLRRMvuJ8','2026-12-09','','열왕기하 9:1-10',{passageBody:'예시로 적은 본문이에요.',observation:'예시 문장이에요. <b>&amp; "따옴표"\n\n두 번째 문단이에요.',prayer:'기도 제목 예시예요.'}),
+ N('ex2',null,'2026-12-14','조용한 아침의 예시 큐티','시편 23:1-6',{observation:'설교 없이 혼자 쓴 큐티 예시예요.',application:'예시 적용점이에요. 😀'}),N('ex5',null,'2026-12-15','제목만 있는 예시','',{})];
+ localStorage.setItem('qtlife.v2',JSON.stringify({version:2,savedAt:'2026-12-10T01:00:00.000Z',notes:ns,prefs:P}));localStorage.setItem('qtlife.snow','off');sessionStorage.setItem('qtlife.splash','1');
+ ['qtlife.split.mobile.v2','qtlife.split.wide','qtlife.note.collapsed','qtlife.video.collapsed'].forEach(function(k){localStorage.removeItem(k)})}
+async function open_(base,w,h,hash){var g=document.createElement('figure');g.innerHTML='<figcaption>'+w+'x'+h+' '+hash+'</figcaption>';var i=document.createElement('iframe');i.style.width=w+'px';i.style.height=h+'px';i.src=base+'index.html?x='+Math.random()+'#'+hash;g.appendChild(i);F.appendChild(g);
+ for(var n=0;n<80;n++){await wait(150);try{if(i.contentDocument.querySelector('[data-export]'))break}catch(e){}}await wait(500);return i}
+async function sha(b){var h=await crypto.subtle.digest('SHA-256',await b.arrayBuffer());return Array.from(new Uint8Array(h)).slice(0,6).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+function stub(i,o){var n=i.contentWindow.navigator,c={share:[],copy:[],dl:[],open:[]};var def=function(k,v){Object.defineProperty(n,k,{value:v,configurable:true,writable:true})};
+ def('share',o.share===null?undefined:function(d){c.share.push(d);c.active=n.userActivation&&n.userActivation.isActive;return o.share?o.share(d):Promise.resolve()});
+ def('canShare',o.share===null?undefined:function(){return true});
+ def('clipboard',o.clip===null?undefined:{writeText:function(t){if(o.clip==='fail')return Promise.reject(new Error('x'));c.copy.push(t);return Promise.resolve()},write:function(l){c.copy.push(l);return Promise.resolve()}});
+ var U=i.contentWindow.URL,last;U.createObjectURL=function(b){last=b;return 'blob:x'};U.revokeObjectURL=function(){};
+ i.contentWindow.HTMLAnchorElement.prototype.click=function(){c.dl.push([this.download,last])};i.contentWindow.open=function(u){c.open.push(u);return {}};
+ if(o.exec!==undefined)i.contentDocument.execCommand=function(){c.exec=(c.exec||0)+1;c.sel=i.contentDocument.activeElement.value;return o.exec};return c}
+function toastOf(i){var t=i.contentDocument.querySelector('.toast,#toast');return t?t.textContent:''}
+async function exportRun(base,id,sh){var i=await open_(base,390,700,id==='ex1'?'/sermon/21bLRRMvuJ8':'/note/'+id),d=i.contentDocument,c=stub(i,{share:sh?undefined:null}),r=[];
+ d.querySelector('[data-export]').click();await wait(300);r.push('창:'+d.querySelector('#sheetTitle').textContent+'|'+d.querySelector('#sheetBody').textContent);
+ for(var b of Array.from(d.querySelectorAll('[data-act]'))){c.share=[];c.dl=[];b.click();await wait(1500);var o=[b.textContent];
+  for(var s of c.share)for(var f of s.files||[])o.push('공유 '+f.name+' '+f.type+' '+f.size+' '+await sha(f)+' '+s.title);for(var x of c.dl)o.push('저장 '+x[0]+' '+x[1].type+' '+x[1].size+' '+await sha(x[1]));o.push(toastOf(i));r.push(o.join(' / '))}
+ c.copy=[];var g=d.querySelector('[data-app=gdocs]');g.click();await wait(400);var gd=[];for(var l of c.copy)for(var it of l)for(var ty of it.types)gd.push(ty+' '+await sha(await it.getType(ty)));for(var s of c.share.slice(-1))for(var f of s.files||[])gd.push(f.name+' '+await sha(f));r.push('구글 '+gd.join(' ')+' '+c.open+' '+toastOf(i));
+ var W=i.contentWindow,nn=JSON.parse(localStorage.getItem('qtlife.v2')).notes.filter(function(n){return n.id===id})[0];r.push('옵시디언 '+JSON.stringify(W.QTExport.markdown(nn,null,'시험')));
+ i.parentNode.remove();return r}
+async function main(){var m=q.get('m');
+ if(m==='export'){for(var id of ['ex1','ex2'])for(var sh of [true,false]){seed('시험');var a=await exportRun(OLD,id,sh);seed('시험');var b=await exportRun(B,id,sh);a.forEach(function(x,k){log((x===b[k]?'같음 ':'다름 ')+id+(sh?' 공유창 있음 ':' 공유창 없음 ')+x.slice(0,260)+(x===b[k]?'':'\n >>> '+b[k]))})}}
+ if(m==='share'){var T=async function(name,hash,author,o,pre){seed(author);var i=await open_(B,390,700,hash),d=i.contentDocument,c=stub(i,o);if(pre)await pre(d,i);var before=localStorage.getItem('qtlife.v2');d.querySelector('[data-share-text]').click();var sync=c.share.length;await wait(500);
+   log('## '+name+' | 바로호출='+sync+' 복사='+c.copy.length+' 창='+d.querySelector('#sheet').open+' 안내="'+toastOf(i)+'"');var t=c.share[0]?JSON.stringify(Object.keys(c.share[0]))+'\n'+c.share[0].text:c.copy[0]||(d.querySelector('.share-text')||{}).value||'';if(t)log(t);if(c.exec)log('exec '+c.exec+' sel='+(c.sel||'').slice(0,30));if(!pre)log('기록 그대로='+(before===localStorage.getItem('qtlife.v2')));i.parentNode.remove()};
+  var E=function(n){return function(){var e=new Error('x');e.name=n;return Promise.reject(e)}};
+  await T('설교 큐티, 이름 있음','/sermon/21bLRRMvuJ8','시험',{});await T('혼자 쓴 큐티, 이름 없음','/note/ex2','',{});
+  await T('마지막 글자','/note/ex2','시험',{},async function(d){var t=d.querySelector('[data-field=summary]');t.value='방금 친 마지막 글자까지';t.dispatchEvent(new Event('input',{bubbles:true}));d.querySelector('#noteTitle').value='방금 바꾼 제목'});
+  await T('취소','/note/ex2','시험',{share:E('AbortError')});await T('이미 열림','/note/ex2','시험',{share:E('InvalidStateError')});await T('막힘','/note/ex2','시험',{share:E('NotAllowedError')});
+  await T('공유창 없음','/note/ex2','시험',{share:null});await T('복사도 막힘, 옛 방식','/note/ex2','시험',{share:null,clip:null,exec:true});await T('복사 다 막힘','/note/ex2','시험',{share:null,clip:'fail',exec:false});
+  await T('제목만','/note/ex5','시험',{});await T('빈 큐티','/sermon/fhQ05Ypb310','시험',{});}
+ if(m==='size'){seed('시험');for(var s of (q.get('s')||'320x640,344x882,360x740,382x580,390x844,412x915,594x368,669x867,951x585,844x390,768x1024,1440x900').split(','))for(var h of ['/sermon/21bLRRMvuJ8','/note/ex2']){var z=s.split('x'),i=await open_(B,+z[0],+z[1],h),d=i.contentDocument,st=d.querySelector('#saveStatus');st.textContent='저장됨 17:45';await wait(100);
+   var top=d.querySelector('.note-top'),tb=top.getBoundingClientRect(),k=Array.from(top.children).filter(function(e){return e.getBoundingClientRect().width}),R=k.map(function(e){return e.getBoundingClientRect()}),bad=[];
+   R.forEach(function(r,a){if(r.right>tb.right+1||r.left<tb.left-8)bad.push('넘침'+a);R.forEach(function(p,b){if(b>a&&r.left<p.right-1&&p.left<r.right-1&&r.top<p.bottom-1&&p.top<r.bottom-1)bad.push('겹침'+a+b)})});
+   log(s+' '+h+' 칸'+Math.round(tb.width)+' 줄높이'+Math.round(tb.height)+' '+k.map(function(e,n){return e.textContent.trim()+':'+Math.round(R[n].left-tb.left)+'~'+Math.round(R[n].right-tb.left)+'@'+Math.round(R[n].top-tb.top)}).join(' ')+' '+(bad.join(',')||'좋음')+(d.documentElement.scrollWidth>+z[0]?' 쪽넘침':''));if(!q.get('keep'))i.parentNode.remove();else d.querySelector('.note-top').scrollIntoView({block:'start'})}}
+ log('끝')}
+main().catch(function(e){log('ERR '+e.stack)});
+</script></body></html>

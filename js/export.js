@@ -410,6 +410,12 @@ window.QTExport = (function () {
       var text = d.title + '\n' + meta.join('\n') + '\n\n' + d.sections.map(function (sec) { return '[' + sec.label + ']\n' + sec.body; }).join('\n\n');
       return { html: h, text: text };
     },
+    /* 1.8.0: 카톡·문자에 그대로 보내는 글. 빈 칸은 빼고, 꾸밈 기호 없이 읽기 좋게 */
+    text: function (note, sermon, author) {
+      var d = docOf(note, sermon, author);
+      var head = [d.title, [dateLongKo(d.date), clean(note.passage)].filter(Boolean).join(' · '), d.author ? '작성 · ' + d.author : ''].filter(Boolean);
+      return head.join('\n') + '\n\n' + d.sections.map(function (sec) { return '[' + sec.label + ']\n' + sec.body; }).join('\n\n');
+    },
     sections: SECTIONS
   };
 })();
