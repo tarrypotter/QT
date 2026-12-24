@@ -1594,7 +1594,7 @@ body.dark .toast { background: #2b3651; }
 .workspace[data-layout="stack"] .script-tools { margin: 9px 0 5px; }
 
 /* 칸이 넉넉히 높으면 재생 막대를 한 줄로 길게(1.7.0). 낮은 칸은 아래 규칙대로 한 줄에 모아요. */
-@container script (min-height: 430px) {
+@container script ((min-height: 430px) and (min-width: 341px)) or (min-height: 621px) {
   .player-bar, .workspace[data-layout="stack"] .player-bar { flex-wrap: wrap; row-gap: 0; margin-top: 6px; }
   .player-bar .seek, .workspace[data-layout="stack"] .player-bar .seek { order: -2; flex: 1 0 calc(100% - 118px); height: 28px; }
   .player-bar .time { order: -1; flex: 0 0 106px; text-align: right; }
