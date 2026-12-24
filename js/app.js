@@ -722,12 +722,14 @@
       box.classList.add('has-clova');
       host.innerHTML = '<div class="frame clova-frame"><iframe title="클로바노트" allow="autoplay; fullscreen"></iframe></div>';
       host.querySelector('iframe').src = clovaFlag[1] ? 'https://tarrypotter.github.io/sejong/' : sermon.listen_url;
-      showStatus('<button type="button" id="clovaToggle" aria-expanded="true" aria-controls="playerHost">클로바노트 접기</button>' +
-        '<span>안 보이면 <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a></span>');
-      /* 접어도 화면만 숨기고 닫지 않아요. 닫으면 소리가 끊겨요. */
+      showStatus('이번 설교는 음성 파일이 없어 클로바노트로 들어요. 스크립트를 눌러도 소리는 움직이지 않아요. ' +
+        '안 보이면 <a href="' + esc(sermon.listen_url) + '" target="_blank" rel="noopener noreferrer">새 창에서 듣기 ↗</a>');
+      /* 소리를 따라갈 수 없으니 '따라가기' 자리에 접기 단추를 둬요. 접어도 화면만 숨기고 닫지 않아요(닫으면 소리가 끊겨요). */
+      followBtn.hidden = true;
+      followBtn.insertAdjacentHTML('afterend', '<button type="button" class="chip-btn" id="clovaToggle" aria-expanded="true" aria-controls="playerHost">클로바 접기</button>');
       $('#clovaToggle').addEventListener('click', function () {
         var folded = box.classList.toggle('clova-folded');
-        this.textContent = folded ? '클로바노트 펼치기' : '클로바노트 접기';
+        this.textContent = folded ? '클로바 펼치기' : '클로바 접기';
         this.setAttribute('aria-expanded', String(!folded));
       });
     }

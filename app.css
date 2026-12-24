@@ -1752,8 +1752,8 @@ body.dark .toast { background: #2b3651; }
 #ws.has-clova .clova-frame iframe { height: 100% !important; }
 #ws.has-clova.clova-folded .clova-frame { height: 0 !important; border: 0; pointer-events: none; }
 #ws.has-clova.clova-folded .clova-frame iframe { height: 260px !important; }
-#ws.has-clova .player-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 4px; padding: 0 2px; background: none; }
-#ws.has-clova .player-status button, #ws.has-clova .player-status a { display: inline-flex; align-items: center; min-height: 36px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 13px; font-weight: 600; }
+#ws.has-clova .player-status { margin-top: 6px; padding: 0 2px; background: none; font-size: 12.5px; line-height: 1.45; }
+#ws.has-clova.clova-folded .player-status { display: none; }
 #ws.has-clova .script-tools { margin: 0 0 4px; }
 /* 낮은 칸에서는 제목 자리를 클로바노트와 스크립트에 내줘요 */
 @container script (max-height: 420px) { #ws.has-clova .script-head { display: none; } #ws.has-clova .player { margin-top: 0; } }
