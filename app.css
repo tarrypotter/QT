@@ -1145,6 +1145,7 @@ body.dark {
   --rule: #263047; --rule-on: #6f7da8;
   --lift: none; --lift-hover: none;
 }
+body { color-scheme: light; } body.dark { color-scheme: dark; }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 :focus-visible { outline: 2px solid #6d7db4; outline-offset: 2px; }
 .ic { width: 17px; height: 17px; stroke-width: 1.7; }
@@ -1180,7 +1181,7 @@ select.quiet-select, .rate, .field-row select {
 .btn .ic { width: 15px; height: 15px; }
 .btn.danger { background: #a5413a; color: #fff; border-color: transparent; }
 .btn.danger:hover { background: #8d352f; }
-body.dark .btn { color: #131b30; } body.dark .btn:hover { background: #c5d0f2; }
+body.dark .btn, body.dark .export-grid.share-row .btn.share-btn { color: #131b30; } body.dark .btn:hover { background: #c5d0f2; }
 body.dark .btn.quiet, body.dark .export-grid .btn.quiet { background: transparent; color: var(--brand); }
 body.dark .btn.quiet:hover { background: var(--soft); }
 body.dark .btn.ghost { color: var(--muted); } body.dark .btn.ghost:hover { background: var(--soft); color: var(--ink); }
@@ -1213,7 +1214,7 @@ body.dark .notice-acc, body.dark .notice-acc:first-child { border-top-color: rgb
 .notice-acc .acc-body b, body.dark .notice-acc .acc-body b { color: var(--ink); font-weight: 600; }
 .notice-acc .acc-body .mini-link, body.dark .notice-acc .acc-body .mini-link { color: var(--brand); font-size: 14px; font-weight: 600; border-bottom-color: currentColor; }
 
-.home-sub { font-size: 14px; line-height: 1.65; color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
+.home-sub { font-size: 14px; line-height: 1.65; color: var(--muted); margin: 0 0 16px; }
 .filters { gap: 8px; margin-bottom: 10px; }
 .search-field input, select.quiet-select { height: 48px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface); }
 .search-field input::placeholder { color: var(--muted); opacity: 1; }
@@ -1263,7 +1264,7 @@ body.dark .thumb { box-shadow: none; } body.dark .thumb.yt img { filter: saturat
 @media (max-width: 767px) { .thumb { width: 116px; } .sermon-card { gap: 14px; } }
 
 /* 음성 설교 그림: 글자가 서로 겹치지 않게 차례로 쌓고, 제목이 두 줄이라 자리가 없으면 설교자 줄이 빠져요(옆 글자에 그대로 있어요) */
-.thumb.audio-card { display: flex; flex-flow: column wrap; align-content: flex-start; padding: 7px 9px; }
+.thumb.audio-card { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 16px; padding: 7px 9px; }
 .audio-card > span:not(.dawn-sun) { position: relative; inset: auto !important; left: auto !important; right: auto !important; z-index: 2; width: 100%; }
 .ac-svc { font-weight: 600; font-size: 7.6cqw; }
 .ac-title { font-family: var(--serif); font-weight: 600; font-size: 12.5cqw; line-height: 1.22 !important; margin-top: 3cqw; text-shadow: none; }
