@@ -6,7 +6,6 @@
   var RATE = { '10기': .82, '11기': .9, '12기': .93, '13기': .76 }, seed = 20261225;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   var first = S.weekStart(S.add(now, -150), 3), people = {}, marks = {}, entries = [], n = 0;
-  var asUs = /[?&]demo=us\b/.test(location.search);      // ?demo=us 는 부서원이 보는 화면
   var main = { dept: '청년3부', first: 3, base: [true, false, false, true, true, true, true], names: ['주일예배', '', '', '수요예배', '목요예배', '금요예배', '토요예배'], off: {}, due: S.DUE, duex: {} }, late = [];
   main.off[S.add(S.weekStart(now, 3), -4)] = true;                 // 지난주 토요일은 예배가 없던 걸로
   Object.keys(NAMES).forEach(function (g) { NAMES[g].forEach(function (x, i) { people['demo' + (++n)] = { g: g, n: x, x: '', s: first, o: i }; }); });
@@ -24,13 +23,16 @@
       if (rnd() < base + grow && !(d === now && rnd() < .5)) put(id, d, i % 7 === 6 ? 'adm' : 'dev' + id, i % 7 === 6 ? { title: '', passage: '', text: '' } : null);
     }
   });
-  var me = asUs ? { role: 'member', changed: true, pid: 'demo9' } : { role: 'admin', changed: true }, code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, space = {}, claims = {};
+  var code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, space = {}, claims = {};
   Object.keys(people).forEach(function (id) { claims[id] = ['dev' + id]; });
-  var copy = function (v) { return JSON.parse(JSON.stringify(v)); }, onUser;
-  window.QTData = {
+  var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
+  /* ?demo 는 관리자용, ?demo=us 는 부서원용 */
+  function side(asUs) { var onUser, me = asUs ? { role: 'member', changed: true, pid: 'demo9' } : { role: 'admin', changed: true }; return {
     demo: true, us: asUs, signup: function () { return wait(); }, found: function () { return wait(); }, rand: function (k) { return Math.random().toString(36).slice(2, 2 + k).padEnd(k, 'x'); },
     start: function (cb) { onUser = cb; setTimeout(function () { cb({ uid: 'demo', email: 'admin@example.com' }); }, 0); return wait(); },
     login: function () { onUser({ uid: 'demo', email: 'admin@example.com' }); return wait(); }, logout: function () { onUser(null); return wait(); }, reset: function () { return wait(); },
+    join: function (pin) { return pin === code ? this.names() : new Promise(function (_, no) { setTimeout(function () { no({ code: 'code' }); }, 300); }); }, names: function () { return wait({ main: copy(main), people: Object.keys(people).map(function (id) { return { id: id, g: people[id].g, n: people[id].n }; }) }); }, taken: function () { return wait(false); },
+    pick: function (p) { me.pid = p.id; onUser({ uid: 'demo' }); return wait(); }, leave: function () { onUser(null); },
     me: function () { return wait(me); }, password: function () { return wait(); },
     club: function () { return wait({ main: copy(main), people: copy(people) }); }, begin: function () { return wait(); },
     saveMain: function (p) { Object.assign(main, copy(p)); return wait(); }, setDue: function (k, n) { if (n == null) delete main.duex[k]; else main.duex[k] = n; return wait(); }, late: function (a, b) { return wait(late.filter(function (x) { return x.date >= a && x.date <= b; })); },
@@ -55,5 +57,6 @@
     staff: function () { return wait([{ id: 'demo', role: 'admin', changed: true }].concat(copy(staff))); },
     addViewer: function (n, e) { staff.push({ id: 'v' + (staff.length + 1), role: 'viewer', name: n, email: e, changed: false }); return wait(); },
     setViewer: function (id, on) { staff.forEach(function (x) { if (x.id === id) x.off = !on; }); return wait(); }
-  };
+  }; }
+  window.QTSides = { admin: side(false), us: side(true) };
 })();

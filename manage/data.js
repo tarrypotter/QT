@@ -26,16 +26,20 @@
   function newPin() { return rand(6).toUpperCase(); }
   function time(t) { return t && t.toDate ? t.toDate() : t ? new Date(t) : null; }
 
-  window.QTData = {
+  var tell;
+  window.QTSides = window.QTSides || {};
+  window.QTSides.admin = {
     rand: rand,
     start: function (onUser) {
+      tell = onUser;
+      if (auth) return auth.authStateReady().then(function () { var u = auth.currentUser; tell(u ? { uid: u.uid, email: u.email } : null); });      // 부서원용에 다녀온 경우
       return import('../js/vendor/firebase.js').then(function (m) {
         F = m; var cfg = window.QT_FIREBASE;
         app = F.initializeApp(cfg, 'qt-manage');
         auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence, F.inMemoryPersistence] });
         db = F.getFirestore(app);
         if (cfg.emulator) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8085); }
-        F.onAuthStateChanged(auth, function (u) { onUser(u ? { uid: u.uid, email: u.email } : null); });
+        F.onAuthStateChanged(auth, function (u) { tell(u ? { uid: u.uid, email: u.email } : null); });
       }).catch(function (e) { throw why(e); });
     },
     /* 관리자 회원가입. 계정만 만들고, 부서는 found에서 만들어요. */
@@ -63,7 +67,7 @@
     club: function () { return run(Promise.all([F.getDoc(at('club/main')), F.getDoc(at('club/roster'))]).then(function (r) { return { main: r[0].data() || null, people: (r[1].data() || {}).people || null }; })); },
     /* 관리자가 처음 들어왔을 때 기본값과 PIN을 만들어요. 끊겼다가 다시 들어와도 빠진 것만 채워요. */
     begin: function (main) {
-      return run(F.getDoc(at('secret/join')).then(function (d) { return d.exists() ? null : window.QTData.setCode(null); }).then(function () {
+      return run(F.getDoc(at('secret/join')).then(function (d) { return d.exists() ? null : window.QTSides.admin.setCode(null); }).then(function () {
         return F.getDoc(at('club/roster')).then(function (d) { return d.exists() ? null : F.setDoc(at('club/roster'), { people: {} }); });
       }).then(function () { return F.setDoc(at('club/main'), main); }));
     },
@@ -86,7 +90,7 @@
       var c = newPin(), b = F.writeBatch(db);
       if (old) b.delete(top('pins/' + old));
       b.set(at('secret/join'), { code: c }); b.set(top('pins/' + c), { dept: dept });
-      return run(b.commit().then(function () { return c; }, function (e) { if ((n || 0) < 3 && /permission-denied/.test(e.code)) return window.QTData.setCode(old, (n || 0) + 1); throw e; }));
+      return run(b.commit().then(function () { return c; }, function (e) { if ((n || 0) < 3 && /permission-denied/.test(e.code)) return window.QTSides.admin.setCode(old, (n || 0) + 1); throw e; }));
     },
     marks: function (yms) { return run(Promise.all(yms.map(function (ym) { return all('marks', F.where('ym', '==', ym)); }))); },
     claims: function () { return run(all('claims').then(function (a) { var o = {}; a.forEach(function (c) { o[c.id] = c.uids || []; }); return o; })); },
@@ -120,7 +124,7 @@
     /* 큐티 한 편 지우기. last = 그날 이 기기에서 낸 마지막 큐티면 '냄' 표시도 지워요. late = 마감 뒤면 true */
     remove: function (e, last, late) {
       var ym = e.date.slice(0, 7), mk = at('marks/' + e.pid + '_' + ym + '_' + e.uid);
-      return (e.photos ? window.QTData.photos(e.id) : Promise.resolve([])).then(function (ph) {
+      return (e.photos ? window.QTSides.admin.photos(e.id) : Promise.resolve([])).then(function (ph) {
         var b = F.writeBatch(db), size = 0;
         ph.forEach(function (p) { b.delete(at('photos/' + p.id)); size += p.bytes.length; });
         b.delete(at('entries/' + e.id));

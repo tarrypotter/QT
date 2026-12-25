@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#141c3b">
-<title>큐티 제출 관리</title>
+<title>큐티 제출</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Song+Myung&display=swap">
-<link rel="stylesheet" href="./manage.css?v=1.12.0">
+<link rel="stylesheet" href="./manage.css?v=1.13.0">
 <script>
 /* 고른 쪽을 그리기 전에 먼저 켜 둬요(번쩍임 막기). 처음에는 어두운 쪽 */
 (function () { var l; try { l = localStorage.getItem('qt-manage-look'); } catch (e) {} l = l === 'chart' ? 'chart' : 'night'; document.documentElement.setAttribute('data-look', l); document.querySelector('meta[name="theme-color"]').content = l === 'chart' ? '#fdfefd' : '#141c3b'; })();
@@ -22,7 +22,7 @@
 <body>
 <a class="skip" href="#main">본문으로</a>
 <div id="app" class="gate">
-  <header class="bar"><a class="who" href="#week" id="barTitle">큐티 제출 관리</a>
+  <header class="bar"><a class="who" href="#week" id="barTitle">큐티 제출</a>
     <button type="button" class="look" id="lookBtn" aria-label="화면 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="to-chart"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></g><g class="to-night"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6z"/></g></svg><span></span></button></header>
   <nav class="menu" id="menu" aria-label="메뉴" hidden></nav>
   <main id="main" tabindex="-1"><p class="wait">불러오는 중…</p></main>
@@ -30,11 +30,12 @@
 <dialog id="dlg" aria-labelledby="dlgT"><div class="dh"><h2 id="dlgT"></h2><button type="button" class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="dlgB" class="db"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <noscript>자바스크립트를 켜야 볼 수 있어요.</noscript>
-<script src="../js/submit-config.js?v=1.12.0"></script>
-<script src="./stats.js?v=1.12.0"></script>
-<script>document.write('<script src="./' + (/[?&]demo\b/.test(location.search) ? 'demo' : /[?&]us\b/.test(location.search) ? 'us' : 'data') + '.js?v=1.12.0"><\/script>');</script>
-<script src="./files.js?v=1.12.0"></script>
-<script src="./poster.js?v=1.12.0"></script>
-<script src="./app.js?v=1.12.0"></script>
+<script src="../js/submit-config.js?v=1.13.0"></script>
+<script src="../js/submit-api.js?v=1.13.0"></script>
+<script src="./stats.js?v=1.13.0"></script>
+<script>document.write((/[?&]demo\b/.test(location.search) ? ['demo'] : ['data', 'us']).map(function (f) { return '<script src="./' + f + '.js?v=1.13.0"><\/script>'; }).join(''));</script>
+<script src="./files.js?v=1.13.0"></script>
+<script src="./poster.js?v=1.13.0"></script>
+<script src="./app.js?v=1.13.0"></script>
 </body>
 </html>

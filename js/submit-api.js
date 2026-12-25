@@ -48,6 +48,16 @@ window.QTSubmit = (function () {
     });
   }
   return {
+    /* 부서원용 화면(manage/us.js)이 같은 로그인으로 현황을 읽을 때 */
+    open: function () { return run(function (uid) { return { F: F, db: db, uid: uid }; }); },
+    /* 내 '냄' 날짜들. 다른 기기에서 냈거나 관리자가 올린 것도 들어 있어요. */
+    mine: function (pid) {
+      return run(function () {
+        return F.getDocs(F.query(F.collection(db, 'depts/' + did + '/marks'), F.where('pid', '==', pid))).then(function (s) {
+          var o = {}; s.docs.forEach(function (x) { var v = x.data(); Object.keys(v.d || {}).forEach(function (k) { o[v.ym + '-' + k] = 1; }); }); return o;
+        });
+      });
+    },
     /* 전에 들어간 부서로 이어요(앱을 켤 때). */
     use: function (id) { did = id || ''; },
     /* PIN이 맞으면 부서를 찾고 명단을 받아요. 틀리면 서버가 막아요. */

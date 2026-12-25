@@ -8,9 +8,11 @@
 
 | 무엇 | 어디 |
 |---|---|
-| 내는 화면 | `js/app.js`의 '큐티 제출', 주고받기는 `js/submit-api.js` |
-| 관리자 화면 | `manage/` → https://tarrypotter.github.io/QT/manage/ (예시: 주소 뒤에 `?demo`) |
-| 부서원 현황 | 같은 화면을 `manage/?us`로 열어요. 자료는 `manage/us.js` (예시: `?demo=us`) |
+| 내는 화면 | 큐티노트 위쪽 메뉴의 **제출**(`js/app.js`의 `openSubmitHub`), 주고받기는 `js/submit-api.js` |
+| 관리자용 | `manage/?admin`, 자료는 `manage/data.js` (예시: `?demo`) |
+| 부서원용 | `manage/?us`, 자료는 `manage/us.js` (예시: `?demo=us`). 사이트에서 바로 PIN을 넣고 들어가 통계를 봐요 |
+| 같은 주소 | https://tarrypotter.github.io/QT/manage/ 첫 화면에서 관리자용과 부서원용을 골라요. 처음에는 부서원용이고 고른 쪽을 기억해요 |
+| PIN이 든 링크 | `#/pin/{PIN}`(큐티노트), `manage/?us#pin/{PIN}`(부서원용). 관리자의 '단톡방에 보낼 글'에 들어 있고, 열면 주소에서 바로 지워요 |
 | 연결 설정 | `js/submit-config.js` (`null`이면 큐티노트 어디에도 제출이 안 보여요) |
 | 보안 규칙 | `submit-firebase/firestore.rules` |
 
@@ -27,7 +29,7 @@
    ```js
    window.QT_FIREBASE = { apiKey: '…', authDomain: '…', projectId: '…', appId: '…' };
    ```
-8. 관리자는 **관리 → 명단**에 이름을 넣고 **관리 → 부서 PIN → 안내 글 복사**로 단톡방에 알려요.
+8. 관리자는 **관리 → 명단**에 이름을 넣고 **관리 → 부서 PIN**의 안내 글을 단톡방에 보내요.
 
 이 저장소는 공개예요. `firebaseConfig`는 넣어도 되지만 **비밀번호, 가입 코드, 부서 PIN, 명단, 서비스 계정 키는 절대 넣지 마세요.**
 

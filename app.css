@@ -1772,10 +1772,6 @@ body.dark .toast { background: #2b3651; }
 .workspace.video-squeeze .player:has(.player-empty) { display: none; }
 
 /* 1.11.0 큐티 제출 */
-.vault-join.submit-join .author-input { text-transform: none; letter-spacing: 0; }
-.submit-pick { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
-.submit-pick label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
-.submit-pick select, body.dark .submit-pick select { width: 100%; height: 48px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--surface); color: var(--ink); }
 .submit-info { margin: 14px 0 6px; border-top: 1px solid var(--line); }
 .submit-info > div { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
 .submit-info dt { flex: 0 0 74px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
@@ -1796,3 +1792,20 @@ body.dark .linkish { color: #b9c6f2; }
 @keyframes submitLight { 0% { opacity: 0; } 18% { opacity: .55; } 30% { opacity: .2; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .submit-wins i.now::after { animation: none; } }
 .submit-say { margin: 16px 0 0; font-size: 15px; line-height: 1.6; }
+/* 1.13.0 머리띠의 '제출' */
+.nav-btn[data-submit-hub][hidden], .submit-tag[hidden], .submit-gs[hidden] { display: none; }
+.submit-me { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -2px 0 12px; font-size: 15px; font-weight: 600; }
+.submit-night.small { padding: 22px 14px 16px; } .submit-night.small p { margin: 16px 0 0; text-align: center; font-size: 14px; line-height: 1.6; color: #c3cbe6; } .submit-night b { color: #ffd676; }
+.submit-h { margin: 24px 0 2px; font-family: var(--serif); font-size: 17px; font-weight: 600; }
+.sheet-body .submit-list { list-style: none; margin: 0; padding: 0; } .sheet-body .submit-list li { margin: 0; }
+.submit-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.submit-list li > div { min-width: 0; } .submit-list b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; font-weight: 600; } .submit-list small { color: var(--muted); font-size: 13px; } .submit-list .btn, .submit-ok { flex: none; }
+.submit-ok, .submit-tag { color: var(--gold-ink); font-size: 13px; font-weight: 600; } .submit-tag { display: inline-block; margin-top: 4px; }
+.submit-none { margin: 12px 0 0; font-size: 14px; line-height: 1.65; color: var(--muted); } .submit-none a { color: var(--brand); text-underline-offset: 3px; } body.dark .submit-none a { color: #b9c6f2; }
+.submit-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-top: 18px; }
+.submit-pin { display: block; margin-top: 16px; } .submit-pin span { display: block; margin-bottom: 7px; font-size: 13.5px; color: var(--muted); }
+.submit-pin input, body.dark .submit-pin input { width: 100%; height: 58px; padding: 0 8px 0 calc(8px + .34em); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 26px/1 Pretendard Variable, Pretendard, sans-serif; letter-spacing: .34em; text-align: center; text-transform: uppercase; }
+a.submit-wide { display: flex; align-items: center; justify-content: center; } .submit-wide { width: 100%; min-height: 50px; margin-top: 14px; font-size: 16px; }
+.submit-gs { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 0; } .submit-ns { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 14px 0 0; }
+.submit-gs button, .submit-ns button { min-height: 46px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15.5px; line-height: 1.25; cursor: pointer; } .submit-gs button { border-radius: 999px; min-height: 42px; font-size: 14.5px; } .submit-ns button { padding: 4px 6px; }
+.submit-gs button[aria-pressed="true"], .submit-ns button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; } body.dark .submit-gs button[aria-pressed="true"], body.dark .submit-ns button[aria-pressed="true"] { background: #b4c1f0; border-color: #b4c1f0; color: #141a2e; }
