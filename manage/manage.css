@@ -308,7 +308,7 @@ form.pw { display: block; border: 0; padding: 0; } form.pw .b { width: auto; max
 @page { margin: 10mm; }
 /* 여러 부서(1.12.0) */
 .co b.w { font-size: 12.500px !important; line-height: 1.3 !important; letter-spacing: -.04em; overflow-wrap: anywhere; display: block !important; }
-.door form.mk { margin-top: 18px; } .new-dept { margin-top: 26px !important; padding-top: 14px; border-top: 1px solid var(--line); } .door > .b { display: inline-flex; margin-top: 20px; }
+.door form.mk { margin-top: 18px; } .door > .b { display: inline-flex; margin-top: 20px; }
 .pick label { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; } .pick input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--link); } .pick b { display: block; } .pick small { display: block; margin-top: 2px; font-size: 13.500px; line-height: 1.5; color: var(--soft); } .pick .b { margin-top: 18px; }
 .wk tr.me .nm a { font-weight: 700; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
 
@@ -319,7 +319,8 @@ form.pw { display: block; border: 0; padding: 0; } form.pw .b { width: auto; max
 .sides button { min-height: 48px; border: 0; background: none; color: var(--soft); font-size: 16px; } .sides button + button { border-left: 1px solid var(--edge); }
 .sides button[aria-current] { background: var(--hot); color: var(--hotink); font-weight: var(--bold); }
 .door .wins { margin-bottom: 24px; } .door .hint { margin-top: 14px; }
-.new-dept .b { width: 100%; margin-top: 12px; }
+.newd { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 68px; margin-top: 16px; padding: 10px 12px 10px 16px; border: 1.500px solid var(--link); border-radius: var(--radius); background: var(--field); text-align: left; cursor: pointer; } .newd b { display: block; font-size: 17.500px; color: var(--link); } .newd small { font-size: 13.500px; color: var(--soft); } .newd .ic { color: var(--link); }
+.lh { margin-top: 26px; font: var(--tw) 17px/1.35 var(--title); color: var(--head); } .door .wins.low .m:nth-child(n+6) { display: none; }
 .pin { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 20px; } .pin > span { grid-column: 1 / -1; font-size: 13.500px; color: var(--soft); }
 .pin i { display: grid; place-content: center; height: 58px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--field); font: 700 25px/1 "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif; color: var(--head); }
 [data-look="chart"] .pin { gap: 7px 0; } [data-look="chart"] .pin i + i { border-left: 0; } [data-look="chart"] .pin i { border-width: 1.600px; border-color: var(--strong); } [data-look="chart"] .pin i + i { box-shadow: -1px 0 var(--line); }

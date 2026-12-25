@@ -887,7 +887,7 @@
   /* ---------- 들어오기 ---------- */
   function door(html, bare) {
     st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
-    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + '</div>';
+    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins' + (D.us ? '' : ' low') + '" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + '</div>';
     window.scrollTo(0, 0);
   }
   /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. */
@@ -939,7 +939,7 @@
   }
   function gate(note) {
     if (D.us) { pinGate(note === 'lost' ? '입장 코드가 바뀌었어요. 새 코드를 받아서 넣어 주세요.' : ''); return; }
-    door('<h1>큐티 제출 관리</h1><form><label class="f"><span>이메일</span><input id="le" type="email" autocomplete="username" required></label><label class="f"><span>비밀번호</span><input id="lp" type="password" autocomplete="current-password" required></label><p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button><button type="button" class="t" id="lr">비밀번호를 잊었어요</button></form><div class="new-dept"><p>우리 부서가 처음이면 부서를 만들어 주세요. 가입 코드가 있어야 해요.</p><button type="button" class="b" id="ln">부서 만들기</button></div>');
+    door('<h1>큐티 제출 관리</h1><button type="button" class="newd" id="ln"><span><b>부서 만들기</b><small>우리 부서가 처음이면 여기부터예요</small></span>' + ic('r') + '</button><h2 class="lh">이미 만들었으면 로그인</h2><form><label class="f"><span>이메일</span><input id="le" type="email" autocomplete="username" required></label><label class="f"><span>비밀번호</span><input id="lp" type="password" autocomplete="current-password" required></label><p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button><button type="button" class="t" id="lr">비밀번호를 잊었어요</button></form>');
     $('form', main).onsubmit = function (e) { e.preventDefault(); var m = $('#le').value.trim(), p = $('#lp').value; st.typed = p; work($('form .hot', main), function () { return D.login(m, p); }, $('.er', main)); };
     $('#lr').onclick = function () { var m = $('#le').value.trim(); if (!m) { $('.er', main).textContent = '이메일을 먼저 적어 주세요.'; $('#le').focus(); return; } work(this, function () { return D.reset(m).then(function () { $('.er', main).textContent = '등록된 이메일이면 비밀번호를 새로 정하는 메일이 가요. 메일함을 봐 주세요.'; }); }, $('.er', main)); };
     $('#ln').onclick = function () { makeDept(); };
