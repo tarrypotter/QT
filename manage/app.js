@@ -142,6 +142,7 @@
       main.innerHTML = '<div class="hush"><p>' + esc(say(e)) + '</p><button type="button" class="b" id="again">다시 불러오기</button></div>'; $('#again').onclick = function () { go(true); };
     });
   }
+  FX.slide($('#menu'), [['', '[aria-current]', { x: 5, y: 5 }]]); FX.slide(main, [['.tabs', '[aria-current]', { line: 3 }]]);
   addEventListener('hashchange', function () { if (/^#code\//.test(location.hash)) return; close(); go(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && st.main && st.at && Date.now() - st.at > 120000 && !dlg.open && st.r && st.r.v !== 'set' && st.r.v !== 'write') { var y = S.today().slice(0, 7); delete st.marks[y]; go(); } });
 

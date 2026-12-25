@@ -1770,3 +1770,18 @@ body.dark .toast { background: #2b3651; }
 .workspace.video-squeeze .player .player-empty { display: none; }
 .workspace.video-collapsed .player:has(.player-empty),
 .workspace.video-squeeze .player:has(.player-empty) { display: none; }
+
+/* ===== 2.3.0 앱 모음과 같은 움직임 (js/fx.js) =====
+   금색 밑줄이 새 메뉴로 미끄러지고, 고른 예배 칸의 배경이 따라가요. 설교를 듣고 큐티를 쓰는 화면에는 움직임을 넣지 않아요. */
+.fx-s{position:absolute;left:0;top:0;z-index:0;pointer-events:none;opacity:0;transition:transform .42s cubic-bezier(.32,.72,0,1),width .42s cubic-bezier(.32,.72,0,1),height .42s cubic-bezier(.32,.72,0,1)}
+.main-nav, .service-filter { position: relative; }
+.main-nav a, .main-nav .nav-btn { transition: color .2s, transform .2s cubic-bezier(.32,.72,0,1); }
+.main-nav a:active, .main-nav .nav-btn:active { transform: scale(.9); }
+.main-nav .fx-s { border-radius: 2px 2px 0 0; background: var(--gold); }
+.main-nav.fx a::after { display: none; }
+.service-chip { position: relative; z-index: 1; transition: color .2s, transform .2s cubic-bezier(.32,.72,0,1); }
+.service-chip:active { transform: scale(.95); }
+.service-filter .fx-s { border-radius: 9px; background: var(--surface); box-shadow: 0 1px 3px rgba(22, 34, 74, .12); }
+body.dark .service-filter .fx-s { background: #2b3651; }
+.service-filter.fx .service-chip[aria-pressed="true"], body.dark .service-filter.fx .service-chip[aria-pressed="true"] { background: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .main-nav a, .main-nav .nav-btn, .service-chip { transition: none; } }
