@@ -23,7 +23,7 @@
       if (rnd() < base + grow && !(d === now && rnd() < .5)) put(id, d, i % 7 === 6 ? 'adm' : 'dev' + id, i % 7 === 6 ? { title: '', passage: '', text: '' } : null);
     }
   });
-  var code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, space = {}, claims = {};
+  var code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, claims = {}, mine = {};
   Object.keys(people).forEach(function (id) { claims[id] = ['dev' + id]; });
   var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
   /* ?demo 는 관리자용, ?demo=us 는 부서원용 */
@@ -39,21 +39,23 @@
     setOff: function (d, v, l) { if (l) late.push({ pid: '', date: d, what: 'plan', at: new Date() }); if (v == null) delete main.off[d]; else main.off[d] = v; return wait(); },
     savePeople: function (l) { l.forEach(function (x) { if (x[1]) people[x[0]] = copy(x[1]); else delete people[x[0]]; }); return wait(); },
     code: function () { return wait(code); }, setCode: function () { code = 'NEW' + Math.random().toString(36).replace(/[^2-9a-hjkmnp-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'A'); return wait(code); },
+    own: function (d) { return wait(mine[me.pid + d] || null); }, turnIn: function (o, step) { o.photos.forEach(function (x, i) { step(i + 1); }); mine[me.pid + o.date] = { text: o.text, photos: o.photos }; photos['devus' + '_' + me.pid + o.date] = o.photos.map(function (x, i) { return { n: i, w: x.w, h: x.h, bytes: x.bytes }; }); put(me.pid, o.date, 'devus', { title: '', passage: '', text: o.text, photos: o.photos.length, at: new Date(), first: new Date() }); return wait(); },
     marks: function (yms) { return wait(yms.map(function (ym) { return Object.keys(marks).map(function (k) { return marks[k]; }).filter(function (k) { return k.ym === ym; }).map(copy); })); },
     claims: function () { return wait(copy(claims)); }, trust: function (p, u) { claims[p] = u; return wait(); },
     entries: function (pid, d) { return wait(entries.filter(function (e) { return e.pid === pid && e.date === d; }).sort(function (a, b) { return b.at - a.at; })); },
     range: function (a, b) { return wait(entries.filter(function (e) { return e.date >= a && e.date <= b; })); },
     photos: function (id) { return wait(photos[id] || []); },
     monthPhotos: function (ym) { var o = []; entries.forEach(function (e) { if (e.date.slice(0, 7) === ym) (photos[e.id] || []).forEach(function (p) { o.push({ id: p.id, entry: e.id, pid: e.pid, date: e.date, n: p.n, bytes: p.bytes }); }); }); return wait(o); },
-    space: function () { return wait(copy(space)); },
+    room: function () { var n = 0, b = 0; Object.keys(photos).forEach(function (k) { photos[k].forEach(function (p) { n++; b += p.bytes.length; }); }); return wait({ n: n, b: b }); },
+    space: function () { var o = {}; entries.forEach(function (e) { var l = (photos[e.id] || []).length; if (l) o[e.date.slice(0, 7)] = (o[e.date.slice(0, 7)] || 0) + l; }); return wait(o); },
     put: function (o, step) {
-      var id = 'adm_' + o.pid + o.date, had = photos[id] || [], ym = o.date.slice(0, 7);
-      (o.photos || []).forEach(function (p, i) { had.push({ id: id + had.length, n: had.length, w: p.w, h: p.h, bytes: p.bytes }); space[ym] = space[ym] || { n: 0, b: 0 }; space[ym].n++; space[ym].b += p.bytes.length; if (step) step(); });
+      var id = 'adm_' + o.pid + o.date, had = photos[id] || [];
+      (o.photos || []).forEach(function (p, i) { had.push({ id: id + had.length, n: had.length, w: p.w, h: p.h, bytes: p.bytes }); if (step) step(); });
       photos[id] = had; put(o.pid, o.date, 'adm', { id: id, title: o.title || '', passage: o.passage || '', text: o.text || '', photos: had.length, at: new Date(), first: new Date() }); if (o.late) late.push({ pid: o.pid, date: o.date, what: o.late, at: new Date() });
       return wait();
     },
     remove: function (e, last, l) { if (l) late.push({ pid: e.pid, date: e.date, what: 'del', at: new Date() }); entries = entries.filter(function (x) { return x.id !== e.id; }); delete photos[e.id]; if (last) delete marks[e.pid + '_' + e.date.slice(0, 7) + '_' + e.uid].d[e.date.slice(8)]; return wait(); },
-    dropPhotos: function (ym, l, step) { l.forEach(function (p) { photos[p.entry] = []; }); space[ym] = { n: 0, b: 0 }; if (step) step(l.length); return wait(); },
+    dropPhotos: function (ym, l, step) { l.forEach(function (p) { photos[p.entry] = []; }); if (step) step(l.length); return wait(); },
     staff: function () { return wait([{ id: 'demo', role: 'admin', changed: true }].concat(copy(staff))); },
     addViewer: function (n, e) { staff.push({ id: 'v' + (staff.length + 1), role: 'viewer', name: n, email: e, changed: false }); return wait(); },
     setViewer: function (id, on) { staff.forEach(function (x) { if (x.id === id) x.off = !on; }); return wait(); }

@@ -1,13 +1,13 @@
 /* 큐티 제출 화면. 관리자용(?admin)과 부서원용(?us)이 한 화면이에요. 계산은 stats.js, 서버는 data.js(관리자용)와 us.js(부서원용), 그림 저장은 poster.js. 두 겉모습(night 불 켜진 창, chart 성경읽기표)은 manage.css가 바꿔요. */
 (function () {
   'use strict';
-  var S = window.QTStats, D = null, Fi = window.QTFiles, st = { marks: {}, claims: null, me: null, user: null };
+  var S = window.QTStats, D = null, Fi = window.QTFiles, st = { marks: {}, claims: null, me: null, user: null, box: {} };
   var $ = function (q, r) { return (r || document).querySelector(q); }, $$ = function (q, r) { return [].slice.call((r || document).querySelectorAll(q)); };
   var main = $('#main'), dlg = $('#dlg'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function look() { return document.documentElement.getAttribute('data-look'); }
   function admin() { return st.me && st.me.role === 'admin'; }
-  /* 부서원(PIN으로 들어온 사람): 냄 현황만 보고 글은 못 봐요 */
+  /* 부서원(입장 코드로 들어온 사람): 자기 큐티를 내고, 다른 사람은 냄 현황만 봐요 */
   function us() { return st.me && st.me.role === 'member'; }
   /* 사람을 묶는 말: 기수, 조, 반… 부서마다 달라요 */
   var UNITS = ['기수', '조', '반', '목장', '셀', '팀'];
@@ -18,15 +18,16 @@
   /* 두 겉모습에서 말이 다른 곳: 앞은 창문, 뒤는 읽기표 */
   function two(n, c) { return '<span class="n">' + n + '</span><span class="c">' + c + '</span>'; }
   var ICON = {
+    write: '<path d="M12 16V4.500M7 9l5-5 5 5M4.500 14.500V20h15v-5.500"/>',
     mine: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', read: '<path d="M4 5.5A2.5 2.5 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500zM4 20.500A2.500 2.500 0 0 0 6.500 21H20M8 7.500h8M8 11h6"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4.500 19.500h15"/>', l: '<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>', r: '<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>', turn: '<path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/>'
   };
   function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
   var ERR = {
-    code: 'PIN이 맞지 않아요. 받은 PIN을 다시 확인해 주세요.', denied: '볼 수 있는 권한이 없어요.', full: '오늘 쓸 수 있는 양이 다 찼어요. 내일 다시 열어 주세요.', many: '여러 번 틀려서 잠깐 막혔어요. 잠시 뒤 다시 해 주세요.', login: '이메일이나 비밀번호가 맞지 않아요.', disabled: '쓸 수 없게 된 계정이에요.',
-    wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', gate: '입장 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
-    used: '이미 쓰고 있는 이메일이에요. 다른 부서에서 쓰는 이메일도 안 돼요. 전에 뺀 사람이면 목록에서 다시 넣어 주세요.', weak: '비밀번호가 너무 쉬워요. 8자 이상으로 해 주세요.', recent: '로그아웃했다가 다시 들어와서 해 주세요.', photo: '이 기기에서 열 수 없는 사진이에요. JPG로 바꾸거나 아이폰에서 올려 주세요.', net: '서버에 닿지 않아요. 인터넷을 확인하고 다시 해 주세요.'
+    code: '입장 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', denied: '볼 수 있는 권한이 없어요.', full: '오늘 쓸 수 있는 양이 다 찼어요. 내일 다시 열어 주세요.', many: '여러 번 틀려서 잠깐 막혔어요. 잠시 뒤 다시 해 주세요.', login: '이메일이나 비밀번호가 맞지 않아요.', disabled: '쓸 수 없게 된 계정이에요.',
+    wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', gate: '가입 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
+    used: '이미 쓰고 있는 이메일이에요. 다른 부서에서 쓰는 이메일도 안 돼요. 전에 뺀 사람이면 목록에서 다시 넣어 주세요.', weak: '비밀번호가 너무 쉬워요. 8자 이상으로 해 주세요.', recent: '로그아웃했다가 다시 들어와서 해 주세요.', photo: '이 기기에서 열 수 없는 사진이에요. JPG로 바꾸거나 아이폰에서 올려 주세요.', pdf: '열 수 없는 PDF예요. 화면을 사진으로 찍어 올려 주세요.', lock: '비밀번호가 걸린 PDF예요. 비밀번호를 풀고 다시 골라 주세요.', kind: '사진과 PDF만 올릴 수 있어요. 한글이나 워드 파일은 PDF로 바꿔 주세요.', net: '서버에 닿지 않아요. 인터넷을 확인하고 다시 해 주세요.'
   };
   function say(e) { return ERR[e && e.code] || ERR.net; }
 
@@ -86,14 +87,15 @@
     if (r.v === 'month') return back(r.ym, 1);
     if (r.v === 'cohort') return back(r.ym, 1);
     if (r.v === 'person') { var a = back(r.ym, 5); back(S.today().slice(0, 7), 5).forEach(function (y) { if (a.indexOf(y) < 0) a.push(y); }); return a; }
+    if (r.v === 'write') return span(S.add(S.today(), -27).slice(0, 7), S.today().slice(0, 7));
     return [];
   }
 
   /* ---------- 길 ---------- */
   function route() {
     var p = decodeURIComponent(location.hash.slice(1)).split('/'), v = p[0] || 'week', t = S.today(), r;
-    if (us() && st.main.show === false && v !== 'person') { v = 'person'; p = []; }       // 자기 기록만 보게 한 부서
-    if (us() && (v === 'read' || v === 'set')) v = 'week';
+    if (us() && st.main.show === false && v !== 'person' && v !== 'write') { v = 'person'; p = []; }       // 자기 기록만 보게 한 부서
+    if (us() ? v === 'read' || v === 'set' : v === 'write') v = 'week';
     r = { v: v };
     var iso = function (s) { return /^20\d\d-\d\d-\d\d$/.test(s || '') ? s : t; }, ym = function (s) { return /^20\d\d-\d\d$/.test(s || '') && s <= t.slice(0, 7) ? s : t.slice(0, 7); };
     if (v === 'week') { r.ws = S.weekStart(iso(p[1]), st.main.first); r.g = p[2] || ''; }
@@ -101,12 +103,13 @@
     else if (v === 'cohort') r.ym = ym(p[1]);
     else if (v === 'person') { r.pid = p[1] || (us() ? st.me.pid : ''); r.ym = ym(p[2]); }
     else if (v === 'read') { r.date = iso(p[1]); r.ws = S.weekStart(r.date, st.main.first); }
+    else if (v === 'write') r.date = p[1] || '';
     else if (v === 'set') r.page = p[1] || '';
     else return { v: 'week', ws: S.weekStart(t, st.main.first), g: '' };
     if (r.g && S.groups(S.model(st.main, st.people, [], t)).indexOf(r.g) < 0) r.g = '';
     return r;
   }
-  function href(r) { return '#' + [r.v].concat(r.v === 'week' ? [r.ws, r.g] : r.v === 'month' ? [r.ym, r.g] : r.v === 'cohort' ? [r.ym] : r.v === 'person' ? [r.pid, r.ym] : r.v === 'read' ? [r.date] : [r.page]).filter(Boolean).map(encodeURIComponent).join('/'); }
+  function href(r) { return '#' + [r.v].concat(r.v === 'week' ? [r.ws, r.g] : r.v === 'month' ? [r.ym, r.g] : r.v === 'cohort' ? [r.ym] : r.v === 'person' ? [r.pid, r.ym] : r.v === 'read' || r.v === 'write' ? [r.date] : [r.page]).filter(Boolean).map(encodeURIComponent).join('/'); }
   var last = null, turn = 0;
   function go(fresh) {
     if (!st.main) return;
@@ -115,7 +118,7 @@
     if (list.some(function (y) { return !st.marks[y]; })) slow = setTimeout(function () { if (my === turn) main.innerHTML = '<p class="wait">불러오는 중…</p>'; }, 180);
     (list.length ? need(list, fresh) : Promise.resolve(build())).then(function () {
       clearTimeout(slow); if (my !== turn) return;
-      var html = r.v === 'week' ? week(r) : r.v === 'month' ? month(r) : r.v === 'cohort' ? cohort(r) : r.v === 'person' ? person(r) : r.v === 'read' ? read(r) : settings(r);
+      var html = r.v === 'week' ? week(r) : r.v === 'month' ? month(r) : r.v === 'cohort' ? cohort(r) : r.v === 'person' ? person(r) : r.v === 'read' ? read(r) : r.v === 'write' ? write(r) : settings(r);
       var same = before && before.v === r.v, box = document.createElement('div');
       box.className = 'view v-' + r.v + (same ? '' : ' enter'); box.innerHTML = html;
       main.replaceChildren(box); last = r; st.r = r;
@@ -124,7 +127,7 @@
         var a = before.ws || before.ym || '', b = r.ws || r.ym || '', dir = b > a ? 1 : b < a ? -1 : 0, mv = $('.move', box);
         if (dir && mv) mv.animate([{ transform: 'translateX(' + dir * 26 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
       }
-      lateBox();
+      lateBox(); roomBox(); if (r.v === 'write') writeOn(r);
       if (r.v === 'set' && PAGES[r.page]) PAGES[r.page].on($('.page', box));
     }).catch(function (e) {
       clearTimeout(slow); if (my !== turn) return;
@@ -133,14 +136,14 @@
     });
   }
   addEventListener('hashchange', function () { close(); go(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && st.main && st.at && Date.now() - st.at > 120000 && !dlg.open && st.r && st.r.v !== 'set') { var y = S.today().slice(0, 7); delete st.marks[y]; go(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && st.main && st.at && Date.now() - st.at > 120000 && !dlg.open && st.r && st.r.v !== 'set' && st.r.v !== 'write') { var y = S.today().slice(0, 7); delete st.marks[y]; go(); } });
 
   var STATS = [['week', '주간'], ['month', '월별'], ['cohort', '기수'], ['person', '개별']];
   function menu(r) {
-    var on = r.v === 'read' ? 'read' : r.v === 'set' ? 'set' : 'stats', nav = $('#menu');
+    var on = /^(read|set|write)$/.test(r.v) ? r.v : 'stats', nav = $('#menu');
     nav.hidden = false; $('#app').className = '';
     if (us() && r.v === 'person' && (!r.pid || r.pid === st.me.pid)) on = 'mine';
-    nav.innerHTML = (us() ? (st.main.show === false ? [] : [['stats', '#week', '부서 현황']]).concat([['mine', '#person/' + encodeURIComponent(st.me.pid), '내 기록'], ['read', '../', '큐티노트']]) : [['stats', '#week', '통계'], ['read', '#read', '큐티'], ['set', '#set', admin() ? '관리' : '내 계정']]).map(function (x) {
+    nav.innerHTML = (us() ? (st.main.show === false ? [] : [['stats', '#week', '부서 현황']]).concat([['write', '#write', '큐티 내기'], ['mine', '#person/' + encodeURIComponent(st.me.pid), '내 기록']]) : [['stats', '#week', '통계'], ['read', '#read', '큐티'], ['set', '#set', admin() ? '관리' : '내 계정']]).map(function (x) {
       return '<a href="' + x[1] + '"' + (on === x[0] ? ' aria-current="page"' : '') + '>' + ic(x[0]) + '<span>' + x[2] + '</span></a>';
     }).join('');
     $('#barTitle').textContent = (st.main.dept ? st.main.dept + ' ' : '') + '큐티';
@@ -184,7 +187,7 @@
   function saveBtn() { return us() || !st.m.people.length ? '' : '<button type="button" class="b save" data-act="save">' + ic('save') + '저장</button>'; }
   function nobody() {
     if (!admin()) return '<div class="hush"><p>아직 명단이 없어요.</p></div>';
-    return '<section class="first"><h2>세 가지만 하면 시작돼요</h2><ol><li><a href="#set/roster"><b>명단 넣기</b><span>' + unit() + '마다 이름을 한꺼번에 붙여 넣어요</span>' + ic('r') + '</a></li><li><a href="#set/code"><b>부서원에게 PIN 보내기</b><span>안내 글이 준비돼 있어요. 단톡방에 보내면 돼요</span>' + ic('r') + '</a></li><li><a href="#set/due"><b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a></li></ol></section>';
+    return '<section class="first"><h2>세 가지만 하면 시작돼요</h2><ol><li><a href="#set/roster"><b>명단 넣기</b><span>' + unit() + '마다 이름을 한꺼번에 붙여 넣어요</span>' + ic('r') + '</a></li><li><a href="#set/code"><b>부서원에게 입장 코드 알려 주기</b><span>안내 글이 준비돼 있어요. 단톡방에 보내면 돼요</span>' + ic('r') + '</a></li><li><a href="#set/due"><b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a></li></ol></section>';
   }
   function names(a) { return a.map(function (x) { return '<span class="nw">' + esc(x) + '</span>'; }).join(', '); }
 
@@ -198,7 +201,7 @@
   function week(r) {
     var m = st.m, w = S.week(m, r.ws, r.g), head = tabs(r) + '<header class="vh"><h1>주간 큐티 체크리스트</h1>' + saveBtn() + weekPager(r, function (x) { return href({ v: 'week', ws: x, g: r.g }); }) + chips(r) + '</header>';
     if (!m.people.length) return head + nobody();
-    if (!w.days.length) return head + '<div class="hush"><p>이 주에는 예배가 없는 것으로 되어 있어요.</p>' + (admin() ? '<a class="b" href="#set/plan">예배 일정 고치기</a>' : '') + '</div>';
+    if (!w.days.length) return head + '<div class="hush"><p>이 주에는 예배가 없는 것으로 되어 있어요.</p>' + (admin() ? '<button type="button" class="b" data-act="days" data-w="' + r.ws + '">이 주 예배 더하기</button>' : '') + '</div>';
     var gs = groupsOf(w.rows), full = w.kind('full'), part = w.kind('part').concat(w.kind('go')), zero = w.kind('zero').concat(w.kind('wait')), end = w.closed, c = 0;
     // 마감 전에는 어제까지 온 예배만 놓고 누가 빠졌는지 봐요. 오늘 것은 아직 낼 시간이 있어요.
     var past = w.days.filter(function (d) { return d < m.today; }).length, miss = {}, live = !end && past > 0, sum = [[w.days.length + '회 모두 완료', full], [end ? '일부 완료' : '진행 중', part], [end ? '미제출' : '아직', zero]];
@@ -221,7 +224,7 @@
       var rs = w.rows.filter(function (x) { return x.p.g === g; }), z = rs.filter(function (x) { return x.kind === 'zero'; }), n = rs.reduce(function (a, x) { return a + x.n; }, 0), d = rs.reduce(function (a, x) { return a + x.d; }, 0);
       return '<p style="--pen:' + pen(g) + '"><b>' + esc(g) + '</b><span>' + rs.length + '명, ' + d + '번 가운데 ' + n + '번 냄' + (end && z.length ? '<br><em>안 낸 사람 ' + names(z.map(function (x) { return x.p.show; })) + '</em>' : '') + '</span></p>';
     }).join('') + '</section>';
-    return head + '<div class="move cols"><div class="lead">' + (us() ? mine(w, r) : '') + dueLine(w) + '<p class="say">' + two('창문 ' + w.d + '개 가운데 <b>' + w.n + '개</b>에 불이 켜졌습니다', w.d + '칸 가운데 <b>' + w.n + '칸</b>을 칠했습니다') + '</p>' +
+    return head + '<div class="move cols"><div class="lead">' + (us() ? mine(w, r) : '') + dueLine(w) + (admin() ? '<button type="button" class="t wkp" data-act="days" data-w="' + r.ws + '">이 주만 예배 빼거나 더하기</button>' : '') + '<p class="say">' + two('창문 ' + w.d + '개 가운데 <b>' + w.n + '개</b>에 불이 켜졌습니다', w.d + '칸 가운데 <b>' + w.n + '칸</b>을 칠했습니다') + '</p>' +
       '<dl class="sum">' + sum.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1].length + '명</dd></div>'; }).join('') + '</dl></div>' +
       '<table class="wk d' + w.days.length + '"><thead><tr><th class="co"><span class="sr">' + unit() + '</span></th><th class="nm" scope="col">이름</th>' + w.days.map(function (d) { return '<th scope="col"' + (d === m.today ? ' class="today"' : '') + '>' + S.wd(d) + '<small><i>' + d.slice(5, 7).replace(/^0/, '') + '/</i>' + S.dd(d) + '</small></th>'; }).join('') + '<th class="ct" scope="col">횟수</th><th class="kd" scope="col">구분</th></tr></thead>' + body +
       '<tfoot><tr><th colspan="2" class="nm" scope="row">요일별 완료</th>' + w.perDay.map(function (v) { return '<td>' + v + '<span>명</span></td>'; }).join('') + '<td class="all">' + w.n + '회</td></tr></tfoot></table>' +
@@ -232,12 +235,22 @@
   function mine(w, r) {
     var x = w.rows.filter(function (y) { return y.p.id === st.me.pid; })[0]; if (!x || r.g && x.p.g !== r.g) return '';
     var more = x.d - x.n;
-    return '<section class="my" style="--pen:' + pen(x.p.g) + '"><h2>' + esc(x.p.show) + '님의 한 주</h2><div>' + x.marks.map(function (k, i) { return '<p>' + mark(k, i) + '<span>' + S.wd(w.days[i]) + '</span><span class="sr">' + (k === 'o' ? '완료' : k === 'x' ? '미완료' : '아직') + '</span></p>'; }).join('') + '</div><p class="q">' + (!more ? '이 주 큐티를 모두 냈어요.' : w.closed ? x.d + '번 가운데 ' + x.n + '번 냈어요.' : x.n ? x.n + '번 냈고, 마감까지 ' + more + '번 더 낼 수 있어요.' : '아직 안 냈어요. 마감까지 ' + more + '번 낼 수 있어요.') + '</p></section>';
+    return '<section class="my" style="--pen:' + pen(x.p.g) + '"><h2>' + esc(x.p.show) + '님의 한 주</h2><div>' + x.marks.map(function (k, i) {
+      var d = w.days[i], t = mark(k, i) + '<span>' + S.wd(d) + '</span><span class="sr">' + (k === 'o' ? '완료' : k === 'x' ? '미완료' : '아직') + '</span>';
+      return w.closed || d > st.m.today ? '<p>' + t + '</p>' : '<a href="#write/' + d + '">' + t + '</a>';
+    }).join('') + '</div><p class="q">' + (!more ? '이 주 큐티를 모두 냈어요.' : w.closed ? x.d + '번 가운데 ' + x.n + '번 냈어요.' : x.n ? x.n + '번 냈고, 마감까지 ' + more + '번 더 낼 수 있어요.' : '아직 안 냈어요. 마감까지 ' + more + '번 낼 수 있어요.') + '</p>' + (!w.closed && more ? '<a class="b hot" href="#write">' + ic('write') + '큐티 내기</a>' : '') + '</section>';
   }
   /* 마감 뒤에 고친 자취는 관리자에게만 보여요. 그림과 PDF에는 안 들어가요. */
   function lateBox() {
     var b = $('#late'); if (!b) return; var a = b.getAttribute('data-a');
     D.late(a, S.add(a, 6)).then(function (l) { if (b.isConnected && l.length) b.innerHTML = '<h2>마감 뒤에 고친 것 ' + l.length + '건</h2><ul>' + l.map(function (x) { return '<li>' + lateLine(x) + '</li>'; }).join('') + '</ul><p class="q">관리자에게만 보여요.</p>'; }).catch(function () { });
+  }
+
+  /* 사진 자리가 거의 찼으면 관리자에게 먼저 알려요. 들어와서 한 번만 세어 봐요. */
+  function roomBox() {
+    if (!admin() || st.r && st.r.v !== 'week' && st.r.v !== 'read') return;
+    var put = function (v) { var h = $('.v-week .vh, .v-read .vh'); if (h && v.b > ROOM * .8 && !$('.roomy')) h.insertAdjacentHTML('afterend', '<a class="nextup roomy" href="#set/files"><b>' + (v.b > ROOM ? '사진 자리가 다 찼어요. 지난달 사진을 내려받고 지워 주세요' : '사진 자리가 얼마 안 남았어요. 지난달 사진을 내려받고 지워 주세요') + '</b>' + ic('r') + '</a>'); };
+    if (st.room) put(st.room); else D.room().then(function (v) { st.room = v; put(v); }).catch(function () { });
   }
 
   /* ---------- 월별: 예배마다 한 줄기, 낸 사람만큼 불이 켜져요 ---------- */
@@ -308,7 +321,7 @@
       '<table class="cal"><caption class="sr">' + nm + ' 달력</caption><thead><tr>' + S.WD.map(function (w) { return '<th scope="col">' + (w === '일' ? '주일' : w) + '</th>'; }).join('') + '</tr></thead><tbody>' + cal + '</tbody></table></div>' +
       '<section class="past" style="--pen:' + pen(p.g) + '"><h2>여섯 달</h2>' + z.past.map(function (x) {
         return '<a href="' + href({ v: 'person', pid: p.id, ym: x.ym }) + '"><b>' + S.monthName(x.ym) + '</b><span class="strip">' + x.t.marks.map(function (k, j) { return mark(k, j * 5); }).join('') + '</span><em>' + (x.t.d ? x.t.n + '/' + x.t.d : x.t.got ? x.t.got + '번' : '') + '</em></a>';
-      }).join('') + '</section></div>' + (us() && p.id === st.me.pid ? '<section class="dev"><h2>이 기기</h2><p>' + esc((st.main.dept ? st.main.dept + ' ' : '') + p.g + ' ' + p.show) + ' 이름으로 보고 있어요. 이 브라우저의 큐티노트에서도 이 이름으로 내요.</p><div class="acts l"><button type="button" class="b" data-act="rename">이름 바꾸기</button><button type="button" class="b" data-act="leave">부서에서 나가기</button></div><button type="button" class="t" data-act="side" data-side="admin">관리자용으로 가기</button></section>' : '');
+      }).join('') + '</section></div>' + (us() && p.id === st.me.pid ? '<section class="dev"><h2>이 기기</h2><p>' + esc((st.main.dept ? st.main.dept + ' ' : '') + p.g + ' ' + p.show) + ' 이름으로 내고 있어요.</p><div class="acts l"><button type="button" class="b" data-act="rename">이름 바꾸기</button><button type="button" class="b" data-act="leave">부서에서 나가기</button></div><button type="button" class="t" data-act="side" data-side="admin">관리자용으로 가기</button></section>' : '');
   }
 
   /* ---------- 큐티 보기 ---------- */
@@ -378,16 +391,127 @@
     },
     edit: function (b) { var e = st.list[+b.getAttribute('data-k')]; writeFor({ pid: e.pid, date: e.date, title: e.title, passage: e.passage, text: e.text, had: e.photos || 0, edit: true }); },
     put: function () { putStart(st.r.date); },
+    days: function (b) { weekDays(b.getAttribute('data-w')); },
     save: function () { saveSheet(); },
     side: function (b) { remember(b.getAttribute('data-side')); side(b.getAttribute('data-side')); },
     rename: function (b) { work(b, function () { return D.names().then(function (c) { whoami(c, st.me.pid); }); }); },
-    leave: function () { ask('부서에서 나갈까요?', '이 기기에서만 나가요. 이미 낸 큐티와 기록은 그대로 있고, PIN을 다시 넣으면 들어올 수 있어요.', '나가기').then(function (y) { if (y) { history.replaceState(history.state, '', location.pathname + location.search); D.leave(); toast('부서에서 나갔어요.'); } }); }
+    leave: function () { ask('부서에서 나갈까요?', '이 기기에서만 나가요. 이미 낸 큐티와 기록은 그대로 있고, 입장 코드를 다시 넣으면 들어올 수 있어요.', '나가기').then(function (y) { if (y) { history.replaceState(history.state, '', location.pathname + location.search); D.leave(); toast('부서에서 나갔어요.'); } }); }
   };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && ACT[b.getAttribute('data-act')]) ACT[b.getAttribute('data-act')](b); });
   document.addEventListener('change', function (e) { if (e.target.matches('[data-jump]') && e.target.value) location.hash = e.target.value; });
 
+  /* ---------- 큐티 내기(부서원) ----------
+     창문(칸)이 곧 날짜 고르기예요. 고른 사진과 적던 글은 다 낼 때까지 날짜마다 들고 있어요(st.box). 글은 화면을 닫아도 남아요. */
+  var MOST = 10, LESS = { edge: 1400, goal: 140 * 1024 }, DRAFT = 'qt-us-draft';
+  function drafts() { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch (e) { return {}; } }
+  function draft(d, v) { var o = drafts(), k = st.me.pid + d; if (v) o[k] = v; else delete o[k]; Object.keys(o).sort().slice(0, -20).forEach(function (x) { delete o[x]; }); try { localStorage.setItem(DRAFT, JSON.stringify(o)); } catch (e) { } }
+  function openWeeks() {
+    var m = S.now(st.m), cur = S.weekStart(m.today, m.first), out = [], w = cur, i = 0;
+    for (; i < 4; i++, w = S.add(w, -7)) if (!S.closed(m, w)) { var x = S.week(m, w, ''); if (x.days.length) out.unshift(x); }
+    return out;
+  }
+  function meIn() { return st.m.people.filter(function (p) { return p.id === st.me.pid; })[0]; }
+  function didDay(d) { return !!(st.m.done[st.me.pid] || {})[d]; }
+  function write(r) {
+    var ws = openWeeks(), m = st.m, p = meIn(), can = [], head = '<header class="vh"><h1>큐티 내기</h1></header>';
+    ws.forEach(function (w) { w.days.forEach(function (d) { if (d <= m.today) can.push(d); }); });
+    if (!can.length) { r.date = ''; return head + '<div class="hush"><p>' + (ws.length ? '이번 주 첫 예배는 ' + S.long(ws[0].days[0]) + '이에요. 그날부터 낼 수 있어요.' : '이번 주는 마감됐어요. ' + S.long(S.add(S.weekStart(m.today, m.first), 7)) + '부터 다음 주 큐티를 낼 수 있어요.') + '</p>' + (st.main.show === false ? '' : '<a class="b" href="#week">부서 현황 보기</a>') + '</div>'; }
+    // 고른 날이 없으면 오늘, 오늘 것을 냈으면 가장 최근에 빠진 날
+    if (can.indexOf(r.date) < 0) r.date = can.filter(function (d) { return !didDay(d); }).pop() || can[can.length - 1];
+    return head + '<div class="wr" style="--pen:' + pen(p.g) + '">' + ws.map(function (w) {
+      return dueLine(w) + '<nav class="wdays" aria-label="' + S.long(w.days[0]) + ' 주, 예배 고르기">' + w.days.map(function (d, i) {
+        var on = didDay(d), t = mark(on ? 'o' : '-', i, st.lit === d ? ' lit' : '') + '<b>' + S.wd(d) + '</b><small>' + S.md(d) + '</small><span class="sr">' + (on ? '냄' : '아직') + '</span>';
+        return d > m.today ? '<p>' + t + '</p>' : '<a href="#write/' + d + '"' + (d === r.date ? ' aria-current="date"' : '') + '>' + t + '</a>';
+      }).join('') + '</nav>';
+    }).join('') + '<section id="wr" aria-live="polite"><p class="wait">불러오는 중…</p></section></div>';
+  }
+  function writeOn(r) {
+    var el = $('#wr'), d = r.date, b; if (!el) return;
+    st.lit = '';
+    b = st.box[d] = st.box[d] || { pages: [], text: drafts()[st.me.pid + d] || '', had: null, own: undefined, edit: false };
+    if (!didDay(d) || b.edit || b.own) { drawWrite(el, d, b); return; }
+    D.own(d).then(function (o) { b.own = o; if (el.isConnected) drawWrite(el, d, b); }).catch(function (e) { if (el.isConnected) { el.innerHTML = '<p class="only">' + esc(say(e)) + '</p><button type="button" class="b" id="wa">다시 불러오기</button>'; $('#wa', el).onclick = function () { go(true); }; } });
+  }
+  function urlOf(x) { if (!x.url) x.url = URL.createObjectURL(x.f || new Blob([x.bytes], { type: 'image/jpeg' })); return x.url; }
+  function drop(b) { b.pages.forEach(function (x) { if (x.url) URL.revokeObjectURL(x.url); }); }
+  function drawWrite(el, d, b) {
+    var day = S.long(d), o = b.own, X = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    if (didDay(d) && !b.edit) {     // 이미 낸 날
+      el.innerHTML = '<h2>' + day + '</h2>' + (o ? '<p class="okay">냈어요. 관리자와 나만 볼 수 있어요.</p>' + (o.photos.length ? '<div class="ph">' + o.photos.map(function (x, i) { return '<a href="' + urlOf(x) + '" target="_blank" rel="noopener"><img src="' + urlOf(x) + '" width="' + x.w + '" height="' + x.h + '" alt="낸 큐티 ' + (i + 1) + '"></a>'; }).join('') + '</div>' : '') + (o.text ? '<div class="tx"><p>' + esc(o.text) + '</p></div>' : '') + (!o.photos.length && !o.text ? '<p class="only">사진은 자리를 비우느라 지워졌어요. 냄 기록은 남아 있어요.</p>' : '') : '<p class="okay">냈어요. 다른 기기에서 냈거나 관리자가 올려 줬어요.</p>') +
+        '<div class="acts l"><button type="button" class="b" id="we">' + (o ? '고쳐서 다시 내기' : '이 기기에서 또 내기') + '</button></div>';
+      $('#we', el).onclick = function () {
+        b.edit = true; b.had = o ? o.photos.length : null;
+        if (o) { b.pages = o.photos.map(function (x) { return { bytes: x.bytes, w: x.w, h: x.h, turn: 0 }; }); b.text = b.text || o.text; }
+        drawWrite(el, d, b);
+      };
+      return;
+    }
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);     // 아이폰이 HEIC를 JPG로 바꿔서 건네줘요
+    el.innerHTML = '<h2>' + day + '</h2><label class="drop" id="wd"><input type="file" class="sr" id="wf" accept="' + (ios ? 'image/jpeg,image/png' : 'image/*') + ',application/pdf" multiple>' + ic('write') + '<b></b><span>여러 장도 한 번에 골라요. ' + MOST + '장까지</span></label><div class="tray"></div>' +
+      '<details class="byt"' + (b.text ? ' open' : '') + '><summary>글로 적기</summary><textarea id="wt" rows="8" maxlength="20000" aria-label="큐티 글" placeholder="여기에 적거나, 써 둔 큐티를 붙여 넣어요">' + esc(b.text) + '</textarea></details>' +
+      '<p class="er" role="alert"></p><div class="acts"><button type="button" class="b" id="wx"' + (b.edit ? '' : ' hidden') + '>그만두기</button><button type="button" class="b hot" id="wo"></button></div>';
+    var box = $('.tray', el), er = $('.er', el), btn = $('#wo', el), txt = $('#wt', el), f = $('#wf', el), zone = $('#wd', el);
+    var label = function () { btn.textContent = S.dayName(d) + ' 큐티 ' + (b.edit && o ? '다시 내기' : '내기'); $('b', zone).textContent = b.pages.length ? '더 올리기' : '사진이나 PDF 올리기'; zone.classList.toggle('some', !!b.pages.length); };
+    var draw = function () {
+      box.replaceChildren.apply(box, b.pages.map(function (x, i) {
+        var c = document.createElement('div'); c.className = 'pc ok';
+        c.innerHTML = '<div class="im"><img alt="올릴 큐티 ' + (i + 1) + '"><button type="button" class="tn" aria-label="' + (i + 1) + '번째 돌리기">' + ic('turn') + '</button><button type="button" class="rm" aria-label="' + (i + 1) + '번째 빼기">' + X + '</button></div>';
+        var im = $('img', c); im.src = urlOf(x); im.style.transform = 'rotate(' + x.turn * 90 + 'deg)';
+        $('.tn', c).onclick = function () { x.turn = (x.turn + 1) % 4; im.style.transform = 'rotate(' + x.turn * 90 + 'deg)'; };
+        $('.rm', c).onclick = function () { b.pages.splice(b.pages.indexOf(x), 1); if (x.url) URL.revokeObjectURL(x.url); er.textContent = ''; draw(); };
+        return c;
+      })); label();
+    };
+    var add = function (files) {
+      er.textContent = ''; if (!files.length || zone.classList.contains('busy')) return;
+      zone.classList.add('busy'); $('b', zone).textContent = '여는 중…'; f.disabled = btn.disabled = true;
+      var over = false, wrong = null;
+      files.reduce(function (q, x) {
+        return q.then(function () {
+          var room = MOST - b.pages.length, pdf = x.type === 'application/pdf' || /\.pdf$/i.test(x.name);
+          if (room < 1) { over = true; return; }
+          if (!pdf && !/^image\//.test(x.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(x.name)) { wrong = { code: 'kind' }; return; }
+          return (pdf ? Fi.pages(x, room).then(function (v) { if (v.all > v.list.length) over = true; return v.list; }) : Fi.shrink(x, 0, { edge: 1600, goal: 1e7 }).then(function (v) { return [v.blob]; })).then(function (l) { l.forEach(function (y) { b.pages.push({ f: y, turn: 0 }); }); }, function (e) { wrong = e; });
+        });
+      }, Promise.resolve()).then(function () {
+        zone.classList.remove('busy'); f.disabled = btn.disabled = false; f.value = ''; if (!el.isConnected) return; draw();
+        er.textContent = [wrong ? say(wrong) : '', over ? '한 날에 ' + MOST + '장까지라 앞의 ' + MOST + '장만 담았어요.' : ''].filter(Boolean).join(' ');
+      });
+    };
+    f.onchange = function () { add([].slice.call(f.files)); };
+    zone.ondragover = function (e) { e.preventDefault(); zone.classList.add('over'); }; zone.ondragleave = function () { zone.classList.remove('over'); };
+    zone.ondrop = function (e) { e.preventDefault(); zone.classList.remove('over'); add([].slice.call(e.dataTransfer.files)); };
+    txt.oninput = function () { b.text = txt.value; er.textContent = ''; clearTimeout(b.t); b.t = setTimeout(function () { if (st.me) draft(d, b.text.trim() ? b.text : ''); }, 300); };
+    $('#wx', el).onclick = function () { drop(b); clearTimeout(b.t); draft(d, ''); st.box[d] = { pages: [], text: '', had: null, own: o, edit: false }; go(); };
+    btn.onclick = function () {
+      var text = b.text.replace(/\r\n/g, '\n').trim(), k = b.pages.length;
+      if (!k && !text) { er.textContent = '사진이나 PDF를 올리거나 글을 적어 주세요.'; return; }
+      if (S.shutDay(S.now(st.m), d)) { er.textContent = '이 주는 방금 마감됐어요. 관리자에게 말하면 대신 올려 줄 수 있어요.'; return; }
+      el.classList.add('sending');
+      work(btn, function () {
+        if (k) btn.textContent = '올리는 중…';
+        return b.pages.reduce(function (q, x) { return q.then(function (l) { return (x.bytes && !x.turn ? Promise.resolve(x) : Fi.shrink(x.f || new Blob([x.bytes], { type: 'image/jpeg' }), x.turn, LESS)).then(function (y) { l.push(y); return l; }); }); }, Promise.resolve([])).then(function (l) {
+          return D.turnIn({ date: d, text: text, photos: l, had: b.had }, function (n) { btn.textContent = k + '장 가운데 ' + n + '장 올림'; });
+        }).then(function () {
+          clearTimeout(b.t); draft(d, ''); drop(b); delete st.box[d]; st.lit = d;
+          return need([d.slice(0, 7)], true).catch(function () { delete st.marks[d.slice(0, 7)]; });
+        }).then(function () {
+          var w = S.week(st.m, S.weekStart(d, st.m.first), ''), n = w.days.filter(didDay).length;
+          toast(n >= w.days.length ? '냈어요. 이 주 큐티를 모두 냈어요!' : '냈어요. 이 주 ' + w.days.length + '번 가운데 ' + n + '번 냈어요.', 4200);
+          if (st.r && st.r.v === 'write') { history.replaceState(history.state, '', '#write/' + d); go(); window.scrollTo(0, 0); }
+        }, function (e) {
+          el.classList.remove('sending'); label();
+          if (e.code !== 'denied') throw e;
+          // 막힌 까닭이 바뀐 입장 코드인지, 마감인지 알아봐요
+          return D.club().then(function () { er.textContent = '받지 못했어요. 마감이 지났을 수 있어요. 고른 것은 그대로 있으니 화면을 새로 열어 보고, 그래도 안 되면 관리자에게 알려 주세요.'; }, function (x) { if (x.code === 'denied') gate('lost'); else throw x; });
+        });
+      }, er);
+    };
+    draw();
+  }
+
   /* ---------- 대신 올리기 ---------- */
-  var ROOM = 200 * 1024 * 1024;       // 무료 1GiB를 여러 부서가 함께 써서 한 부서 몫을 정해 뒀어요
+  var ROOM = 300 * 1024 * 1024;       // 무료 1GiB를 여러 부서가 함께 써서 한 부서 몫을 정해 뒀어요. 넘으면 관리자의 대신 올리기만 막고, 부서원은 계속 낼 수 있어요
   function dayOptions(d) { var m = st.m, o = '', x = m.today, n = 0; for (; n < 40; x = S.add(x, -1)) { if (S.has(m, x)) { n++; o += '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + S.long(x) + '</option>'; } if (x < S.add(m.today, -120)) break; } return o; }
   function peopleOptions(d, pick) {
     var m = st.m;
@@ -491,7 +615,7 @@
         live.forEach(function (x) { var k = x.pid + x.d; (jobs[k] = jobs[k] || { pid: x.pid, date: x.d, l: [] }).l.push(x); });
         jobs = Object.keys(jobs).map(function (k) { return jobs[k]; });
         work(btn, function () {
-          return D.space().then(function (m) { if (Object.keys(m).reduce(function (a, k) { return a + m[k].b; }, 0) > ROOM) { var e = new Error('room'); e.code = 'room'; throw e; } return check(jobs); }).then(function (r) {
+          return D.room().then(function (m) { if (m.b > ROOM) { var e = new Error('room'); e.code = 'room'; throw e; } return check(jobs); }).then(function (r) {
             r.forEach(function (c) { c.x.adm = c.adm; });
             var own = r.filter(function (c) { return c.own; }), had = r.filter(function (c) { return c.adm && c.adm.photos; }), t = [];
             if (own.length) t.push(own.map(function (c) { return label(c.x.pid); }).join(', ') + '님은 직접 낸 큐티가 있어요. 그대로 두고 사진도 함께 남겨요.');
@@ -541,21 +665,43 @@
     });
   }
 
+  /* ---------- 그 주만 예배 빼고 더하기 ---------- */
+  function weekDays(w) {
+    var m = S.now(st.m), end = S.closed(m, w), days = [0, 1, 2, 3, 4, 5, 6].map(function (k) { return S.add(w, k); });
+    open('이 주 예배', '<p>이 주에만 바뀌고, 다른 주는 그대로예요.</p><div class="swl">' + days.map(function (d) {
+      var usual = S.usual(m, d), name = m.names[S.dow(d)];
+      return '<label><span><b>' + S.dayName(d) + '</b> ' + S.md(d) + '<small>' + (usual ? esc(name || '예배') : '고정된 예배는 없는 날') + '</small></span><input type="checkbox" role="switch" value="' + d + '"' + (S.has(m, d) ? ' checked' : '') + '></label>';
+    }).join('') + '</div><p class="tot" aria-live="polite"></p>' + (end ? '<p class="hint">이미 마감된 주예요. 바꾸면 이 주 결과의 전체 횟수가 달라지고, 고친 자취가 관리자에게만 남아요.</p>' : '') + '<p class="er" role="alert"></p><div class="acts"><button type="button" class="b" data-close>취소</button><button type="button" class="b hot" id="wk">저장</button></div>', function (b) {
+      var ins = $$('input', b), tot = $('.tot', b), show = function () {
+        var n = ins.filter(function (x) { return x.checked; }).length, lost = ins.filter(function (x) { return !x.checked && m.people.some(function (p) { return m.done[p.id] && m.done[p.id][x.value]; }); });
+        tot.innerHTML = n ? '이 주는 총 <b>' + n + '회</b>예요. ' + n + '번 다 내면 완료로 세요.' : '이 주는 예배가 없는 주라 통계에 안 들어가요.';
+        if (lost.length) tot.innerHTML += '<br>' + lost.map(function (x) { return S.dayName(x.value); }).join(', ') + '에 이미 낸 큐티는 지워지지 않고, 횟수에서만 빠져요.';
+      };
+      ins.forEach(function (x) { x.onchange = show; }); show();
+      $('#wk', b).onclick = function () {
+        var ch = ins.filter(function (x) { return x.checked !== S.has(m, x.value); });
+        if (!ch.length) { close(); return; }
+        work(this, function () {
+          return ch.reduce(function (q, x) { return q.then(function () { var v = x.checked === S.usual(m, x.value) ? null : !x.checked; return D.setOff(x.value, v, end).then(function () { if (v == null) delete st.main.off[x.value]; else st.main.off[x.value] = v; }); }); }, Promise.resolve()).then(function () { build(); close(); toast('이 주 예배를 바꿨어요.'); go(); });
+        }, $('.er', b));
+      };
+    });
+  }
+
   /* ---------- 관리 ---------- */
   function dueShort() { var m = st.m, w = S.weekStart(m.today, m.first), i = Math.floor(m.due / 1440), t = m.due % 1440, p = function (n) { return (n < 10 ? '0' : '') + n; }; return (i > 4 ? '다음 ' : '') + S.dayName(S.add(w, i)) + ' ' + p(Math.floor(t / 60)) + ':' + p(t % 60); }
   function dueWord() { return '한 주 큐티는 ' + dueShort(); }
   function unitPick(v) { return '<label class="f"><span>사람을 묶는 말</span><select id="du">' + UNITS.map(function (u) { return '<option' + (u === v ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></label>'; }
-  /* 부서원에게 보낼 글. 링크에 PIN이 들어 있어서 누르면 바로 이름 고르기부터 나와요(주소의 # 뒤라 서버로는 안 가요). */
+  /* 부서원에게 보낼 글. 링크에 입장 코드가 들어 있어서 누르면 바로 이름 고르기부터 나와요(주소의 # 뒤라 서버로는 안 가요). */
   function guide(c) {
-    var home = location.href.replace(/manage\/.*$/, '');
-    return st.main.dept + ' 큐티 제출 안내\n\n1. 큐티 내기\n' + home + '#/pin/' + c + '\n열어서 이름을 고르고, 큐티를 쓴 뒤 위쪽의 ‘제출’을 눌러요.\n\n2. ' + (st.main.show === false ? '내 기록 보기' : '누가 냈는지 보기') + '\n' + home + 'manage/?us#pin/' + c + '\n\n이름을 고르라고 하지 않으면 부서 PIN ' + c + ' 를 넣어 주세요. 큐티노트를 홈 화면 앱으로 쓰면, 앱 위쪽의 ‘제출’을 누르고 PIN을 넣어요.\n\n' + dueWord() + '까지 낼 수 있어요. 큐티 글은 다른 부서원에게 안 보여요.';
+    return st.main.dept + ' 큐티 제출 안내\n\n1. 아래 주소를 열고 내 이름을 골라요. 로그인은 없어요.\n' + location.href.replace(/[?#].*$/, '') + '?us#code/' + c + '\n\n2. ‘큐티 내기’에서 요일을 고르고 사진이나 PDF를 올려요. 글로 적어도 돼요.\n\n' + (st.main.show === false ? '내가 낸 기록도' : '누가 냈는지도') + ' 같은 곳에서 봐요. 코드를 넣으라고 나오면 입장 코드 ' + c + ' 를 넣어 주세요.\n\n' + dueWord() + '까지 낼 수 있어요. 큐티 내용은 다른 부서원에게 안 보여요.';
   }
   var PAGES = {
     roster: {
       t: '명단', d: '이름 넣고 빼기', on: function (el) {
         var gs = S.groups(st.m), gone = st.m.all.filter(function (p) { return p.end; });
         el.innerHTML = '<form class="add"><label class="f"><span>' + unit() + '</span><input id="ag" maxlength="12" placeholder="예: ' + (unit() === '기수' ? '11' : unit() === '목장' ? '믿음목장' : '1') + '" list="gl" autocomplete="off"><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></label><label class="f"><span>이름</span><textarea id="an" rows="3" placeholder="여러 명은 줄을 바꾸거나 쉼표로 나눠 적어요"></textarea></label><p class="er" role="alert"></p><button class="b hot">명단에 넣기</button></form>' +
-          (st.fresh ? '<a class="nextup" href="#set/code"><b>다 넣었으면 부서원에게 PIN 보내기</b>' + ic('r') + '</a>' : '') +
+          (st.fresh ? '<a class="nextup" href="#set/code"><b>다 넣었으면 부서원에게 입장 코드 보내기</b>' + ic('r') + '</a>' : '') +
           (gs.length ? gs.map(function (g) { var l = st.m.people.filter(function (p) { return p.g === g; }); return '<section class="rl" style="--pen:' + pen(g) + '"><h2>' + esc(g) + ' <small>' + l.length + '명</small></h2>' + l.map(function (p) { return '<button type="button" data-p="' + p.id + '"><span>' + esc(p.show) + '</span>' + (p.twin ? '<em>같은 이름이 있어요</em>' : '') + '</button>'; }).join('') + '</section>'; }).join('') : '') +
           (gone.length ? '<section class="sub"><h2>뺀 사람</h2>' + gone.map(function (p) { return '<div class="vw"><p><b>' + esc(p.label) + '</b><small>' + S.long(p.end, true) + ' 주부터 빠짐</small></p><button type="button" class="t" data-back="' + p.id + '">다시 넣기</button></div>'; }).join('') + '</section>' : '');
         $$('[data-back]', el).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-back'), v = Object.assign({}, st.people[id]); delete v.e; v.s = S.weekStart(S.today(), st.m.first) > v.s ? v.s : S.weekStart(S.today(), st.m.first); work(b, function () { return D.savePeople([[id, v]]).then(function () { st.people[id] = v; toast('다시 넣었어요.'); go(); }); }); }; });
@@ -590,18 +736,18 @@
       }
     },
     code: {
-      t: '부서 PIN', d: '부서원에게 알려 줄 PIN', on: function (el) {
+      t: '입장 코드', d: '부서원에게 알려 줄 입장 코드', on: function (el) {
         el.innerHTML = '<p class="wait">불러오는 중…</p>';
         D.code().then(function (c) {
           var t = guide(c), can = !!navigator.share && matchMedia('(pointer: coarse)').matches;
-          el.innerHTML = '<p class="code">' + esc(c) + '</p><p>부서원은 로그인 없이 이 PIN만 넣으면 돼요. PIN을 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t) + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">안내 글 복사</button></div></section><section class="sub"><h2>PIN 바꾸기</h2><p>PIN이 밖으로 새면 바꿔 주세요. 새 PIN은 저절로 만들어지고, 모두 새 PIN을 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 PIN 만들기</button></section>';
+          el.innerHTML = '<p class="code">' + esc(c) + '</p><p>부서원은 로그인 없이 이 코드만 넣으면 돼요. 코드를 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t) + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">안내 글 복사</button></div></section><section class="sub"><h2>입장 코드 바꾸기</h2><p>입장 코드가 밖으로 새면 바꿔 주세요. 새 입장 코드는 저절로 만들어지고, 모두 새 코드를 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 입장 코드 만들기</button></section>';
           if (can) $('#sh', el).onclick = function () { navigator.share({ text: t }).catch(function () { }); };
           $('#cp', el).onclick = function () {
             (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('복사했어요. 단톡방에 붙여 넣어 주세요.'); }, function () { open('안내 글', '<textarea class="copy" rows="12" readonly>' + esc(t) + '</textarea>', function (b) { $('textarea', b).select(); }); });
           };
           $('#co', el).onclick = function () {
             var er = $('.er', el), b = this;
-            ask('부서 PIN을 바꿀까요?', '전에 PIN을 넣은 사람도 새 PIN을 넣기 전에는 내거나 현황을 볼 수 없어요.', '바꾸기').then(function (y) { if (y) work(b, function () { return D.setCode(c).then(function () { toast('PIN을 바꿨어요.'); PAGES.code.on(el); }); }, er); });
+            ask('입장 코드를 바꿀까요?', '전에 넣은 사람도 새 코드를 넣기 전에는 내거나 현황을 볼 수 없어요.', '바꾸기').then(function (y) { if (y) work(b, function () { return D.setCode(c).then(function () { toast('입장 코드를 바꿨어요.'); PAGES.code.on(el); }); }, er); });
           };
         }).catch(function (e) { el.innerHTML = '<p>' + esc(say(e)) + '</p>'; });
       }
@@ -609,7 +755,7 @@
     view: {
       t: '부서원에게 보이기', d: '부서원이 볼 수 있는 현황', on: function (el) {
         var on = st.main.show !== false;
-        el.innerHTML = '<p>큐티 글과 사진은 어느 쪽이든 부서원에게 안 보여요.</p><form class="pick"><label><input type="radio" name="sh" value="1"' + (on ? ' checked' : '') + '><span><b>부서 전체 현황</b><small>누가 냈는지 이름까지, 주간·월별·' + unit() + '·개별 통계를 모두 봐요</small></span></label><label><input type="radio" name="sh" value="0"' + (on ? '' : ' checked') + '><span><b>자기 기록만</b><small>내 것만 보이고 다른 사람이 냈는지는 안 보여요</small></span></label><p class="er" role="alert"></p><button class="b hot">저장</button></form>';
+        el.innerHTML = '<p>다른 사람의 큐티 글과 사진은 어느 쪽이든 안 보여요.</p><form class="pick"><label><input type="radio" name="sh" value="1"' + (on ? ' checked' : '') + '><span><b>부서 전체 현황</b><small>누가 냈는지 이름까지, 주간·월별·' + unit() + '·개별 통계를 모두 봐요</small></span></label><label><input type="radio" name="sh" value="0"' + (on ? '' : ' checked') + '><span><b>자기 기록만</b><small>내 것만 보이고 다른 사람이 냈는지는 안 보여요</small></span></label><p class="er" role="alert"></p><button class="b hot">저장</button></form>';
         $('form', el).onsubmit = function (e) {
           e.preventDefault(); var p = { show: $('input:checked', el).value === '1' };
           work($('form button', el), function () { return D.saveMain(p).then(function () { Object.assign(st.main, p); toast('저장했어요.'); }); }, $('.er', el));
@@ -617,24 +763,14 @@
       }
     },
     plan: {
-      t: '예배 일정과 부서', d: '예배가 없는 날, 부서 이름', on: function (el) {
+      t: '예배 일정과 부서', d: '고정 요일, 그 주만 바꾸기, 부서 이름', on: function (el) {
         var m = st.m, w = S.add(S.weekStart(m.today, m.first), 7), h = '';
         for (var i = 0; i < 7; i++, w = S.add(w, -7)) {
-          h += '<div class="pw"><b>' + (i === 0 ? '다음 주' : i === 1 ? '이번 주' : S.md(w) + ' 주') + '</b>' + [0, 1, 2, 3, 4, 5, 6].map(function (k) { var d = S.add(w, k), on = S.has(m, d); return m.base[S.dow(d)] || on ? '<button type="button" role="switch" aria-checked="' + on + '" data-d="' + d + '" aria-label="' + S.long(d) + ' 예배">' + S.wd(d) + '<small>' + S.dd(d) + '</small></button>' : ''; }).join('') + '</div>';
+          var x = S.week(m, w, '');
+          h += '<div class="vw"><p><b>' + (i === 0 ? '다음 주' : i === 1 ? '이번 주' : i === 2 ? '지난주' : S.md(w) + ' 주') + '</b><small>' + (x.days.length ? x.days.map(S.wd).join(' ') + ', ' + x.days.length + '회' : '예배 없음') + (x.off.length || x.plus.length ? ', 이 주만 따로 정함' : '') + '</small></p><button type="button" class="t" data-act="days" data-w="' + w + '">바꾸기</button></div>';
         }
-        el.innerHTML = '<p>예배가 없는 날을 눌러 끄면 그 주의 전체 횟수가 저절로 바뀌어요.</p>' + h + '<form class="sub"><h2>보통 때 예배</h2>' + [3, 4, 5, 6, 0, 1, 2].map(function (k) { return '<div class="bd"><label><input type="checkbox" data-b="' + k + '"' + (m.base[k] ? ' checked' : '') + '><span>' + (k ? S.WD[k] : '주일') + '</span></label><input data-n="' + k + '" maxlength="20" value="' + esc(m.names[k] || '') + '" placeholder="예배 이름" aria-label="' + (k ? S.WD[k] + '요일' : '주일') + ' 예배 이름"></div>'; }).join('') +
-          '<label class="f"><span>부서 이름</span><input id="dp" maxlength="20" value="' + esc(st.main.dept) + '"></label>' + unitPick(unit()) + '<p class="hint">요일을 바꾸면 진행 중인 주부터 바뀌어요. 이미 마감된 주의 결과는 그대로예요.</p><p class="er" role="alert"></p><button class="b hot">저장</button></form>';
-        $$('[data-d]', el).forEach(function (b) {
-          b.onclick = function () {
-            var d = b.getAttribute('data-d'), on = b.getAttribute('aria-checked') !== 'true', v = on === !!m.base[S.dow(d)] ? null : !on;
-            var shut = S.shutDay(S.now(st.m), d);
-            (shut ? ask('이미 마감된 주예요. 바꿀까요?', S.long(d) + ' 예배를 ' + (on ? '있는' : '없는') + ' 것으로 바꾸면 그 주의 전체 횟수가 달라져요. 마감 뒤에 고친 자취가 관리자에게만 남아요.', '바꾸기') : Promise.resolve(true)).then(function (y) {
-            if (!y) return;
-            b.setAttribute('aria-checked', on);
-            D.setOff(d, v, shut).then(function () { if (v == null) delete st.main.off[d]; else st.main.off[d] = v; build(); }).catch(function (e) { b.setAttribute('aria-checked', !on); toast(say(e)); });
-            });
-          };
-        });
+        el.innerHTML = '<form><h2>매주 고정된 예배</h2><p class="hint">예배가 늘거나 요일이 바뀌면 여기서 켜고 꺼요. 진행 중인 주부터 바뀌고, 이미 마감된 주의 결과는 그대로예요.</p>' + [3, 4, 5, 6, 0, 1, 2].map(function (k) { return '<div class="bd"><label><input type="checkbox" data-b="' + k + '"' + (m.base[k] ? ' checked' : '') + '><span>' + (k ? S.WD[k] : '주일') + '</span></label><input data-n="' + k + '" maxlength="20" value="' + esc(m.names[k] || '') + '" placeholder="예배 이름" aria-label="' + (k ? S.WD[k] + '요일' : '주일') + ' 예배 이름"></div>'; }).join('') +
+          '<label class="f"><span>부서 이름</span><input id="dp" maxlength="20" value="' + esc(st.main.dept) + '"></label>' + unitPick(unit()) + '<p class="er" role="alert"></p><button class="b hot">저장</button></form><section class="sub"><h2>그 주만 바꾸기</h2><p>예배가 하루 없거나 더 있거나 다른 날로 옮긴 주는 그 주만 바꿔요. 횟수와 통계가 저절로 맞춰져요.</p>' + h + '</section>';
         $('form', el).onsubmit = function (e) {
           e.preventDefault(); var p = { base: [], names: [], dept: $('#dp', el).value.trim(), unit: $('#du', el).value };
           if (!p.dept) { $('.er', el).textContent = '부서 이름을 적어 주세요.'; return; }
@@ -656,7 +792,7 @@
           var w = S.add(cur, i * 7), ds = S.services(m, w, S.add(w, 6)), k = S.wk(w), ex = m.duex[k] != null, end = S.closed(m, w), when2 = S.dueAt(m, w);
           h += '<div class="vw"><p><b>' + (i === 1 ? '다음 주' : i === 0 ? '이번 주' : i === -1 ? '지난주' : S.md(w) + ' 주') + '</b><small>' + (ds.length ? S.md(ds[0]) + '~' + S.md(ds[ds.length - 1]) + ' 큐티' : '예배 없음') + '<br>' + (when2 ? S.clock(when2) + (end ? ' 마감됨' : ' 마감') : '마감됨') + (ex ? ', 이 주만 따로 정함' : '') + '</small></p><button type="button" class="t" data-w="' + w + '">' + (end ? '다시 열기' : '이 주만 바꾸기') + '</button></div>';
         }
-        el.innerHTML = '<p>마감 전에는 낼 수 있고 완료로 세요. 마감이 되면 큐티노트에 ‘마감됨’이 보이고 더는 낼 수 없어요. 관리자는 마감 뒤에도 대신 올릴 수 있어요.</p><form><div class="two"><label class="f"><span>기본 마감 요일</span><select id="dd">' + o + '</select></label><label class="f"><span>시각</span><input id="dt" type="time" value="' + pad(Math.floor(t / 60)) + ':' + pad(t % 60) + '" required></label></div><p class="hint" id="dh"></p><p class="er" role="alert"></p><button class="b hot">저장</button></form><section class="sub"><h2>특정 주만 따로</h2>' + h + '</section>';
+        el.innerHTML = '<p>마감 전에는 낼 수 있고 완료로 세요. 마감이 되면 부서원은 더 낼 수 없어요. 관리자는 마감 뒤에도 대신 올릴 수 있어요.</p><form><div class="two"><label class="f"><span>기본 마감 요일</span><select id="dd">' + o + '</select></label><label class="f"><span>시각</span><input id="dt" type="time" value="' + pad(Math.floor(t / 60)) + ':' + pad(t % 60) + '" required></label></div><p class="hint" id="dh"></p><p class="er" role="alert"></p><button class="b hot">저장</button></form><section class="sub"><h2>특정 주만 따로</h2>' + h + '</section>';
         var val = function () { var x = $('#dt', el).value.split(':'); return x.length < 2 ? NaN : +$('#dd', el).value * 1440 + +x[0] * 60 + +x[1]; };
         var hint = function () { var v = val(), d = S.services(m, cur, S.add(cur, 6)); $('#dh', el).textContent = isNaN(v) ? '' : '예: ' + (d.length ? S.long(d[0]) + '부터 ' + S.long(d[d.length - 1]) + '까지의 큐티는 ' : '이번 주 큐티는 ') + S.clock(Date.parse(cur + 'T00:00:00+09:00') + v * 60000) + '에 마감해요.'; };
         $('#dd', el).onchange = $('#dt', el).oninput = hint; hint();
@@ -694,7 +830,7 @@
           l = l.filter(function (x) { return x.role === 'viewer'; });
           var on = l.filter(function (x) { return !x.off; }), off = l.filter(function (x) { return x.off; });
           var li = function (x, t) { return '<div class="vw"><p><b>' + esc(x.name) + '</b><small>' + esc(x.email) + (x.changed || x.off ? '' : '<br>아직 비밀번호를 바꾸지 않았어요') + '</small></p><button type="button" class="t' + (x.off ? '' : ' bad') + '" data-u="' + esc(x.id) + '">' + t + '</button></div>'; };
-          el.innerHTML = '<p>볼 사람은 큐티 글과 통계를 읽기만 해요. 명단이나 PIN은 바꿀 수 없어요.</p>' + (on.length ? on.map(function (x) { return li(x, '빼기'); }).join('') : '<p class="only">아직 추가한 사람이 없어요.</p>') + (off.length ? '<section class="sub"><h2>뺀 사람</h2>' + off.map(function (x) { return li(x, '다시 넣기'); }).join('') + '</section>' : '') +
+          el.innerHTML = '<p>볼 사람은 큐티 글과 통계를 읽기만 해요. 명단이나 입장 코드는 바꿀 수 없어요.</p>' + (on.length ? on.map(function (x) { return li(x, '빼기'); }).join('') : '<p class="only">아직 추가한 사람이 없어요.</p>') + (off.length ? '<section class="sub"><h2>뺀 사람</h2>' + off.map(function (x) { return li(x, '다시 넣기'); }).join('') + '</section>' : '') +
             '<form class="sub"><h2>볼 사람 추가</h2><label class="f"><span>이름</span><input id="vn" maxlength="40" autocomplete="off"></label><label class="f"><span>이메일</span><input id="ve" type="email" maxlength="120" autocomplete="off"></label><label class="f"><span>처음 비밀번호 (8자 이상)</span><input id="vp" type="password" autocomplete="new-password"></label><p class="hint">이 비밀번호를 그분에게 직접 알려 주세요. 처음 들어오면 새 비밀번호로 바꿔야 큐티가 보여요.</p><p class="er" role="alert"></p><button class="b hot">추가하기</button></form>';
           $$('[data-u]', el).forEach(function (b) { var x = l.filter(function (y) { return y.id === b.getAttribute('data-u'); })[0]; b.onclick = function () { (x.off ? Promise.resolve(true) : ask(x.name + '님을 뺄까요?', '바로 큐티와 통계를 볼 수 없게 돼요.', '빼기')).then(function (y) { if (y) D.setViewer(x.id, !!x.off).then(function () { toast(x.off ? '다시 넣었어요.' : '뺐어요.'); PAGES.people.on(el); }).catch(function (e) { toast(say(e)); }); }); }; });
           $('form', el).onsubmit = function (e) {
@@ -712,11 +848,12 @@
         var ym = function () { return $('#fm', el).value; }, pn = function (id) { return st.people[id] || { g: '', n: '(명단에서 뺀 사람)', x: '' }; };
         $('#f1', el).onclick = function () { work(this, function () { return need([ym()], true).then(function () { var m = st.m, s = S.month(m, ym(), ''); return Fi.send(Fi.csv([[unit(), '이름'].concat(s.days.map(function (d) { return S.long(d); }), ['낸 횟수(마감한 주)', '전체(마감한 주)', '완료율'])].concat(s.rows.map(function (x) { return [x.p.g, x.p.show].concat(x.marks.map(function (k, j) { return k === 'o' ? (m.done[x.p.id][s.days[j]] === 2 ? '냄(관리자)' : '냄') : k === 'x' ? '안 냄' : ''; }), [x.n, x.d, x.d ? S.pct(x.n, x.d) + '%' : '']); }))), '큐티-냄기록-' + ym() + '.csv'); }); }); };
         $('#f2', el).onclick = function () { work(this, function () { return D.range(ym() + '-01', S.monthEnd(ym())).then(function (l) { if (!l.length) { toast('이 달에 낸 큐티가 없어요.'); return; } l.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.pid < b.pid ? -1 : 1; }); return Fi.send(Fi.csv([['예배 날짜', unit(), '이름', '낸 때', '본문', '제목', '큐티', '사진']].concat(l.map(function (e) { var p = pn(e.pid); return [e.date, p.g, p.n + (p.x ? ' (' + p.x + ')' : ''), when(e.first) + (e.uid === 'adm' ? ' 관리자가 올림' : ''), e.passage, e.title, e.text, e.photos ? e.photos + '장' : '']; }))), '큐티-글-' + ym() + '.csv'); }); }); };
-        D.space().then(function (m) {
-          var ks = Object.keys(m).filter(function (k) { return m[k].n > 0; }).sort(), used = ks.reduce(function (a, k) { return a + m[k].b; }, 0), all = ROOM, mb = function (b) { return b < 1048576 ? Math.max(1, Math.round(b / 1024)) + 'KB' : Math.round(b / 1048576) + 'MB'; }, n = ks.reduce(function (a, k) { return a + m[k].n; }, 0), box = $('#sp', el);
+        Promise.all([D.room(), D.space(back(cur, 23))]).then(function (v) {
+          var m = v[1], ks = Object.keys(m).sort(), used = v[0].b, n = v[0].n, all = ROOM;
+          st.room = v[0]; var mb = function (b) { return b < 1048576 ? Math.max(1, Math.round(b / 1024)) + 'KB' : Math.round(b / 1048576) + 'MB'; }, box = $('#sp', el);
           if (!box) return;
-          box.innerHTML = '<h2>사진 자리</h2><p>우리 부서 몫 200MB 가운데 사진이 ' + (used ? mb(used) : '0MB') + '를 써요.' + (n ? ' 앞으로 ' + Math.floor(Math.max(0, all - used) / (used / n)).toLocaleString('ko-KR') + '장쯤 더 넣을 수 있어요.' : '') + '</p><div class="room" role="img" aria-label="' + S.pct(used, all) + '% 사용"><i style="width:' + Math.min(100, used / all * 100) + '%"></i></div>' + (used > all * .8 ? '<p class="new">자리가 얼마 안 남았어요. 오래된 달부터 내려받고 지워 주세요.</p>' : '') +
-            ks.map(function (k) { return '<div class="vw"><p><b>' + k.split('-')[0] + '년 ' + S.monthName(k) + '</b><small>' + m[k].n + '장, ' + mb(m[k].b) + '</small></p><button type="button" class="t" data-z="' + k + '">내려받기</button></div>'; }).join('') + (n ? '<p class="hint">내려받은 다음에만 지울 수 있어요. 사진을 지워도 냄 기록과 통계, 큐티 글은 그대로예요.</p>' : '');
+          box.innerHTML = '<h2>사진 자리</h2><p>우리 부서 몫 300MB 가운데 사진이 ' + (used ? mb(used) : '0MB') + '를 써요.' + (n ? ' 앞으로 ' + Math.floor(Math.max(0, all - used) / (used / n)).toLocaleString('ko-KR') + '장쯤 더 넣을 수 있어요.' : '') + '</p><div class="room" role="img" aria-label="' + S.pct(used, all) + '% 사용"><i style="width:' + Math.min(100, used / all * 100) + '%"></i></div>' + (used > all * .8 ? '<p class="new">자리가 얼마 안 남았어요. 오래된 달부터 내려받고 지워 주세요.</p>' : '') +
+            ks.map(function (k) { return '<div class="vw"><p><b>' + k.split('-')[0] + '년 ' + S.monthName(k) + '</b><small>' + m[k] + '장, 약 ' + mb(used / n * m[k]) + '</small></p><button type="button" class="t" data-z="' + k + '">내려받기</button></div>'; }).join('') + (n ? '<p class="hint">PDF로 낸 큐티도 사진으로 들어 있어요. 내려받은 다음에만 지울 수 있고, 지워도 냄 기록과 통계, 큐티 글은 그대로예요.</p>' : '');
           $$('[data-z]', box).forEach(function (b) {
             b.onclick = function () {
               var k = b.getAttribute('data-z');
@@ -743,31 +880,31 @@
     var now = admin() ? { roster: st.m.people.length ? st.m.people.length + '명' : '아직 없어요', due: dueShort(), view: st.main.show === false ? '자기 기록만' : '부서 전체 현황' } : {};
     var row = function (k) { return '<a href="#set/' + k + '"><b>' + PAGES[k].t + '</b>' + (now[k] || PAGES[k].d ? '<span>' + (now[k] || PAGES[k].d) + '</span>' : '') + ic('r') + '</a>'; };
     return '<header class="vh"><h1>' + (admin() ? '관리' : '내 계정') + '</h1></header>' + (admin() ? [['부서원', ['roster', 'code', 'view']], ['일정', ['due', 'plan']], ['자료와 계정', ['people', 'files', 'me']]] : [['', ks]]).map(function (g) { return '<nav class="set"' + (g[0] ? ' aria-label="' + g[0] + '"><h2>' + g[0] + '</h2>' : '>') + g[1].map(row).join('') + '</nav>'; }).join('') +
-      '<nav class="set"><button type="button" data-act="side" data-side="us"><b>부서원용으로 가기</b><span>부서원이 보는 화면이에요. PIN을 넣고 들어가요</span>' + ic('r') + '</button><button type="button" id="out"><b>로그아웃</b><span>' + esc(st.user.email) + '</span></button></nav>';
+      '<nav class="set"><button type="button" data-act="side" data-side="us"><b>부서원용으로 가기</b><span>부서원이 보는 화면이에요. 입장 코드를 넣고 들어가요</span>' + ic('r') + '</button><button type="button" id="out"><b>로그아웃</b><span>' + esc(st.user.email) + '</span></button></nav>';
   }
   document.addEventListener('click', function (e) { if (e.target.closest('#out')) D.logout(); });
 
   /* ---------- 들어오기 ---------- */
   function door(html, bare) {
-    st.main = null; st.marks = {}; st.claims = null; st.me = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
-    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + (bare ? '' : '<a class="home" href="../">' + ic('l') + '큐티노트로 가기</a>') + '</div>';
+    st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
+    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + '</div>';
     window.scrollTo(0, 0);
   }
-  /* 부서원용 1: PIN 넣기. 여섯 자가 차면 저절로 확인해요. */
+  /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. */
   function pinGate(note, pin) {
-    door('<h1>우리 부서 큐티 현황</h1><p>로그인 없이 부서 PIN만 넣으면 돼요.</p><form class="pinf"><label class="pin"><span>부서 PIN 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">PIN은 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>');
+    door('<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p><form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>');
     var i = $('#pi'), er = $('#pe'), cell = $$('.pin i', main), busy = false, tried = '';
     var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = k === Math.min(v.length, 5) ? 'at' : ''; }); };
     var go = function () {
       var v = i.value; if (busy) return;
-      if (v.length < 6) { er.textContent = v ? 'PIN은 6자리예요.' : 'PIN을 넣어 주세요.'; i.focus(); return; }
+      if (v.length < 6) { er.textContent = v ? '입장 코드는 6자리예요.' : '입장 코드를 넣어 주세요.'; i.focus(); return; }
       busy = true; tried = v; i.readOnly = true;
       work($('form .hot', main), function () { return D.join(v).then(function (c) { whoami(c); }, function (e) { busy = false; i.readOnly = false; if (e.code === 'code') { i.value = ''; paint(); i.focus(); } throw e; }); }, er);
     };
     i.oninput = function (e) {
       if (e && e.isComposing && !/[A-Za-z0-9]$/.test(i.value)) { if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(i.value)) er.textContent = '한글 자판이에요. 영어로 바꿔서 적어 주세요.'; return; }
       var raw = i.value.normalize('NFC'), v = raw.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 6);
-      er.textContent = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(raw) ? '한글 자판이에요. 영어로 바꿔서 적어 주세요.' : /[01ILO]/.test(v) ? 'PIN에는 숫자 0, 1과 영어 I, L, O가 없어요. 다시 봐 주세요.' : '';
+      er.textContent = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(raw) ? '한글 자판이에요. 영어로 바꿔서 적어 주세요.' : /[01ILO]/.test(v) ? '입장 코드에는 숫자 0, 1과 영어 I, L, O가 없어요. 다시 봐 주세요.' : '';
       if (v !== i.value) i.value = v; paint();
       if (v.length === 6 && v !== tried && !er.textContent) go();
     };
@@ -779,7 +916,7 @@
     var gs = [], un = c.main.unit || '기수', sel = null, sure = '';
     c.people.forEach(function (p) { if (gs.indexOf(p.g) < 0) gs.push(p.g); });
     var fold = c.people.length > 48;
-    door('<button type="button" class="up" id="wb">' + ic('l') + '<span>' + (now ? '돌아가기' : 'PIN 다시 넣기') + '</span></button><h1>내 이름을 골라 주세요</h1><p>' + (c.main.dept ? '<b>' + esc(c.main.dept) + '</b> 명단이에요. ' : '') + '한 번만 고르면 돼요.</p>' +
+    door('<button type="button" class="up" id="wb">' + ic('l') + '<span>' + (now ? '돌아가기' : '입장 코드 다시 넣기') + '</span></button><h1>내 이름을 골라 주세요</h1><p>' + (c.main.dept ? '<b>' + esc(c.main.dept) + '</b> 명단이에요. ' : '') + '한 번만 고르면 돼요.</p>' +
       (c.people.length ? '<form class="names">' + gs.map(function (g, k) {
         var l = c.people.filter(function (p) { return p.g === g; }), h = l.map(function (p) { return '<label><input type="radio" name="who" value="' + esc(p.id) + '"' + (p.id === now ? ' checked' : '') + '><span>' + esc(p.n) + '</span></label>'; }).join('');
         return fold ? '<details' + (l.some(function (p) { return p.id === now; }) ? ' open' : '') + '><summary>' + esc(g) + ' <small>' + l.length + '명</small></summary><div>' + h + '</div></details>' : '<fieldset><legend>' + esc(g) + '</legend><div>' + h + '</div></fieldset>';
@@ -801,16 +938,16 @@
     };
   }
   function gate(note) {
-    if (D.us) { pinGate(note === 'lost' ? '부서 PIN이 바뀌었어요. 새 PIN을 받아서 넣어 주세요.' : ''); return; }
-    door('<h1>큐티 제출 관리</h1><form><label class="f"><span>이메일</span><input id="le" type="email" autocomplete="username" required></label><label class="f"><span>비밀번호</span><input id="lp" type="password" autocomplete="current-password" required></label><p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button><button type="button" class="t" id="lr">비밀번호를 잊었어요</button></form><div class="new-dept"><p>우리 부서가 처음이면 부서를 만들어 주세요. 입장 코드가 있어야 해요.</p><button type="button" class="b" id="ln">부서 만들기</button></div>');
+    if (D.us) { pinGate(note === 'lost' ? '입장 코드가 바뀌었어요. 새 코드를 받아서 넣어 주세요.' : ''); return; }
+    door('<h1>큐티 제출 관리</h1><form><label class="f"><span>이메일</span><input id="le" type="email" autocomplete="username" required></label><label class="f"><span>비밀번호</span><input id="lp" type="password" autocomplete="current-password" required></label><p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button><button type="button" class="t" id="lr">비밀번호를 잊었어요</button></form><div class="new-dept"><p>우리 부서가 처음이면 부서를 만들어 주세요. 가입 코드가 있어야 해요.</p><button type="button" class="b" id="ln">부서 만들기</button></div>');
     $('form', main).onsubmit = function (e) { e.preventDefault(); var m = $('#le').value.trim(), p = $('#lp').value; st.typed = p; work($('form .hot', main), function () { return D.login(m, p); }, $('.er', main)); };
     $('#lr').onclick = function () { var m = $('#le').value.trim(); if (!m) { $('.er', main).textContent = '이메일을 먼저 적어 주세요.'; $('#le').focus(); return; } work(this, function () { return D.reset(m).then(function () { $('.er', main).textContent = '등록된 이메일이면 비밀번호를 새로 정하는 메일이 가요. 메일함을 봐 주세요.'; }); }, $('.er', main)); };
     $('#ln').onclick = function () { makeDept(); };
   }
-  /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(입장 코드만 틀렸을 때) 부서만 */
+  /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(가입 코드만 틀렸을 때) 부서만 */
   function makeDept(note) {
     var on = !!st.user, j = st.join || {};
-    door('<h1>' + (on ? '입장 코드를 넣어 주세요' : '부서 만들기') + '</h1>' + (on ? '<p>로그인만으로는 들어갈 수 없어요. 입장 코드가 맞아야 부서가 만들어져요.</p>' : '') + '<form class="mk"><label class="f"><span>입장 코드</span><input id="mc" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><p class="hint">큐티노트를 만든 사람에게 받은 코드예요.</p>' +
+    door('<h1>' + (on ? '가입 코드를 넣어 주세요' : '부서 만들기') + '</h1>' + (on ? '<p>로그인만으로는 들어갈 수 없어요. 가입 코드가 맞아야 부서가 만들어져요.</p>' : '') + '<form class="mk"><label class="f"><span>가입 코드</span><input id="mc" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><p class="hint">이 사이트를 만든 사람에게 받아요. 부서원이 넣는 입장 코드는 부서를 만들면 따로 나와요.</p>' +
       '<label class="f"><span>부서 이름</span><input id="md" maxlength="20" placeholder="예: 청년3부" value="' + esc(j.dept || '') + '" required></label>' + unitPick(j.unit || '기수') + '<label class="f"><span>내 이름</span><input id="mn" maxlength="40" autocomplete="name" value="' + esc(j.name || '') + '" required></label>' +
       (on ? '<p class="hint">' + esc(st.user.email) + ' 계정으로 만들어요.</p>' : '<label class="f"><span>이메일</span><input id="me" type="email" maxlength="120" autocomplete="username" required></label><p class="hint">비밀번호를 잊으면 이 메일로 다시 정해요.</p><label class="f"><span>비밀번호 (8자 이상)</span><input id="m1" type="password" autocomplete="new-password" required></label><label class="f"><span>비밀번호 한 번 더</span><input id="m2" type="password" autocomplete="new-password" required></label>') +
       '<p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">부서 만들기</button><button type="button" class="t" id="mb">' + (on ? '로그아웃' : '로그인으로 돌아가기') + '</button></form>', true);
@@ -866,11 +1003,11 @@
   function remember(w) { if (!DEMO) try { localStorage.setItem(SIDE, w); } catch (e) { } }
   function side(w, hash) {
     var my = ++shift; D = window.QTSides[w];
-    st = { marks: {}, claims: null, me: null, user: null }; last = null; turn++; close();
+    st = { marks: {}, claims: null, me: null, user: null, box: {} }; last = null; turn++; close();
     try { history.replaceState(history.state, '', location.pathname + '?' + (DEMO ? w === 'us' ? 'demo=us' : 'demo' : w) + (hash || '')); } catch (e) { }
     if (DEMO) tag.innerHTML = '예시 화면이에요. 이름과 기록은 지어낸 거예요. <button type="button" data-act="side" data-side="' + (w === 'us' ? 'admin">관리자용' : 'us">부서원용') + ' 보기</button>';
     $('#menu').hidden = true; main.innerHTML = '<p class="wait">불러오는 중…</p>';
-    var pin = w === 'us' && (hash || '').match(/^#pin\/([0-9A-Za-z]{6})$/);
+    var pin = w === 'us' && (hash || '').match(/^#code\/([0-9A-Za-z]{6})$/);
     if (pin) { history.replaceState(history.state, '', location.pathname + location.search); pin = pin[1].toUpperCase(); }
     D.start(function (u) {
       if (my !== shift) return;

@@ -1,5 +1,5 @@
 rules_version = '2';
-// 큐티노트 '큐티 제출' 보안 규칙(여러 부서). 파이어베이스 콘솔 → Firestore → 규칙에 그대로 붙여 넣고 게시해요.
+// '큐티 제출' 보안 규칙(여러 부서). 파이어베이스 콘솔 → Firestore → 규칙에 그대로 붙여 넣고 게시해요.
 // 부서 자료는 모두 depts/{부서} 안에 있고, 다른 부서 사람은 읽지도 쓰지도 못해요.
 // 고칠 때는 submit-firebase/test/rules.test.mjs를 꼭 돌려 봐요.
 service cloud.firestore {
@@ -31,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.code == get(/databases/$(db)/documents/gate/signup).data.code;
     }
 
-    // PIN으로 부서 찾기. 맞는 PIN을 아는 사람만 한 장씩 열 수 있고, 목록은 아무도 못 봐요.
+    // 입장 코드로 부서 찾기. 맞는 입장 코드를 아는 사람만 한 장씩 열 수 있고, 목록은 아무도 못 봐요.
     match /pins/{id} {
       allow get: if request.auth != null;
       allow create: if pin(id) && request.resource.data.keys().hasOnly(['dept']) && adminOf(request.resource.data.dept)
@@ -60,7 +60,7 @@ service cloud.firestore {
     }
 
     match /depts/{D} {
-      // 내는 사람: 부서 PIN을 맞게 넣은 기기. 관리자가 PIN을 바꾸면 모두 새 PIN을 넣어야 해요.
+      // 내는 사람: 입장 코드를 맞게 넣은 기기. 관리자가 입장 코드를 바꾸면 모두 새 입장 코드를 넣어야 해요.
       function isStaff() { return staffOf(D); }
       function isAdmin() { return adminOf(D); }
       function code() { return get(/databases/$(db)/documents/depts/$(D)/secret/join).data.code; }
@@ -81,16 +81,16 @@ service cloud.firestore {
         return request.time + duration.value(9, 'h') < w + duration.value(n, 'm');
       }
 
-      // 부서 이름·예배 요일(main), 명단(roster), 사진이 차지한 자리(photos)
+      // 부서 이름·예배 요일(main), 명단(roster)
       match /club/{doc} {
         allow read: if isStaff() || (isMember() && doc in ['main', 'roster']);
-        allow create, update: if isAdmin() && doc in ['main', 'roster', 'photos']
+        allow create, update: if isAdmin() && doc in ['main', 'roster']
           && (doc != 'main' || (request.resource.data.get('due', 0) is int && request.resource.data.get('due', 0) >= 0 && request.resource.data.get('due', 0) <= 20160
             && request.resource.data.get('show', true) is bool))
           && (doc != 'roster' || (request.resource.data.people is map && request.resource.data.people.size() <= 500));
       }
 
-      // 부서 PIN. 내는 사람과 볼 사람은 읽을 수 없어요. 같은 묶음에서 pins에도 적혀야 해요(다른 부서와 겹치지 않게).
+      // 입장 코드. 내는 사람과 볼 사람은 읽을 수 없어요. 같은 묶음에서 pins에도 적혀야 해요(다른 부서와 겹치지 않게).
       match /secret/join {
         allow read: if isAdmin();
         allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['code']) && pin(request.resource.data.code)
@@ -115,19 +115,20 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
-      // 큐티 글. 낸 사람도 다시 읽을 수 없고, 자기 기기에서 낸 것만 고친 글로 바꿀 수 있어요.
+      // 낸 큐티(글, 사진 수). 부서원은 자기 기기에서 낸 것만 다시 보고 고칠 수 있어요. 다른 사람 것은 못 봐요.
       match /entries/{id} {
+        function pics(n) { return n is int && n >= 0 && n <= 10; }
         function valid() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first'])
+          return d.keys().hasOnly(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first', 'photos'])
             && d.keys().hasAll(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first'])
             && d.uid == uid() && d.pid == member().pid && onRoster(d.pid)
             && str(d.key, 80) && d.key.size() >= 6 && id == d.uid + '_' + d.key
             && day(d.date) && open(d.date) && str(d.title, 200) && str(d.passage, 120)
-            && d.text is string && d.text.size() > 0 && d.text.size() <= 20000
+            && d.text is string && d.text.size() <= 20000 && pics(d.get('photos', 0)) && (d.text.size() > 0 || d.get('photos', 0) > 0)
             && d.at == request.time;
         }
-        allow read: if isStaff();
+        allow read: if isStaff() || (isMember() && resource.data.uid == uid());
         allow create: if isMember() && valid() && request.resource.data.first == request.time;
         allow update: if isMember() && valid() && resource.data.uid == uid() && request.resource.data.first == resource.data.first && open(resource.data.date);
         // 관리자가 대신 올린 것: 사람·날짜마다 한 장(adm_사람_날짜). 글이나 사진 없이 '냄'만 남길 수도 있어요.
@@ -137,21 +138,33 @@ service cloud.firestore {
           return d.keys().hasOnly(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first', 'photos'])
             && d.keys().hasAll(['uid', 'key', 'pid', 'date', 'text', 'at', 'photos'])
             && d.uid == 'adm' && known(d.pid) && day(d.date) && d.key == d.pid + '_' + d.date && id == 'adm_' + d.key
-            && d.text is string && d.text.size() <= 20000 && d.photos is int && d.photos >= 0 && d.photos <= 10
+            && d.text is string && d.text.size() <= 20000 && pics(d.photos)
             && str(d.get('title', ''), 200) && str(d.get('passage', ''), 120);
         }
         allow delete: if isAdmin();
       }
 
-      // 관리자가 대신 올린 큐티 사진. 한 장이 문서 하나예요(무료 요금제에는 파일 저장소가 없어서). 큐티 글과 똑같이 관리자와 볼 사람만 봐요.
+      // 큐티 사진(PDF도 쪽마다 사진으로). 한 장이 문서 하나예요(무료 요금제에는 파일 저장소가 없어서). 관리자와 볼 사람, 그리고 올린 기기만 봐요.
       match /photos/{id} {
-        allow read: if isStaff();
-        allow create: if isAdmin()
-          && request.resource.data.keys().hasOnly(['entry', 'pid', 'date', 'n', 'data', 'w', 'h', 'at'])
-          && request.resource.data.data is bytes && request.resource.data.data.size() <= 700000
-          && request.resource.data.entry == 'adm_' + request.resource.data.pid + '_' + request.resource.data.date
-          && known(request.resource.data.pid) && day(request.resource.data.date);
-        allow delete: if isAdmin();
+        function pic() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['entry', 'uid', 'pid', 'date', 'n', 'data', 'b', 'w', 'h', 'at'])
+            && d.data is bytes && d.b == d.data.size() && d.at == request.time && day(d.date);
+        }
+        allow read: if isStaff() || (isMember() && resource.data.uid == uid());
+        // 관리자가 대신 올린 사진
+        allow create: if isAdmin() && pic() && request.resource.data.data.size() <= 700000
+          && request.resource.data.uid == 'adm' && request.resource.data.entry == 'adm_' + request.resource.data.pid + '_' + request.resource.data.date
+          && known(request.resource.data.pid);
+        // 부서원: 번호가 {기기}_{사람}_{날짜}_{쪽 0~9}로 정해져 있어서 한 날에 열 장까지만, 마감 전에만 올릴 수 있어요.
+        function own() {
+          let d = request.resource.data;
+          return d.uid == uid() && d.pid == member().pid && onRoster(d.pid) && open(d.date) && d.data.size() <= 400000
+            && d.n is int && d.n >= 0 && d.n <= 9
+            && d.entry == uid() + '_' + d.pid + '_' + d.date && id == d.entry + '_' + string(d.n);
+        }
+        allow create, update: if isMember() && pic() && own();
+        allow delete: if isAdmin() || (isMember() && resource.data.uid == uid() && open(resource.data.date));
       }
 
       // 냄 기록만(글 없음). 사람·달·기기마다 한 장: d = {'16': true}. last = 이번에 바꾼 날. 마감한 주의 날은 못 바꿔요.

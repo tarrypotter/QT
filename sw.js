@@ -1,5 +1,5 @@
 /* QT & Life — 앱 셸은 캐시하고, 기록은 기기(localStorage)에만 있습니다. */
-const CACHE = 'qtlife-v90-20261225';
+const CACHE = 'qtlife-v91-20261225';
 const ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,6 @@ const ASSETS = [
   './js/player.js',
   './js/snow.js',
   './js/export.js',
-  './js/submit-config.js',
-  './js/submit-api.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

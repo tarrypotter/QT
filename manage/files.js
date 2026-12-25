@@ -1,4 +1,4 @@
-/* 사진 줄이기, zip 묶기, 표 파일(CSV) 만들기, 저장·공유 */
+/* 사진 줄이기, PDF를 쪽마다 사진으로 바꾸기, zip 묶기, 표 파일(CSV) 만들기, 저장·공유 */
 (function () {
   'use strict';
   var EDGE = 1500, GOAL = 240 * 1024, MAX = 690000;
@@ -16,23 +16,46 @@
       im.src = u;
     });
   }
-  function shrink(file, turn) {
+  /* less = {edge, goal}: 부서원이 올릴 때는 더 작게(모두가 매주 올려서 자리를 아껴요) */
+  function shrink(file, turn, less) {
+    var EDGE_ = less ? less.edge : EDGE, GOAL_ = less ? less.goal : GOAL, MAX_ = less ? 390000 : MAX;
     return open(file).then(function (im) {
-      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, EDGE / Math.max(w, h)), q = [.76, .66, .56, .46], i = 0;
+      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, EDGE_ / Math.max(w, h)), q = [.76, .66, .56, .46], i = 0;
       function go() {
         var a = Math.round(w * k), b = Math.round(h * k), side = turn % 2, c = document.createElement('canvas'), x = c.getContext('2d');
         c.width = side ? b : a; c.height = side ? a : b;
         x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
         x.translate(c.width / 2, c.height / 2); x.rotate(turn * Math.PI / 2); x.drawImage(im, -a / 2, -b / 2, a, b);
         return new Promise(function (ok, no) { c.toBlob(function (f) { f ? ok(f) : no(Object.assign(new Error('photo'), { code: 'photo' })); }, 'image/jpeg', q[i]); }).then(function (f) {
-          if (f.size > GOAL && i < q.length - 1) { i++; return go(); }
-          if (f.size > MAX) { k *= .75; return go(); }
+          if (f.size > GOAL_ && i < q.length - 1) { i++; return go(); }
+          if (f.size > MAX_) { k *= .75; return go(); }
           var out = { w: c.width, h: c.height, blob: f }; c.width = c.height = 0;
           return f.arrayBuffer().then(function (buf) { out.bytes = new Uint8Array(buf); if (im.close) im.close(); return out; });
         });
       }
       return go();
     });
+  }
+
+  /* PDF를 쪽마다 사진(JPG)으로. 읽는 도구(pdf.js)는 PDF를 고른 때에만 받아 와요. most = 몇 쪽까지. {list, all: 전체 쪽수} */
+  var tool = null, HERE = new URL('./vendor/', document.currentScript.src).href;
+  function pages(file, most) {
+    function bad(code) { return Object.assign(new Error(code), { code: code }); }
+    tool = tool || import(HERE + 'pdf.js').then(function (m) { m.GlobalWorkerOptions.workerSrc = HERE + 'pdf.worker.js'; return m; });
+    return tool.catch(function () { tool = null; throw bad('net'); }).then(function (m) {
+      return file.arrayBuffer().then(function (buf) { return m.getDocument({ data: buf, cMapUrl: HERE + 'cmaps/', cMapPacked: true, isEvalSupported: false }).promise; });
+    }).then(function (doc) {
+      var out = [], n = Math.min(most, doc.numPages), i = 1;
+      function next() {
+        if (i > n) { var all = doc.numPages; doc.destroy(); return { list: out, all: all }; }
+        return doc.getPage(i++).then(function (pg) {
+          var v = pg.getViewport({ scale: 1 }), c = document.createElement('canvas'); v = pg.getViewport({ scale: 1600 / Math.max(v.width, v.height) });
+          c.width = Math.round(v.width); c.height = Math.round(v.height);
+          return pg.render({ canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise.then(function () { return new Promise(function (ok, no) { c.toBlob(function (f) { c.width = c.height = 0; f ? ok(f) : no(bad('pdf')); }, 'image/jpeg', .92); }); });
+        }).then(function (f) { out.push(f); return next(); });
+      }
+      return next();
+    }).catch(function (e) { throw e.code === 'net' ? e : bad(e.name === 'PasswordException' ? 'lock' : 'pdf'); });
   }
 
   /* 압축 없이 묶는 zip (사진은 이미 줄어 있어요) */
@@ -82,5 +105,5 @@
       return new Blob(parts, { type: 'application/pdf' });
     });
   }
-  window.QTFiles = { shrink: shrink, zip: zip, csv: csv, save: save, send: send, pdf: pdf };
+  window.QTFiles = { shrink: shrink, pages: pages, zip: zip, csv: csv, save: save, send: send, pdf: pdf };
 })();

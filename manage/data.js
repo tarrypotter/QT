@@ -19,7 +19,7 @@
     var timer, late = new Promise(function (_, no) { timer = setTimeout(function () { no(fail('net')); }, ms || 30000); });
     return Promise.race([p, late]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw why(e); });
   }
-  function top(p) { return F.doc(db, p); }                                  // 부서 밖(계정, PIN)
+  function top(p) { return F.doc(db, p); }                                  // 부서 밖(계정, 입장 코드)
   function at(p) { return F.doc(db, 'depts/' + dept + '/' + p); }             // 우리 부서 안
   function all(name) { return F.getDocs.apply(null, [F.query.apply(null, [F.collection(db, name === 'staff' ? name : 'depts/' + dept + '/' + name)].concat([].slice.call(arguments, 1)))]).then(function (s) { return s.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); }); }
   function rand(n) { var a = '23456789abcdefghjkmnpqrstuvwxyz', b = crypto.getRandomValues(new Uint8Array(n * 2)), s = ''; for (var i = 0; s.length < n; i++) if (b[i] < 248) s += a[b[i] % 31]; return s; }
@@ -33,7 +33,7 @@
     start: function (onUser) {
       tell = onUser;
       if (auth) return auth.authStateReady().then(function () { var u = auth.currentUser; tell(u ? { uid: u.uid, email: u.email } : null); });      // 부서원용에 다녀온 경우
-      return import('../js/vendor/firebase.js').then(function (m) {
+      return import('./vendor/firebase.js').then(function (m) {
         F = m; var cfg = window.QT_FIREBASE;
         app = F.initializeApp(cfg, 'qt-manage');
         auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence, F.inMemoryPersistence] });
@@ -44,7 +44,7 @@
     },
     /* 관리자 회원가입. 계정만 만들고, 부서는 found에서 만들어요. */
     signup: function (email, pw) { return run(F.createUserWithEmailAndPassword(auth, email, pw)); },
-    /* 새 부서 만들기 j = {code 입장 코드, name 내 이름}. 입장 코드가 맞는지는 서버가 봐요. 부서 번호는 만든 사람의 로그인 번호예요. */
+    /* 새 부서 만들기 j = {code 가입 코드, name 내 이름}. 가입 코드가 맞는지는 서버가 봐요. 부서 번호는 만든 사람의 로그인 번호예요. */
     found: function (j) {
       var u = auth.currentUser;
       return run(F.getDoc(top('pins/222222')).catch(function (e) { throw /permission-denied/.test(e.code) ? fail('wait') : e; }).then(function () {      // 새 규칙이 게시됐는지 먼저 봐요
@@ -65,7 +65,7 @@
         .then(function () { return first ? F.updateDoc(top('staff/' + u.uid), { changed: true }) : null; }));
     },
     club: function () { return run(Promise.all([F.getDoc(at('club/main')), F.getDoc(at('club/roster'))]).then(function (r) { return { main: r[0].data() || null, people: (r[1].data() || {}).people || null }; })); },
-    /* 관리자가 처음 들어왔을 때 기본값과 PIN을 만들어요. 끊겼다가 다시 들어와도 빠진 것만 채워요. */
+    /* 관리자가 처음 들어왔을 때 기본값과 입장 코드를 만들어요. 끊겼다가 다시 들어와도 빠진 것만 채워요. */
     begin: function (main) {
       return run(F.getDoc(at('secret/join')).then(function (d) { return d.exists() ? null : window.QTSides.admin.setCode(null); }).then(function () {
         return F.getDoc(at('club/roster')).then(function (d) { return d.exists() ? null : F.setDoc(at('club/roster'), { people: {} }); });
@@ -85,7 +85,7 @@
       return run(F.updateDoc.apply(null, [at('club/roster')].concat(args)));
     },
     code: function () { return run(F.getDoc(at('secret/join')).then(function (d) { return d.data().code; })); },
-    /* 새 PIN. 부서마다 달라야 해서 저절로 만들고, 다른 부서와 겹치면 한 번 더 만들어요. old = 지금 PIN */
+    /* 새 입장 코드. 부서마다 달라야 해서 저절로 만들고, 다른 부서와 겹치면 한 번 더 만들어요. old = 지금 코드 */
     setCode: function (old, n) {
       var c = newPin(), b = F.writeBatch(db);
       if (old) b.delete(top('pins/' + old));
@@ -104,19 +104,23 @@
     range: function (a, b) { return run(all('entries', F.where('date', '>=', a), F.where('date', '<=', b)).then(function (l) { l.forEach(function (e) { e.at = time(e.at); e.first = time(e.first) || e.at; }); return l; }), 60000); },
     photos: function (entry) { return run(all('photos', F.where('entry', '==', entry)).then(function (a) { return a.sort(function (x, y) { return x.n - y.n; }).map(function (p) { return { id: p.id, n: p.n, w: p.w, h: p.h, bytes: p.data.toUint8Array() }; }); }), 60000); },
     monthPhotos: function (ym) { return run(all('photos', F.where('date', '>=', ym + '-01'), F.where('date', '<=', S.monthEnd(ym))).then(function (a) { return a.map(function (p) { return { id: p.id, entry: p.entry, pid: p.pid, date: p.date, n: p.n, bytes: p.data.toUint8Array() }; }); }), 120000); },
-    space: function () { return run(F.getDoc(at('club/photos')).then(function (d) { return (d.data() || {}).m || {}; })); },
+    /* 사진이 쓰는 자리 {n 장, b 바이트}. 사진을 읽지 않고 서버가 세어 줘요(천 장마다 읽기 1번). */
+    room: function () { return run(F.getAggregate(F.collection(db, 'depts/' + dept + '/photos'), { n: F.count(), b: F.sum('b') }).then(function (s) { var v = s.data(); return { n: v.n || 0, b: v.b || 0 }; })); },
+    /* 달마다 사진 몇 장인지 {'2026-12': 31} */
+    space: function (yms) {
+      return run(Promise.all(yms.map(function (y) { return F.getAggregate(F.query(F.collection(db, 'depts/' + dept + '/photos'), F.where('date', '>=', y + '-01'), F.where('date', '<=', S.monthEnd(y))), { n: F.count() }); })).then(function (r) { var o = {}; r.forEach(function (x, i) { if (x.data().n) o[yms[i]] = x.data().n; }); return o; }));
+    },
     /* 대신 올리기. o.late = 마감 뒤에 올리는 것('add' 새로, 'edit' 고침)이면 관리자만 보는 자취를 남겨요. o = {pid, date, title, passage, text, photos:[{bytes,w,h}], from: 이미 있던 사진 수} */
     put: function (o, step) {
-      var key = o.pid + '_' + o.date, id = 'adm_' + key, ym = o.date.slice(0, 7), size = 0, k = o.from || 0, q = Promise.resolve();
+      var key = o.pid + '_' + o.date, id = 'adm_' + key, ym = o.date.slice(0, 7), k = o.from || 0, q = Promise.resolve();
       (o.photos || []).forEach(function (p, i) {
-        q = q.then(function () { return run(F.setDoc(at('photos/' + id + '_' + rand(8)), { entry: id, pid: o.pid, date: o.date, n: k + i, data: F.Bytes.fromUint8Array(p.bytes), w: p.w, h: p.h, at: F.serverTimestamp() }), 90000); })
-          .then(function () { size += p.bytes.length; if (step) step(); });
+        q = q.then(function () { return run(F.setDoc(at('photos/' + id + '_' + rand(8)), { entry: id, uid: 'adm', pid: o.pid, date: o.date, n: k + i, data: F.Bytes.fromUint8Array(p.bytes), b: p.bytes.length, w: p.w, h: p.h, at: F.serverTimestamp() }), 90000); })
+          .then(function () { if (step) step(); });
       });
       return q.then(function () {
         var b = F.writeBatch(db), day = {}; day[o.date.slice(8)] = true;
         b.set(at('entries/' + id), { uid: 'adm', key: key, pid: o.pid, date: o.date, title: o.title || '', passage: o.passage || '', text: o.text || '', photos: k + (o.photos || []).length, at: F.serverTimestamp(), first: F.serverTimestamp() });
         b.set(at('marks/' + o.pid + '_' + ym + '_adm'), { uid: 'adm', pid: o.pid, ym: ym, d: day, at: F.serverTimestamp() }, { merge: true });
-        if (size) { var m = {}; m[ym] = { n: F.increment(o.photos.length), b: F.increment(size) }; b.set(at('club/photos'), { m: m }, { merge: true }); }
         if (o.late) b.set(at('late/' + rand(16)), { pid: o.pid, date: o.date, what: o.late, at: F.serverTimestamp() });
         return run(b.commit());
       });
@@ -125,11 +129,10 @@
     remove: function (e, last, late) {
       var ym = e.date.slice(0, 7), mk = at('marks/' + e.pid + '_' + ym + '_' + e.uid);
       return (e.photos ? window.QTSides.admin.photos(e.id) : Promise.resolve([])).then(function (ph) {
-        var b = F.writeBatch(db), size = 0;
-        ph.forEach(function (p) { b.delete(at('photos/' + p.id)); size += p.bytes.length; });
+        var b = F.writeBatch(db);
+        ph.forEach(function (p) { b.delete(at('photos/' + p.id)); });
         b.delete(at('entries/' + e.id));
         if (late) b.set(at('late/' + rand(16)), { pid: e.pid, date: e.date, what: 'del', at: F.serverTimestamp() });
-        if (ph.length) { var m = {}; m[ym] = { n: F.increment(-ph.length), b: F.increment(-size) }; b.set(at('club/photos'), { m: m }, { merge: true }); }
         return run(b.commit());
       }).then(function () { return last ? run(F.updateDoc(mk, new F.FieldPath('d', e.date.slice(8)), F.deleteField(), 'at', F.serverTimestamp())).catch(function () { }) : null; });
     },
@@ -138,9 +141,8 @@
       var q = Promise.resolve();
       for (var i = 0; i < list.length; i += 100) (function (part) {
         q = q.then(function () {
-          var b = F.writeBatch(db), size = 0, m = {};
-          part.forEach(function (p) { b.delete(at('photos/' + p.id)); size += p.bytes.length; });
-          m[ym] = { n: F.increment(-part.length), b: F.increment(-size) }; b.set(at('club/photos'), { m: m }, { merge: true });
+          var b = F.writeBatch(db);
+          part.forEach(function (p) { b.delete(at('photos/' + p.id)); });
           return run(b.commit(), 60000).then(function () { if (step) step(part.length); });
         });
       })(list.slice(i, i + 100));

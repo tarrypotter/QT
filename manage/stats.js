@@ -27,6 +27,7 @@
   function pct(n, d) { return d ? Math.round(n / d * 100) : 0; }
 
   function baseAt(m, d) { for (var i = 0; i < m.past.length; i++) if (d < m.past[i].until) return m.past[i].base; return m.base; }
+  function usual(m, d) { return !!baseAt(m, d)[dow(d)]; }      // 보통 때 예배가 있는 날인지
   function has(m, d) { return Object.prototype.hasOwnProperty.call(m.off, d) ? !m.off[d] : !!baseAt(m, d)[dow(d)]; }
 
   /* ---- 마감: 한국 시각. 마감 시각이 되는 순간부터 닫혀요 ---- */
@@ -74,10 +75,10 @@
       var t = tally(m, p, days); t.n = t.got; t.d = t.may;
       t.kind = !t.d ? 'none' : t.n === t.d ? 'full' : !end ? (t.n ? 'go' : 'wait') : t.n ? 'part' : 'zero'; return t;
     });
-    var s = sum(rows), off = [];
-    for (var i = 0; i < 7; i++) { var d = add(ws, i); if (baseAt(m, d)[dow(d)] && !has(m, d)) off.push(d); }
+    var s = sum(rows), off = [], plus = [];
+    for (var i = 0; i < 7; i++) { var d = add(ws, i); if (usual(m, d) && !has(m, d)) off.push(d); if (!usual(m, d) && has(m, d)) plus.push(d); }
     return {
-      ws: ws, days: days, rows: rows, n: s.n, d: s.d, off: off, closed: end, due: dueAt(m, ws),
+      ws: ws, days: days, rows: rows, n: s.n, d: s.d, off: off, plus: plus, closed: end, due: dueAt(m, ws),
       perDay: days.map(function (_, i) { return rows.filter(function (r) { return r.marks[i] === 'o'; }).length; }),
       kind: function (k) { return rows.filter(function (r) { return r.kind === k; }); }
     };
@@ -116,9 +117,9 @@
   function wa(s) { var c = s.charCodeAt(s.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '과' : '와'; }
   function serviceName(m, d) { var n = m.names[dow(d)] || '예배', day = dayName(d); return n.charAt(0) === day.charAt(0) ? n : day + ' ' + n; }
   function offLine(m, w) {
-    if (!w.off.length) return '';
-    var t = w.off.map(function (d) { return serviceName(m, d); }).join(', ');
-    return t + iga(t) + ' 없어 이 주는 총 ' + w.days.length + '회로 집계했습니다.';
+    if (!w.off.length && !w.plus.length) return '';
+    var t = w.off.map(function (d) { return serviceName(m, d); }).join(', '), p = w.plus.map(function (d) { return serviceName(m, d); }).join(', ');
+    return (t ? t + iga(t) + (p ? ' 없고 ' : ' 없어 ') : '') + (p ? p + iga(p) + ' 더 있어 ' : '') + '이 주는 총 ' + w.days.length + '회로 집계했습니다.';
   }
   function joinNames(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + wa(a[a.length - 2]) + ' ' + a[a.length - 1]; }
 
@@ -143,5 +144,5 @@
     });
     return { dept: main.dept || '', unit: main.unit || '기수', first: main.first == null ? 3 : main.first, base: main.base, names: main.names, off: main.off || {}, past: main.past || [], due: main.due == null ? DUE : main.due, duex: main.duex || {}, shut: main.shut || 0, today: now, ms: at == null ? Date.now() : at, people: here, all: list, done: done };
   }
-  root.QTStats = { iga: iga, now: now, WD: WD, DUE: DUE, wk: wk, dueMin: dueMin, dueAt: dueAt, closed: closed, shutDay: shutDay, openFrom: openFrom, clock: clock, left: left, add: add, dow: dow, md: md, dd: dd, wd: wd, dayName: dayName, long: long, today: today, weekStart: weekStart, ymAdd: ymAdd, monthEnd: monthEnd, monthName: monthName, pct: pct, has: has, services: services, mark: mark, counts: counts, tally: tally, groups: groups, week: week, month: month, change: change, cohorts: cohorts, streak: streak, person: person, serviceName: serviceName, offLine: offLine, joinNames: joinNames, model: model };
+  root.QTStats = { iga: iga, usual: usual, now: now, WD: WD, DUE: DUE, wk: wk, dueMin: dueMin, dueAt: dueAt, closed: closed, shutDay: shutDay, openFrom: openFrom, clock: clock, left: left, add: add, dow: dow, md: md, dd: dd, wd: wd, dayName: dayName, long: long, today: today, weekStart: weekStart, ymAdd: ymAdd, monthEnd: monthEnd, monthName: monthName, pct: pct, has: has, services: services, mark: mark, counts: counts, tally: tally, groups: groups, week: week, month: month, change: change, cohorts: cohorts, streak: streak, person: person, serviceName: serviceName, offLine: offLine, joinNames: joinNames, model: model };
 })(typeof window === 'undefined' ? globalThis : window);
