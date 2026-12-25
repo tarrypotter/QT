@@ -156,7 +156,7 @@ thead .nm, tfoot .nm { text-align: left !important; padding-left: 6px !important
 .by, .latelog { margin-top: 24px; }
 .by h2, .latelog h2, .done h2, .past h2, .who h2, .page h2 { font: var(--tw) 18px/1.35 var(--title); color: var(--head); letter-spacing: -.02em; }
 .by p { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14.500px; }
-.by p b { flex: 0 0 46px; color: var(--pen); } [data-look="night"] .by p b { color: var(--head); }
+.by p b { flex: 0 0 auto; min-width: 46px; color: var(--pen); } [data-look="night"] .by p b { color: var(--head); }
 .by em { color: var(--soft); font-size: 13.500px; }
 .latelog ul { list-style: none; margin: 6px 0 4px; } .latelog li { padding: 5px 0; font-size: 14.500px; } .latelog small { color: var(--soft); font-size: 13px; }
 
@@ -270,7 +270,7 @@ form.pw { display: block; border: 0; padding: 0; } form.pw .b { width: auto; max
 @keyframes up { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
   [data-look="night"] .enter .wk .m.on { animation: lit .5s calc(var(--i, 0) * 20ms) both; } [data-look="chart"] .enter .wk .m.on { animation: rub .32s calc(var(--i, 0) * 18ms) steps(7) both; }
-  [data-look="night"] .enter .cells > div { animation: lit .6s calc(var(--i, 0) * 45ms) both; } [data-look="chart"] .enter .cells > div { animation: rub .5s calc(var(--i, 0) * 30ms) steps(16) both; }
+  [data-look="night"] .enter .cells > div { animation: lit .6s calc(var(--i, 0) * 20ms) both; } [data-look="chart"] .enter .cells > div { animation: rub .5s calc(var(--i, 0) * 30ms) steps(16) both; }
   .enter .dy { animation: rise .5s both cubic-bezier(.2, .7, .2, 1); transform-origin: bottom; } @keyframes rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
   dialog[open] { animation: up .2s cubic-bezier(.2, .7, .2, 1); }
 }
@@ -306,3 +306,8 @@ form.pw { display: block; border: 0; padding: 0; } form.pw .b { width: auto; max
 @media print { body > *:not(.sheet) { display: none !important; } body::before { display: none; } .sheet { display: block; width: 100%; max-height: 100vh; object-fit: contain; } }
 .printing { background: #fff; } @media screen { .sheet { position: fixed; left: -9999px; } }
 @page { margin: 10mm; }
+/* 여러 부서(1.12.0) */
+.co b.w { font-size: 12.500px !important; line-height: 1.3 !important; letter-spacing: -.04em; overflow-wrap: anywhere; display: block !important; }
+.door form.mk { margin-top: 18px; } .new-dept { margin-top: 26px !important; padding-top: 14px; border-top: 1px solid var(--line); } .door > .b { display: inline-flex; margin-top: 20px; }
+.pick label { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; } .pick input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--link); } .pick b { display: block; } .pick small { display: block; margin-top: 2px; font-size: 13.500px; line-height: 1.5; color: var(--soft); } .pick .b { margin-top: 18px; }
+.wk tr.me .nm a { font-weight: 700; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }

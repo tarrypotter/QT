@@ -1,7 +1,7 @@
 /* 관리자 화면이 파이어베이스와 주고받는 부분. 무엇을 할 수 있는지는 submit-firebase/firestore.rules가 서버에서 정해요. */
 (function () {
   'use strict';
-  var F, app, auth, db, S = window.QTStats;
+  var F, app, auth, db, dept = '', S = window.QTStats;
   function fail(code) { var e = new Error(code); e.code = code; return e; }
   function why(e) {
     var c = String(e && e.code || '');
@@ -19,9 +19,11 @@
     var timer, late = new Promise(function (_, no) { timer = setTimeout(function () { no(fail('net')); }, ms || 30000); });
     return Promise.race([p, late]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw why(e); });
   }
-  function at(p) { return F.doc(db, p); }
-  function all(name) { return F.getDocs.apply(null, [F.query.apply(null, [F.collection(db, name)].concat([].slice.call(arguments, 1)))]).then(function (s) { return s.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); }); }
+  function top(p) { return F.doc(db, p); }                                  // 부서 밖(계정, PIN)
+  function at(p) { return F.doc(db, 'depts/' + dept + '/' + p); }             // 우리 부서 안
+  function all(name) { return F.getDocs.apply(null, [F.query.apply(null, [F.collection(db, name === 'staff' ? name : 'depts/' + dept + '/' + name)].concat([].slice.call(arguments, 1)))]).then(function (s) { return s.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); }); }
   function rand(n) { var a = '23456789abcdefghjkmnpqrstuvwxyz', b = crypto.getRandomValues(new Uint8Array(n * 2)), s = ''; for (var i = 0; s.length < n; i++) if (b[i] < 248) s += a[b[i] % 31]; return s; }
+  function newPin() { return rand(6).toUpperCase(); }
   function time(t) { return t && t.toDate ? t.toDate() : t ? new Date(t) : null; }
 
   window.QTData = {
@@ -36,23 +38,34 @@
         F.onAuthStateChanged(auth, function (u) { onUser(u ? { uid: u.uid, email: u.email } : null); });
       }).catch(function (e) { throw why(e); });
     },
+    /* 관리자 회원가입. 계정만 만들고, 부서는 found에서 만들어요. */
+    signup: function (email, pw) { return run(F.createUserWithEmailAndPassword(auth, email, pw)); },
+    /* 새 부서 만들기 j = {code 가입 코드, name 내 이름}. 가입 코드가 맞는지는 서버가 봐요. 부서 번호는 만든 사람의 로그인 번호예요. */
+    found: function (j) {
+      var u = auth.currentUser;
+      return run(F.getDoc(top('pins/222222')).catch(function (e) { throw /permission-denied/.test(e.code) ? fail('wait') : e; }).then(function () {      // 새 규칙이 게시됐는지 먼저 봐요
+        var b = F.writeBatch(db);
+        b.set(top('signups/' + u.uid), { code: j.code, at: F.serverTimestamp() });
+        b.set(top('staff/' + u.uid), { dept: u.uid, role: 'admin', name: j.name, email: u.email, changed: true });
+        return b.commit().catch(function (e) { throw /permission-denied/.test(e.code) ? fail('gate') : e; });
+      }));
+    },
     login: function (email, pw) { return run(F.signInWithEmailAndPassword(auth, email, pw)); },
     logout: function () { return F.signOut(auth); },
     reset: function (email) { return run(F.sendPasswordResetEmail(auth, email)); },
-    me: function () { return run(F.getDoc(at('staff/' + auth.currentUser.uid)).then(function (d) { return d.exists() ? d.data() : null; })); },
+    me: function () { return run(F.getDoc(top('staff/' + auth.currentUser.uid)).then(function (d) { var v = d.exists() ? d.data() : null; dept = v && v.dept || ''; return v; })); },
     /* 지금 비밀번호를 한 번 더 확인하고 바꿔요. 처음이면 '바꿨음'까지 남겨야 자료가 열려요. */
     password: function (now, next, first) {
       var u = auth.currentUser;
       return run(F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, now)).then(function () { return F.updatePassword(u, next); })
-        .then(function () { return first ? F.updateDoc(at('staff/' + u.uid), { changed: true }) : null; }));
+        .then(function () { return first ? F.updateDoc(top('staff/' + u.uid), { changed: true }) : null; }));
     },
     club: function () { return run(Promise.all([F.getDoc(at('club/main')), F.getDoc(at('club/roster'))]).then(function (r) { return { main: r[0].data() || null, people: (r[1].data() || {}).people || null }; })); },
-    /* 관리자가 처음 들어왔을 때 기본값을 만들어요. */
+    /* 관리자가 처음 들어왔을 때 기본값과 PIN을 만들어요. 끊겼다가 다시 들어와도 빠진 것만 채워요. */
     begin: function (main) {
-      return run(Promise.all([
-        F.setDoc(at('club/main'), main), F.setDoc(at('club/roster'), { people: {} }),
-        F.getDoc(at('secret/join')).then(function (d) { return d.exists() ? null : F.setDoc(at('secret/join'), { code: rand(8) }); })
-      ]));
+      return run(F.getDoc(at('secret/join')).then(function (d) { return d.exists() ? null : window.QTData.setCode(null); }).then(function () {
+        return F.getDoc(at('club/roster')).then(function (d) { return d.exists() ? null : F.setDoc(at('club/roster'), { people: {} }); });
+      }).then(function () { return F.setDoc(at('club/main'), main); }));
     },
     saveMain: function (part) { return run(F.setDoc(at('club/main'), part, { merge: true })); },
     setOff: function (d, v, late) {
@@ -68,7 +81,13 @@
       return run(F.updateDoc.apply(null, [at('club/roster')].concat(args)));
     },
     code: function () { return run(F.getDoc(at('secret/join')).then(function (d) { return d.data().code; })); },
-    setCode: function (c) { return run(F.setDoc(at('secret/join'), { code: c })); },
+    /* 새 PIN. 부서마다 달라야 해서 저절로 만들고, 다른 부서와 겹치면 한 번 더 만들어요. old = 지금 PIN */
+    setCode: function (old, n) {
+      var c = newPin(), b = F.writeBatch(db);
+      if (old) b.delete(top('pins/' + old));
+      b.set(at('secret/join'), { code: c }); b.set(top('pins/' + c), { dept: dept });
+      return run(b.commit().then(function () { return c; }, function (e) { if ((n || 0) < 3 && /permission-denied/.test(e.code)) return window.QTData.setCode(old, (n || 0) + 1); throw e; }));
+    },
     marks: function (yms) { return run(Promise.all(yms.map(function (ym) { return all('marks', F.where('ym', '==', ym)); }))); },
     claims: function () { return run(all('claims').then(function (a) { var o = {}; a.forEach(function (c) { o[c.id] = c.uids || []; }); return o; })); },
     trust: function (pid, uids) { return run(F.setDoc(at('claims/' + pid), { uids: uids })); },
@@ -92,7 +111,7 @@
       return q.then(function () {
         var b = F.writeBatch(db), day = {}; day[o.date.slice(8)] = true;
         b.set(at('entries/' + id), { uid: 'adm', key: key, pid: o.pid, date: o.date, title: o.title || '', passage: o.passage || '', text: o.text || '', photos: k + (o.photos || []).length, at: F.serverTimestamp(), first: F.serverTimestamp() });
-        b.set(at('marks/' + o.pid + '_' + ym + '_adm'), { uid: 'adm', pid: o.pid, ym: ym, d: day }, { merge: true });
+        b.set(at('marks/' + o.pid + '_' + ym + '_adm'), { uid: 'adm', pid: o.pid, ym: ym, d: day, at: F.serverTimestamp() }, { merge: true });
         if (size) { var m = {}; m[ym] = { n: F.increment(o.photos.length), b: F.increment(size) }; b.set(at('club/photos'), { m: m }, { merge: true }); }
         if (o.late) b.set(at('late/' + rand(16)), { pid: o.pid, date: o.date, what: o.late, at: F.serverTimestamp() });
         return run(b.commit());
@@ -108,7 +127,7 @@
         if (late) b.set(at('late/' + rand(16)), { pid: e.pid, date: e.date, what: 'del', at: F.serverTimestamp() });
         if (ph.length) { var m = {}; m[ym] = { n: F.increment(-ph.length), b: F.increment(-size) }; b.set(at('club/photos'), { m: m }, { merge: true }); }
         return run(b.commit());
-      }).then(function () { return last ? run(F.updateDoc(mk, new F.FieldPath('d', e.date.slice(8)), F.deleteField())).catch(function () { }) : null; });
+      }).then(function () { return last ? run(F.updateDoc(mk, new F.FieldPath('d', e.date.slice(8)), F.deleteField(), 'at', F.serverTimestamp())).catch(function () { }) : null; });
     },
     /* 한 달 사진만 지우기. 큐티와 '냄' 기록은 그대로 남아요. */
     dropPhotos: function (ym, list, step) {
@@ -123,15 +142,15 @@
       })(list.slice(i, i + 100));
       return q;
     },
-    staff: function () { return run(all('staff')); },
+    staff: function () { return run(all('staff', F.where('dept', '==', dept))); },
     /* 볼 사람 계정 만들기. 관리자의 로그인이 바뀌지 않게 따로 연 자리에서 만들고 바로 닫아요. */
     addViewer: function (name, email, pw) {
       var side = F.initializeApp(window.QT_FIREBASE, 'qt-side-' + rand(6)), sa = F.initializeAuth(side, { persistence: F.inMemoryPersistence });
       if (window.QT_FIREBASE.emulator) F.connectAuthEmulator(sa, 'http://127.0.0.1:9099', { disableWarnings: true });
       return run(F.createUserWithEmailAndPassword(sa, email, pw).then(function (c) {
-        return F.setDoc(at('staff/' + c.user.uid), { role: 'viewer', name: name, email: email, changed: false });
+        return F.setDoc(top('staff/' + c.user.uid), { dept: dept, role: 'viewer', name: name, email: email, changed: false });
       })).then(function (v) { F.deleteApp(side); return v; }, function (e) { F.deleteApp(side); throw e; });
     },
-    setViewer: function (uid, on) { return run(F.updateDoc(at('staff/' + uid), { off: !on })); }
+    setViewer: function (uid, on) { return run(F.updateDoc(top('staff/' + uid), { off: !on })); }
   };
 })();

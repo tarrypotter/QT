@@ -1,115 +1,116 @@
 // 보안 규칙 시험. 에뮬레이터에서만 돌아요(진짜 자료를 건드리지 않음). 돌리는 법은 submit-firebase/README.md
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds as yes, assertFails as no } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp as now, writeBatch, deleteField, Bytes } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp as now, writeBatch, deleteField, Bytes, collectionGroup } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-qt', firestore: { host: '127.0.0.1', port: 8085, rules: fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') } });
 let ok = 0, bad = 0;
 const t = async (name, p) => { try { await p; ok++; } catch (e) { bad++; console.log('❌', name, String(e.message).slice(0, 200)); } };
-const CODE = 'test-code-1', P1 = 'p1', P2 = 'p2';
+const CODE = 'AAAAAA', P1 = 'p1', P2 = 'p2';
 const kst = n => new Date(Date.now() + 9 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
 const today = kst(0), ym = today.slice(0, 7), dd = today.slice(8);
 await env.clearFirestore();
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
-  await setDoc(doc(d, 'secret/join'), { code: CODE });
-  await setDoc(doc(d, 'club/main'), { dept: '시험부' });
-  await setDoc(doc(d, 'club/roster'), { people: { p1: { g: '10기', n: '강예시' }, p2: { g: '11기', n: '라연습' } } });
-  await setDoc(doc(d, 'staff/admin'), { role: 'admin', changed: true });
-  await setDoc(doc(d, 'staff/fresh'), { role: 'admin' });
-  await setDoc(doc(d, 'staff/viewer'), { role: 'viewer', name: '볼 사람', email: 'v@example.com', changed: true });
-  await setDoc(doc(d, 'staff/newviewer'), { role: 'viewer', name: '새 사람', email: 'n@example.com', changed: false });
+  await setDoc(doc(d, 'depts/D1/secret/join'), { code: CODE }); await setDoc(doc(d, 'pins/' + CODE), { dept: 'D1' });
+  await setDoc(doc(d, 'depts/D1/club/main'), { dept: '시험부' });
+  await setDoc(doc(d, 'depts/D1/club/roster'), { people: { p1: { g: '10기', n: '강예시' }, p2: { g: '11기', n: '라연습' } } });
+  await setDoc(doc(d, 'staff/admin'), { dept: 'D1', role: 'admin', changed: true });
+  await setDoc(doc(d, 'staff/fresh'), { dept: 'D1', role: 'admin' });
+  await setDoc(doc(d, 'staff/viewer'), { dept: 'D1', role: 'viewer', name: '볼 사람', email: 'v@example.com', changed: true });
+  await setDoc(doc(d, 'staff/newviewer'), { dept: 'D1', role: 'viewer', name: '새 사람', email: 'n@example.com', changed: false });
 });
 const db = id => (id ? env.authenticatedContext(id) : env.unauthenticatedContext()).firestore();
 const out = db(null), A = db('phoneA'), Bb = db('phoneB'), X = db('stranger'), adm = db('admin'), fresh = db('fresh'), vw = db('viewer'), nv = db('newviewer');
 const entry = (uid, key, pid, date, more) => ({ uid, key, pid, date, title: '제목', passage: '시편 23편', text: '[내용]\n시험', at: now(), first: now(), ...more });
 
+const setPin = (d, dept, old, c) => { const b = writeBatch(d); if (old) b.delete(doc(d, 'pins/' + old)); b.set(doc(d, `depts/${dept}/secret/join`), { code: c }); b.set(doc(d, 'pins/' + c), { dept }); return b.commit(); };
 // 코드 없이는 아무것도
 for (const [n, d] of [['로그인 전', out], ['코드 없는 기기', X]]) {
-  await t(n + ' 명단', no(getDoc(doc(d, 'club/roster')))); await t(n + ' 설정', no(getDoc(doc(d, 'club/main'))));
-  await t(n + ' 코드', no(getDoc(doc(d, 'secret/join')))); await t(n + ' 큐티 목록', no(getDocs(collection(d, 'entries')))); await t(n + ' 기록', no(getDocs(collection(d, 'marks'))));
-  await t(n + ' 관리자 목록', no(getDocs(collection(d, 'staff')))); await t(n + ' 기기 목록', no(getDocs(collection(d, 'members'))));
+  await t(n + ' 명단', no(getDoc(doc(d, 'depts/D1/club/roster')))); await t(n + ' 설정', no(getDoc(doc(d, 'depts/D1/club/main'))));
+  await t(n + ' 코드', no(getDoc(doc(d, 'depts/D1/secret/join')))); await t(n + ' 큐티 목록', no(getDocs(collection(d, 'depts/D1/entries')))); await t(n + ' 기록', no(getDocs(collection(d, 'depts/D1/marks'))));
+  await t(n + ' 관리자 목록', no(getDocs(query(collection(d, 'staff'), where('dept', '==', 'D1'))))); await t(n + ' 기기 목록', no(getDocs(collection(d, 'depts/D1/members'))));
 }
-await t('코드 없이 제출', no(setDoc(doc(X, 'entries/stranger_note-1'), entry('stranger', 'note-1', P1, today))));
-await t('틀린 코드', no(setDoc(doc(X, 'members/stranger'), { code: 'wrong-code', at: now() })));
-await t('남의 기기 자리', no(setDoc(doc(X, 'members/phoneA'), { code: CODE, at: now() })));
-await t('코드 문서 고치기', no(setDoc(doc(X, 'secret/join'), { code: 'stranger-code' })));
-await t('스스로 관리자 되기', no(setDoc(doc(X, 'staff/stranger'), { role: 'admin', changed: true })));
-await t('스스로 볼 사람 되기', no(setDoc(doc(X, 'staff/stranger'), { role: 'viewer', name: 'x', email: 'x', changed: false })));
+await t('코드 없이 제출', no(setDoc(doc(X, 'depts/D1/entries/stranger_note-1'), entry('stranger', 'note-1', P1, today))));
+await t('틀린 코드', no(setDoc(doc(X, 'depts/D1/members/stranger'), { code: 'WRNGPN', at: now() })));
+await t('남의 기기 자리', no(setDoc(doc(X, 'depts/D1/members/phoneA'), { code: CODE, at: now() })));
+await t('코드 문서 고치기', no(setDoc(doc(X, 'depts/D1/secret/join'), { code: 'STRNGR' })));
+await t('스스로 관리자 되기', no(setDoc(doc(X, 'staff/stranger'), { dept: 'D1', role: 'admin', changed: true })));
+await t('스스로 볼 사람 되기', no(setDoc(doc(X, 'staff/stranger'), { dept: 'D1', role: 'viewer', name: 'x', email: 'x', changed: false })));
 // 맞는 코드
-await t('맞는 코드', yes(setDoc(doc(A, 'members/phoneA'), { code: CODE, at: now() })));
-await t('이름 고르기 전 제출', no(setDoc(doc(A, 'entries/phoneA_note-1'), entry('phoneA', 'note-1', P1, today))));
-await t('명단 보기', yes(getDoc(doc(A, 'club/roster')))); await t('설정 보기', yes(getDoc(doc(A, 'club/main'))));
-await t('명단에 없는 이름', no(setDoc(doc(A, 'members/phoneA'), { code: CODE, pid: 'nobody', at: now() })));
-await t('이름 고르기', yes(setDoc(doc(A, 'members/phoneA'), { code: CODE, pid: P1, at: now() })));
-await t('이름 표시', yes(setDoc(doc(A, 'claims/p1'), { uids: ['phoneA'] })));
-await t('남의 이름 표시', no(setDoc(doc(A, 'claims/p2'), { uids: ['phoneA'] })));
-await t('B 기기 같은 이름', yes(setDoc(doc(Bb, 'members/phoneB'), { code: CODE, pid: P1, at: now() })));
-await t('먼저 쓴 표시 빼앗기', no(setDoc(doc(Bb, 'claims/p1'), { uids: ['phoneB'] })));
+await t('맞는 코드', yes(setDoc(doc(A, 'depts/D1/members/phoneA'), { code: CODE, at: now() })));
+await t('이름 고르기 전 제출', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-1'), entry('phoneA', 'note-1', P1, today))));
+await t('명단 보기', yes(getDoc(doc(A, 'depts/D1/club/roster')))); await t('설정 보기', yes(getDoc(doc(A, 'depts/D1/club/main'))));
+await t('명단에 없는 이름', no(setDoc(doc(A, 'depts/D1/members/phoneA'), { code: CODE, pid: 'nobody', at: now() })));
+await t('이름 고르기', yes(setDoc(doc(A, 'depts/D1/members/phoneA'), { code: CODE, pid: P1, at: now() })));
+await t('이름 표시', yes(setDoc(doc(A, 'depts/D1/claims/p1'), { uids: ['phoneA'] })));
+await t('남의 이름 표시', no(setDoc(doc(A, 'depts/D1/claims/p2'), { uids: ['phoneA'] })));
+await t('B 기기 같은 이름', yes(setDoc(doc(Bb, 'depts/D1/members/phoneB'), { code: CODE, pid: P1, at: now() })));
+await t('먼저 쓴 표시 빼앗기', no(setDoc(doc(Bb, 'depts/D1/claims/p1'), { uids: ['phoneB'] })));
 // 제출
-const send = (d, uid, key, pid, date, more, mk) => { const b = writeBatch(d); b.set(doc(d, `entries/${uid}_${key}`), entry(uid, key, pid, date, more)); b.set(doc(d, `marks/${pid}_${date.slice(0, 7)}_${uid}`), { uid, pid, ym: date.slice(0, 7), d: { [date.slice(8)]: true }, last: date.slice(8), ...mk }, { merge: true }); return b.commit(); };
+const send = (d, uid, key, pid, date, more, mk) => { const b = writeBatch(d); b.set(doc(d, `depts/D1/entries/${uid}_${key}`), entry(uid, key, pid, date, more)); b.set(doc(d, `depts/D1/marks/${pid}_${date.slice(0, 7)}_${uid}`), { uid, pid, ym: date.slice(0, 7), d: { [date.slice(8)]: true }, last: date.slice(8), at: now(), ...mk }, { merge: true }); return b.commit(); };
 await t('제출', yes(send(A, 'phoneA', 'note-1', P1, today)));
-await t('낸 사람이 자기 글 다시 읽기', no(getDoc(doc(A, 'entries/phoneA_note-1')))); await t('큐티 목록 읽기', no(getDocs(collection(A, 'entries'))));
-await t('이름으로 찾아 읽기', no(getDocs(query(collection(A, 'entries'), where('pid', '==', P1))))); await t('기록 읽기', no(getDocs(collection(A, 'marks'))));
-let first; await env.withSecurityRulesDisabled(async c => { first = (await getDoc(doc(c.firestore(), 'entries/phoneA_note-1'))).data().first; });
-await t('자기 것 고친 글로', yes(updateDoc(doc(A, 'entries/phoneA_note-1'), { text: '고친 글', title: '제목', at: now() })));
-await t('처음 낸 때 바꾸기', no(updateDoc(doc(A, 'entries/phoneA_note-1'), { first: now(), at: now() })));
-await t('남의 큐티 덮기', no(setDoc(doc(Bb, 'entries/phoneA_note-1'), entry('phoneB', 'note-1', P1, today, { first }))));
-await t('남의 기기인 척', no(setDoc(doc(Bb, 'entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today))));
-await t('고른 이름과 다른 이름으로', no(setDoc(doc(A, 'entries/phoneA_note-2'), entry('phoneA', 'note-2', P2, today))));
-await t('내일 날짜', no(setDoc(doc(A, 'entries/phoneA_note-3'), entry('phoneA', 'note-3', P1, kst(1)))));
+await t('낸 사람이 자기 글 다시 읽기', no(getDoc(doc(A, 'depts/D1/entries/phoneA_note-1')))); await t('큐티 목록 읽기', no(getDocs(collection(A, 'depts/D1/entries'))));
+await t('이름으로 찾아 읽기', no(getDocs(query(collection(A, 'depts/D1/entries'), where('pid', '==', P1))))); await t('부서원 냄 기록', yes(getDocs(collection(A, 'depts/D1/marks')))); await t('바뀐 기록만', yes(getDocs(query(collection(A, 'depts/D1/marks'), where('at', '>', new Date(0)))))); await t('달로 기록', yes(getDocs(query(collection(A, 'depts/D1/marks'), where('ym', 'in', [ym])))));
+let first; await env.withSecurityRulesDisabled(async c => { first = (await getDoc(doc(c.firestore(), 'depts/D1/entries/phoneA_note-1'))).data().first; });
+await t('자기 것 고친 글로', yes(updateDoc(doc(A, 'depts/D1/entries/phoneA_note-1'), { text: '고친 글', title: '제목', at: now() })));
+await t('처음 낸 때 바꾸기', no(updateDoc(doc(A, 'depts/D1/entries/phoneA_note-1'), { first: now(), at: now() })));
+await t('남의 큐티 덮기', no(setDoc(doc(Bb, 'depts/D1/entries/phoneA_note-1'), entry('phoneB', 'note-1', P1, today, { first }))));
+await t('남의 기기인 척', no(setDoc(doc(Bb, 'depts/D1/entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today))));
+await t('고른 이름과 다른 이름으로', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-2'), entry('phoneA', 'note-2', P2, today))));
+await t('내일 날짜', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-3'), entry('phoneA', 'note-3', P1, kst(1)))));
 await t('마감한 지난 날짜', no(send(A, 'phoneA', 'note-4', P1, kst(-15))));
-await t('엉뚱한 날짜', no(setDoc(doc(A, 'entries/phoneA_note-5'), entry('phoneA', 'note-5', P1, '2026-13-99'))));
-await t('빈 글', no(setDoc(doc(A, 'entries/phoneA_note-6'), entry('phoneA', 'note-6', P1, today, { text: '' }))));
-await t('2만 자', yes(setDoc(doc(A, 'entries/phoneA_note-7'), entry('phoneA', 'note-7', P1, today, { text: '가'.repeat(20000) }))));
-await t('2만 자 넘음', no(setDoc(doc(A, 'entries/phoneA_note-8'), entry('phoneA', 'note-8', P1, today, { text: '가'.repeat(20001) }))));
-await t('없는 칸 끼워 넣기', no(setDoc(doc(A, 'entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today, { ok: true }))));
-await t('낸 때 속이기', no(setDoc(doc(A, 'entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today, { at: new Date(0) }))));
-await t('낸 것 지우기', no(deleteDoc(doc(A, 'entries/phoneA_note-1'))));
-await t('남의 냄 기록', no(setDoc(doc(A, `marks/p2_${ym}_phoneA`), { uid: 'phoneA', pid: P2, ym, d: { [dd]: true } })));
-await t('남의 기록 고치기', no(updateDoc(doc(Bb, `marks/p1_${ym}_phoneA`), { ['d.' + dd]: deleteField() })));
-await t('이상한 기록', no(setDoc(doc(A, `marks/p1_${ym}_phoneA`), { uid: 'phoneA', pid: P1, ym, d: { 99: true } })));
+await t('엉뚱한 날짜', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-5'), entry('phoneA', 'note-5', P1, '2026-13-99'))));
+await t('빈 글', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-6'), entry('phoneA', 'note-6', P1, today, { text: '' }))));
+await t('2만 자', yes(setDoc(doc(A, 'depts/D1/entries/phoneA_note-7'), entry('phoneA', 'note-7', P1, today, { text: '가'.repeat(20000) }))));
+await t('2만 자 넘음', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-8'), entry('phoneA', 'note-8', P1, today, { text: '가'.repeat(20001) }))));
+await t('없는 칸 끼워 넣기', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today, { ok: true }))));
+await t('낸 때 속이기', no(setDoc(doc(A, 'depts/D1/entries/phoneA_note-9'), entry('phoneA', 'note-9', P1, today, { at: new Date(0) }))));
+await t('낸 것 지우기', no(deleteDoc(doc(A, 'depts/D1/entries/phoneA_note-1'))));
+await t('남의 냄 기록', no(setDoc(doc(A, `depts/D1/marks/p2_${ym}_phoneA`), { uid: 'phoneA', pid: P2, ym, d: { [dd]: true }, at: now() })));
+await t('남의 기록 고치기', no(updateDoc(doc(Bb, `depts/D1/marks/p1_${ym}_phoneA`), { ['d.' + dd]: deleteField(), at: now() })));
+await t('이상한 기록', no(setDoc(doc(A, `depts/D1/marks/p1_${ym}_phoneA`), { uid: 'phoneA', pid: P1, ym, d: { 99: true }, last: dd, at: now() })));
 // 이름을 잘못 골랐을 때 옮기기
-await t('이름 바꾸기', yes(setDoc(doc(A, 'members/phoneA'), { code: CODE, pid: P2, at: now() })));
-const mv = writeBatch(A); mv.update(doc(A, 'entries/phoneA_note-1'), { pid: P2, at: now() }); mv.set(doc(A, `marks/p2_${ym}_phoneA`), { uid: 'phoneA', pid: P2, ym, d: { [dd]: true }, last: dd }, { merge: true }); mv.update(doc(A, `marks/p1_${ym}_phoneA`), { ['d.' + dd]: deleteField(), last: dd });
+await t('이름 바꾸기', yes(setDoc(doc(A, 'depts/D1/members/phoneA'), { code: CODE, pid: P2, at: now() })));
+const mv = writeBatch(A); mv.update(doc(A, 'depts/D1/entries/phoneA_note-1'), { pid: P2, at: now() }); mv.set(doc(A, `depts/D1/marks/p2_${ym}_phoneA`), { uid: 'phoneA', pid: P2, ym, d: { [dd]: true }, last: dd, at: now() }, { merge: true }); mv.update(doc(A, `depts/D1/marks/p1_${ym}_phoneA`), { ['d.' + dd]: deleteField(), last: dd, at: now() });
 await t('옛 이름에서 새 이름으로', yes(mv.commit()));
-await t('옛 이름에 다시 표시', no(updateDoc(doc(A, `marks/p1_${ym}_phoneA`), { ['d.' + dd]: true })));
-await t('내는 사람이 명단 고치기', no(updateDoc(doc(A, 'club/roster'), { 'people.p9': { g: '1기', n: 'x' } }))); await t('내는 사람이 코드 보기', no(getDoc(doc(A, 'secret/join'))));
+await t('옛 이름에 다시 표시', no(updateDoc(doc(A, `depts/D1/marks/p1_${ym}_phoneA`), { ['d.' + dd]: true, last: dd, at: now() })));
+await t('내는 사람이 명단 고치기', no(updateDoc(doc(A, 'depts/D1/club/roster'), { 'people.p9': { g: '1기', n: 'x' } }))); await t('내는 사람이 코드 보기', no(getDoc(doc(A, 'depts/D1/secret/join'))));
 // 볼 사람: 읽기만
-await t('볼 사람 큐티', yes(getDocs(collection(vw, 'entries')))); await t('볼 사람 기록', yes(getDocs(query(collection(vw, 'marks'), where('ym', '==', ym))))); await t('볼 사람 명단', yes(getDoc(doc(vw, 'club/roster'))));
-await t('볼 사람 코드', no(getDoc(doc(vw, 'secret/join')))); await t('볼 사람 큐티 지우기', no(deleteDoc(doc(vw, 'entries/phoneA_note-1')))); await t('볼 사람 명단 고치기', no(updateDoc(doc(vw, 'club/roster'), { 'people.p1.n': 'x' })));
-await t('볼 사람이 사람 추가', no(setDoc(doc(vw, 'staff/zz'), { role: 'viewer', name: 'z', email: 'z', changed: false }))); await t('볼 사람이 관리자 되기', no(updateDoc(doc(vw, 'staff/viewer'), { role: 'admin' }))); await t('볼 사람 목록', no(getDocs(collection(vw, 'staff'))));
-await t('볼 사람 자기 것', yes(getDoc(doc(vw, 'staff/viewer')))); await t('볼 사람 큐티 고치기', no(updateDoc(doc(vw, 'entries/phoneA_note-1'), { text: 'x' })));
+await t('볼 사람 큐티', yes(getDocs(collection(vw, 'depts/D1/entries')))); await t('볼 사람 기록', yes(getDocs(query(collection(vw, 'depts/D1/marks'), where('ym', '==', ym))))); await t('볼 사람 명단', yes(getDoc(doc(vw, 'depts/D1/club/roster'))));
+await t('볼 사람 코드', no(getDoc(doc(vw, 'depts/D1/secret/join')))); await t('볼 사람 큐티 지우기', no(deleteDoc(doc(vw, 'depts/D1/entries/phoneA_note-1')))); await t('볼 사람 명단 고치기', no(updateDoc(doc(vw, 'depts/D1/club/roster'), { 'people.p1.n': 'x' })));
+await t('볼 사람이 사람 추가', no(setDoc(doc(vw, 'staff/zz'), { dept: 'D1', role: 'viewer', name: 'z', email: 'z', changed: false }))); await t('볼 사람이 관리자 되기', no(updateDoc(doc(vw, 'staff/viewer'), { dept: 'D1', role: 'admin' }))); await t('볼 사람 목록', no(getDocs(query(collection(vw, 'staff'), where('dept', '==', 'D1')))));
+await t('볼 사람 자기 것', yes(getDoc(doc(vw, 'staff/viewer')))); await t('볼 사람 큐티 고치기', no(updateDoc(doc(vw, 'depts/D1/entries/phoneA_note-1'), { text: 'x' })));
 // 처음 비밀번호를 안 바꾼 사람
-await t('비번 바꾸기 전 관리자 큐티', no(getDocs(collection(fresh, 'entries')))); await t('비번 바꾸기 전 코드', no(getDoc(doc(fresh, 'secret/join')))); await t('비번 바꾸기 전 자기 것', yes(getDoc(doc(fresh, 'staff/fresh'))));
-await t('비번 바꾸기 전 볼 사람', no(getDocs(collection(nv, 'entries')))); await t('바꾸며 역할도 올리기', no(updateDoc(doc(nv, 'staff/newviewer'), { changed: true, role: 'admin' })));
-await t('비번 바꿈 표시', yes(updateDoc(doc(nv, 'staff/newviewer'), { changed: true }))); await t('바꾼 뒤 큐티', yes(getDocs(collection(nv, 'entries')))); await t('첫 관리자 바꿈 표시', yes(updateDoc(doc(fresh, 'staff/fresh'), { changed: true })));
+await t('비번 바꾸기 전 관리자 큐티', no(getDocs(collection(fresh, 'depts/D1/entries')))); await t('비번 바꾸기 전 코드', no(getDoc(doc(fresh, 'depts/D1/secret/join')))); await t('비번 바꾸기 전 자기 것', yes(getDoc(doc(fresh, 'staff/fresh'))));
+await t('비번 바꾸기 전 볼 사람', no(getDocs(collection(nv, 'depts/D1/entries')))); await t('바꾸며 역할도 올리기', no(updateDoc(doc(nv, 'staff/newviewer'), { changed: true, role: 'admin' })));
+await t('비번 바꿈 표시', yes(updateDoc(doc(nv, 'staff/newviewer'), { changed: true }))); await t('바꾼 뒤 큐티', yes(getDocs(collection(nv, 'depts/D1/entries')))); await t('첫 관리자 바꿈 표시', yes(updateDoc(doc(fresh, 'staff/fresh'), { changed: true })));
 // 관리자
-await t('관리자 큐티', yes(getDocs(collection(adm, 'entries')))); await t('관리자 코드', yes(getDoc(doc(adm, 'secret/join')))); await t('관리자 명단 고치기', yes(updateDoc(doc(adm, 'club/roster'), { 'people.p3': { g: '14기', n: '새예시' } })));
-await t('관리자 예배 일정', yes(setDoc(doc(adm, 'club/main'), { off: { '2026-12-19': true } }, { merge: true }))); await t('짧은 코드', no(setDoc(doc(adm, 'secret/join'), { code: '1234' })));
-await t('볼 사람 추가', yes(setDoc(doc(adm, 'staff/v2'), { role: 'viewer', name: '둘째', email: 'b@example.com', changed: false }))); await t('관리자가 관리자 추가', no(setDoc(doc(adm, 'staff/a2'), { role: 'admin', name: 'x', email: 'x', changed: false })));
-await t('볼 사람 목록', yes(getDocs(collection(adm, 'staff')))); await t('볼 사람이 스스로 다시 들어오기 전', yes(updateDoc(doc(adm, 'staff/viewer'), { off: true }))); await t('뺀 사람 큐티', no(getDocs(collection(vw, 'entries')))); await t('뺀 사람이 스스로 켜기', no(updateDoc(doc(vw, 'staff/viewer'), { off: false }))); await t('다시 넣기', yes(updateDoc(doc(adm, 'staff/viewer'), { off: false }))); await t('다시 넣은 사람 큐티', yes(getDocs(collection(vw, 'entries')))); await t('관리자가 역할 올리기', no(updateDoc(doc(adm, 'staff/viewer'), { role: 'admin' })));
-await t('볼 사람 지우기', yes(deleteDoc(doc(adm, 'staff/viewer')))); await t('뺀 사람은 못 봄', no(getDocs(collection(vw, 'entries')))); await t('뺀 사람이 다시 들어오기', no(setDoc(doc(vw, 'staff/viewer'), { role: 'viewer', name: 'v', email: 'v', changed: false })));
-await t('관리자 큐티 고치기', no(updateDoc(doc(adm, 'entries/phoneA_note-1'), { text: '바꾼 글' }))); await t('관리자 큐티 지우기', yes(deleteDoc(doc(adm, 'entries/phoneA_note-1')))); await t('관리자 표시 지우기', yes(updateDoc(doc(adm, `marks/p2_${ym}_phoneA`), { ['d.' + dd]: deleteField() })));
-await t('관리자가 냄 표시 만들기', no(updateDoc(doc(adm, `marks/p2_${ym}_phoneA`), { 'd.01': true }))); await t('관리자 자기 지우기', no(deleteDoc(doc(adm, 'staff/admin'))));
-await t('기기 확인', yes(setDoc(doc(adm, 'claims/p1'), { uids: ['phoneA', 'phoneB'] })));
+await t('관리자 큐티', yes(getDocs(collection(adm, 'depts/D1/entries')))); await t('관리자 코드', yes(getDoc(doc(adm, 'depts/D1/secret/join')))); await t('관리자 명단 고치기', yes(updateDoc(doc(adm, 'depts/D1/club/roster'), { 'people.p3': { g: '14기', n: '새예시' } })));
+await t('관리자 예배 일정', yes(setDoc(doc(adm, 'depts/D1/club/main'), { off: { '2026-12-19': true } }, { merge: true }))); await t('짧은 코드', no(setPin(adm, 'D1', CODE, '1234')));
+await t('볼 사람 추가', yes(setDoc(doc(adm, 'staff/v2'), { dept: 'D1', role: 'viewer', name: '둘째', email: 'b@example.com', changed: false }))); await t('관리자가 관리자 추가', no(setDoc(doc(adm, 'staff/a2'), { dept: 'D1', role: 'admin', name: 'x', email: 'x', changed: false })));
+await t('볼 사람 목록', yes(getDocs(query(collection(adm, 'staff'), where('dept', '==', 'D1'))))); await t('볼 사람이 스스로 다시 들어오기 전', yes(updateDoc(doc(adm, 'staff/viewer'), { off: true }))); await t('뺀 사람 큐티', no(getDocs(collection(vw, 'depts/D1/entries')))); await t('뺀 사람이 스스로 켜기', no(updateDoc(doc(vw, 'staff/viewer'), { off: false }))); await t('다시 넣기', yes(updateDoc(doc(adm, 'staff/viewer'), { off: false }))); await t('다시 넣은 사람 큐티', yes(getDocs(collection(vw, 'depts/D1/entries')))); await t('관리자가 역할 올리기', no(updateDoc(doc(adm, 'staff/viewer'), { dept: 'D1', role: 'admin' })));
+await t('볼 사람 지우기', yes(deleteDoc(doc(adm, 'staff/viewer')))); await t('뺀 사람은 못 봄', no(getDocs(collection(vw, 'depts/D1/entries')))); await t('뺀 사람이 다시 들어오기', no(setDoc(doc(vw, 'staff/viewer'), { dept: 'D1', role: 'viewer', name: 'v', email: 'v', changed: false })));
+await t('관리자 큐티 고치기', no(updateDoc(doc(adm, 'depts/D1/entries/phoneA_note-1'), { text: '바꾼 글' }))); await t('관리자 큐티 지우기', yes(deleteDoc(doc(adm, 'depts/D1/entries/phoneA_note-1')))); await t('관리자 표시 지우기', yes(updateDoc(doc(adm, `depts/D1/marks/p2_${ym}_phoneA`), { ['d.' + dd]: deleteField(), at: now() })));
+await t('관리자가 냄 표시 만들기', no(updateDoc(doc(adm, `depts/D1/marks/p2_${ym}_phoneA`), { 'd.01': true, at: now() }))); await t('관리자 자기 지우기', no(deleteDoc(doc(adm, 'staff/admin'))));
+await t('기기 확인', yes(setDoc(doc(adm, 'depts/D1/claims/p1'), { uids: ['phoneA', 'phoneB'] })));
 // 관리자가 대신 올리기
 const ae = (pid, date, more) => ({ uid: 'adm', key: pid + '_' + date, pid, date, title: '', passage: '', text: '받은 글', at: now(), first: now(), photos: 0, ...more });
 const ph = (pid, date, more) => ({ entry: `adm_${pid}_${date}`, pid, date, n: 0, data: Bytes.fromUint8Array(new Uint8Array(1000)), w: 100, h: 100, at: now(), ...more });
-await t('대신 올리기 글', yes(setDoc(doc(adm, `entries/adm_p1_${today}`), ae(P1, today)))); await t('대신 냄 기록', yes(setDoc(doc(adm, `marks/p1_${ym}_adm`), { uid: 'adm', pid: P1, ym, d: { [dd]: true } }, { merge: true })));
-await t('글 없이 냄만', yes(setDoc(doc(adm, `entries/adm_p1_${today}`), ae(P1, today, { text: '' })))); await t('대신 올린 것 고치기', yes(setDoc(doc(adm, `entries/adm_p1_${today}`), ae(P1, today, { text: '고침', photos: 2 }))));
-await t('대신 올릴 때 내일', no(setDoc(doc(adm, `entries/adm_p1_${kst(1)}`), ae(P1, kst(1))))); await t('대신 올릴 때 없는 사람', no(setDoc(doc(adm, `entries/adm_zz_${today}`), ae('zz', today)))); await t('관리자가 본인 글인 척', no(setDoc(doc(adm, 'entries/phoneA_note-77'), { ...ae(P1, today), uid: 'phoneA', key: 'note-77' })));
-await t('사진 올리기', yes(setDoc(doc(adm, 'photos/x1'), ph(P1, today)))); await t('너무 큰 사진', no(setDoc(doc(adm, 'photos/x2'), ph(P1, today, { data: Bytes.fromUint8Array(new Uint8Array(700001)) })))); await t('사진이 아닌 글', no(setDoc(doc(adm, 'photos/x3'), ph(P1, today, { data: 'abc' }))));
-await t('사진 자리 적기', yes(setDoc(doc(adm, 'club/photos'), { m: {} }))); await t('볼 사람 사진 보기', yes(getDocs(query(collection(nv, 'photos'), where('entry', '==', `adm_p1_${today}`))))); await t('볼 사람 사진 올리기', no(setDoc(doc(nv, 'photos/x4'), ph(P1, today)))); await t('볼 사람 사진 지우기', no(deleteDoc(doc(nv, 'photos/x1')))); await t('볼 사람 대신 올리기', no(setDoc(doc(nv, `entries/adm_p1_${today}`), ae(P1, today)))); await t('볼 사람 냄 표시', no(setDoc(doc(nv, `marks/p1_${ym}_adm`), { uid: 'adm', pid: P1, ym, d: { [dd]: true } })));
-await t('내는 사람 사진 보기', no(getDoc(doc(A, 'photos/x1')))); await t('내는 사람 사진 목록', no(getDocs(collection(A, 'photos')))); await t('내는 사람 사진 올리기', no(setDoc(doc(A, 'photos/x5'), ph(P2, today)))); await t('내는 사람이 관리자인 척', no(setDoc(doc(A, `entries/adm_p2_${today}`), ae(P2, today)))); await t('내는 사람이 관리자 표시', no(setDoc(doc(A, `marks/p2_${ym}_adm`), { uid: 'adm', pid: P2, ym, d: { [dd]: true } }))); await t('내는 사람 사진 자리', no(getDoc(doc(A, 'club/photos')))); await t('모르는 사람 사진', no(getDoc(doc(X, 'photos/x1'))));
-await t('사진 지우기', yes(deleteDoc(doc(adm, 'photos/x1')))); await t('대신 표시 지우기', yes(updateDoc(doc(adm, `marks/p1_${ym}_adm`), { ['d.' + dd]: deleteField() }))); await t('대신 올린 것 지우기', yes(deleteDoc(doc(adm, `entries/adm_p1_${today}`))));
+await t('대신 올리기 글', yes(setDoc(doc(adm, `depts/D1/entries/adm_p1_${today}`), ae(P1, today)))); await t('대신 냄 기록', yes(setDoc(doc(adm, `depts/D1/marks/p1_${ym}_adm`), { uid: 'adm', pid: P1, ym, d: { [dd]: true }, at: now() }, { merge: true })));
+await t('글 없이 냄만', yes(setDoc(doc(adm, `depts/D1/entries/adm_p1_${today}`), ae(P1, today, { text: '' })))); await t('대신 올린 것 고치기', yes(setDoc(doc(adm, `depts/D1/entries/adm_p1_${today}`), ae(P1, today, { text: '고침', photos: 2 }))));
+await t('대신 올릴 때 내일', no(setDoc(doc(adm, `depts/D1/entries/adm_p1_${kst(1)}`), ae(P1, kst(1))))); await t('대신 올릴 때 없는 사람', no(setDoc(doc(adm, `depts/D1/entries/adm_zz_${today}`), ae('zz', today)))); await t('관리자가 본인 글인 척', no(setDoc(doc(adm, 'depts/D1/entries/phoneA_note-77'), { ...ae(P1, today), uid: 'phoneA', key: 'note-77' })));
+await t('사진 올리기', yes(setDoc(doc(adm, 'depts/D1/photos/x1'), ph(P1, today)))); await t('너무 큰 사진', no(setDoc(doc(adm, 'depts/D1/photos/x2'), ph(P1, today, { data: Bytes.fromUint8Array(new Uint8Array(700001)) })))); await t('사진이 아닌 글', no(setDoc(doc(adm, 'depts/D1/photos/x3'), ph(P1, today, { data: 'abc' }))));
+await t('사진 자리 적기', yes(setDoc(doc(adm, 'depts/D1/club/photos'), { m: {} }))); await t('볼 사람 사진 보기', yes(getDocs(query(collection(nv, 'depts/D1/photos'), where('entry', '==', `adm_p1_${today}`))))); await t('볼 사람 사진 올리기', no(setDoc(doc(nv, 'depts/D1/photos/x4'), ph(P1, today)))); await t('볼 사람 사진 지우기', no(deleteDoc(doc(nv, 'depts/D1/photos/x1')))); await t('볼 사람 대신 올리기', no(setDoc(doc(nv, `depts/D1/entries/adm_p1_${today}`), ae(P1, today)))); await t('볼 사람 냄 표시', no(setDoc(doc(nv, `depts/D1/marks/p1_${ym}_adm`), { uid: 'adm', pid: P1, ym, d: { [dd]: true }, at: now() })));
+await t('내는 사람 사진 보기', no(getDoc(doc(A, 'depts/D1/photos/x1')))); await t('내는 사람 사진 목록', no(getDocs(collection(A, 'depts/D1/photos')))); await t('내는 사람 사진 올리기', no(setDoc(doc(A, 'depts/D1/photos/x5'), ph(P2, today)))); await t('내는 사람이 관리자인 척', no(setDoc(doc(A, `depts/D1/entries/adm_p2_${today}`), ae(P2, today)))); await t('내는 사람이 관리자 표시', no(setDoc(doc(A, `depts/D1/marks/p2_${ym}_adm`), { uid: 'adm', pid: P2, ym, d: { [dd]: true }, at: now() }))); await t('내는 사람 사진 자리', no(getDoc(doc(A, 'depts/D1/club/photos')))); await t('모르는 사람 사진', no(getDoc(doc(X, 'depts/D1/photos/x1'))));
+await t('사진 지우기', yes(deleteDoc(doc(adm, 'depts/D1/photos/x1')))); await t('대신 표시 지우기', yes(updateDoc(doc(adm, `depts/D1/marks/p1_${ym}_adm`), { ['d.' + dd]: deleteField(), at: now() }))); await t('대신 올린 것 지우기', yes(deleteDoc(doc(adm, `depts/D1/entries/adm_p1_${today}`))));
 // 코드 바꾸기
-await t('코드 바꾸기', yes(setDoc(doc(adm, 'secret/join'), { code: 'new-code-22' }))); await t('옛 코드 기기 명단', no(getDoc(doc(A, 'club/roster')))); await t('옛 코드 기기 제출', no(setDoc(doc(Bb, 'entries/phoneB_note-1'), entry('phoneB', 'note-1', P1, today))));
-await t('새 코드 넣기', yes(setDoc(doc(Bb, 'members/phoneB'), { code: 'new-code-22', pid: P1, at: now() }))); await t('새 코드 뒤 제출', yes(send(Bb, 'phoneB', 'note-1', P1, today)));
+await t('코드 바꾸기', yes(setPin(adm, 'D1', CODE, 'BBBBBB'))); await t('옛 코드 기기 명단', no(getDoc(doc(A, 'depts/D1/club/roster')))); await t('옛 코드 기기 제출', no(setDoc(doc(Bb, 'depts/D1/entries/phoneB_note-1'), entry('phoneB', 'note-1', P1, today))));
+await t('새 코드 넣기', yes(setDoc(doc(Bb, 'depts/D1/members/phoneB'), { code: 'BBBBBB', pid: P1, at: now() }))); await t('새 코드 뒤 제출', yes(send(Bb, 'phoneB', 'note-1', P1, today)));
 // 마감: 서버 시각으로. 한 주 첫날 0시(한국)부터 due분, duex는 그 주만, shut보다 앞선 주는 닫힘
 const DAY = 86400e3, k0 = Math.floor((Date.now() + 9 * 3600e3) / DAY), wdOf = k => (k + 4) % 7, ws = k => k - (wdOf(k) - 3 + 7) % 7;   // 1970-01-01은 목요일
 const isoK = k => new Date(k * DAY).toISOString().slice(0, 10), W = ws(k0), nowMin = k => Math.floor((Date.now() + 9 * 3600e3 - k * DAY) / 60e3);   // 그 주 첫날부터 지금까지 몇 분
-const plan = v => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'club/main'), { dept: '시험부', first: 3, off: {}, ...v }));
-await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'members/phoneB'), { code: 'new-code-22', pid: P1 }));
+const plan = v => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'depts/D1/club/main'), { dept: '시험부', first: 3, off: {}, ...v }));
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'depts/D1/members/phoneB'), { code: 'BBBBBB', pid: P1 }));
 let nn = 100; const sub = k => send(Bb, 'phoneB', 'note-' + (++nn), P1, isoK(k));
 const lastW = W - 7, n0 = nowMin(lastW);
 await plan({ due: n0 + 2 }); await t('지난주, 마감 2분 전', yes(sub(lastW))); await t('지난주 마지막 날, 마감 2분 전', yes(sub(lastW + 6))); await t('두 주 전은 닫힘', no(sub(lastW - 7)));
@@ -123,15 +124,55 @@ await plan({ due: n0 + 9000, shut: W, duex: { [lastW]: n0 + 60 } }); await t('�
 await plan({}); await t('마감값이 없으면 다음 화요일 20:00', nowMin(lastW) < 9840 ? yes(sub(lastW)) : no(sub(lastW)));
 // 닫힌 주의 것은 굳어요
 await plan({ due: n0 + 60 }); await t('닫히기 전에 냄', yes(send(Bb, 'phoneB', 'frozen', P1, isoK(lastW + 1))));
-let ff; await env.withSecurityRulesDisabled(async c => { ff = (await getDoc(doc(c.firestore(), 'entries/phoneB_frozen'))).data().first; });
-await plan({ due: n0 }); const lm = isoK(lastW + 1), lmk = `marks/p1_${lm.slice(0, 7)}_phoneB`;
-await t('닫힌 뒤 글 고치기', no(updateDoc(doc(Bb, 'entries/phoneB_frozen'), { text: '늦게 고침', at: now() }))); await t('닫힌 글을 열린 날로 옮기기', no(updateDoc(doc(Bb, 'entries/phoneB_frozen'), { date: isoK(W), at: now() })));
-await t('닫힌 뒤 냄 표시 지우기', no(updateDoc(doc(Bb, lmk), { ['d.' + lm.slice(8)]: deleteField(), last: lm.slice(8) }))); await t('닫힌 날 표시를 열린 날인 척', no(updateDoc(doc(Bb, `marks/p1_${isoK(W).slice(0, 7)}_phoneB`), { ['d.' + isoK(lastW + 2).slice(8)]: true, last: isoK(W).slice(8) })));
-await t('last 없이 표시', no(setDoc(doc(Bb, `marks/p1_${isoK(W).slice(0, 7)}_phoneB`), { uid: 'phoneB', pid: P1, ym: isoK(W).slice(0, 7), d: { [isoK(W).slice(8)]: true } })));
-await t('닫힌 뒤 관리자 대신 올리기', yes(setDoc(doc(adm, `entries/adm_p1_${lm}`), ae(P1, lm)))); await t('마감 뒤 자취', yes(setDoc(doc(adm, 'late/l1'), { pid: P1, date: lm, what: 'add', at: now() }))); await t('관리자 자취 보기', yes(getDocs(collection(adm, 'late'))));
-await t('볼 사람 자취 보기', no(getDocs(collection(nv, 'late')))); await t('내는 사람 자취 보기', no(getDocs(collection(Bb, 'late')))); await t('내는 사람 마감 바꾸기', no(updateDoc(doc(Bb, 'club/main'), { due: 20000 }))); await t('볼 사람 마감 바꾸기', no(updateDoc(doc(nv, 'club/main'), { due: 20000 }))); await t('이상한 마감', no(updateDoc(doc(adm, 'club/main'), { due: '화요일' }))); await t('관리자 마감 바꾸기', yes(updateDoc(doc(adm, 'club/main'), { due: 9840, shut: W })));
+let ff; await env.withSecurityRulesDisabled(async c => { ff = (await getDoc(doc(c.firestore(), 'depts/D1/entries/phoneB_frozen'))).data().first; });
+await plan({ due: n0 }); const lm = isoK(lastW + 1), lmk = `depts/D1/marks/p1_${lm.slice(0, 7)}_phoneB`;
+await t('닫힌 뒤 글 고치기', no(updateDoc(doc(Bb, 'depts/D1/entries/phoneB_frozen'), { text: '늦게 고침', at: now() }))); await t('닫힌 글을 열린 날로 옮기기', no(updateDoc(doc(Bb, 'depts/D1/entries/phoneB_frozen'), { date: isoK(W), at: now() })));
+await t('닫힌 뒤 냄 표시 지우기', no(updateDoc(doc(Bb, lmk), { ['d.' + lm.slice(8)]: deleteField(), last: lm.slice(8), at: now() }))); await t('닫힌 날 표시를 열린 날인 척', no(updateDoc(doc(Bb, `depts/D1/marks/p1_${isoK(W).slice(0, 7)}_phoneB`), { ['d.' + isoK(lastW + 2).slice(8)]: true, last: isoK(W).slice(8), at: now() })));
+await t('last 없이 표시', no(setDoc(doc(Bb, `depts/D1/marks/p1_${isoK(W).slice(0, 7)}_phoneB`), { uid: 'phoneB', pid: P1, ym: isoK(W).slice(0, 7), d: { [isoK(W).slice(8)]: true }, at: now() })));
+await t('닫힌 뒤 관리자 대신 올리기', yes(setDoc(doc(adm, `depts/D1/entries/adm_p1_${lm}`), ae(P1, lm)))); await t('마감 뒤 자취', yes(setDoc(doc(adm, 'depts/D1/late/l1'), { pid: P1, date: lm, what: 'add', at: now() }))); await t('관리자 자취 보기', yes(getDocs(collection(adm, 'depts/D1/late'))));
+await t('볼 사람 자취 보기', no(getDocs(collection(nv, 'depts/D1/late')))); await t('내는 사람 자취 보기', no(getDocs(collection(Bb, 'depts/D1/late')))); await t('내는 사람 마감 바꾸기', no(updateDoc(doc(Bb, 'depts/D1/club/main'), { due: 20000 }))); await t('볼 사람 마감 바꾸기', no(updateDoc(doc(nv, 'depts/D1/club/main'), { due: 20000 }))); await t('이상한 마감', no(updateDoc(doc(adm, 'depts/D1/club/main'), { due: '화요일' }))); await t('관리자 마감 바꾸기', yes(updateDoc(doc(adm, 'depts/D1/club/main'), { due: 9840, shut: W })));
 // 명단에서 뺀 사람: 지난 기록은 남고, 더는 낼 수 없어요
-await plan({ due: n0 + 60 }); await t('명단에서 빼기', yes(updateDoc(doc(adm, 'club/roster'), { 'people.p1.e': isoK(W) }))); await t('뺀 사람 제출', no(sub(W))); await t('뺀 사람 지난 기록 고치기', yes(setDoc(doc(adm, `entries/adm_p1_${lm}`), ae(P1, lm))));
+await plan({ due: n0 + 60 }); await t('명단에서 빼기', yes(updateDoc(doc(adm, 'depts/D1/club/roster'), { 'people.p1.e': isoK(W) }))); await t('뺀 사람 제출', no(sub(W))); await t('뺀 사람 지난 기록 고치기', yes(setDoc(doc(adm, `depts/D1/entries/adm_p1_${lm}`), ae(P1, lm))));
+// 부서원에게 자기 기록만 보이게
+await plan({ show: false }); await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'depts/D1/members/phoneA'), { code: 'BBBBBB', pid: P2 }));
+await t('자기 기록만: 전체 막힘', no(getDocs(collection(A, 'depts/D1/marks')))); await t('자기 기록만: 달로 막힘', no(getDocs(query(collection(A, 'depts/D1/marks'), where('ym', '==', ym))))); await t('자기 기록만: 남의 것', no(getDocs(query(collection(A, 'depts/D1/marks'), where('pid', '==', P1))))); await t('자기 기록만: 내 것', yes(getDocs(query(collection(A, 'depts/D1/marks'), where('pid', '==', P2))))); await t('볼 사람은 그대로 다 봄', yes(getDocs(collection(nv, 'depts/D1/marks'))));
+await t('부서원이 보이기 바꾸기', no(updateDoc(doc(A, 'depts/D1/club/main'), { show: true }))); await t('이상한 보이기', no(updateDoc(doc(adm, 'depts/D1/club/main'), { show: 'x' }))); await t('관리자 보이기 바꾸기', yes(updateDoc(doc(adm, 'depts/D1/club/main'), { show: true }))); await t('다시 전체 보임', yes(getDocs(collection(A, 'depts/D1/marks'))));
+
+// 부서 만들기: 이메일 가입 + 가입 코드
+const mail = (id, p = 'password') => env.authenticatedContext(id, { email: id + '@example.com', firebase: { sign_in_provider: p } }).firestore();
+const GATE = 'gate-code-for-test', F2 = mail('boss2'), F3 = mail('boss3'), AN = env.authenticatedContext('anon9', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const found = (d, id, code, more, only) => { const b = writeBatch(d); if (only !== 'staff') b.set(doc(d, 'signups/' + id), { code, at: now() }); if (only !== 'signup') b.set(doc(d, 'staff/' + id), { dept: id, role: 'admin', name: '새 관리자', email: id + '@example.com', changed: true, ...more }); return b.commit(); };
+await t('가입 코드를 정하기 전에는 아무도', no(found(F2, 'boss2', GATE))); await t('빈 가입 코드', no(found(F2, 'boss2', '')));
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'gate/signup'), { code: GATE }));
+for (const [n, d] of [['로그인 전', out], ['익명', AN], ['가입한 사람', F2], ['다른 부서 관리자', adm], ['부서원', A]]) { await t(n + ' 가입 코드 읽기', no(getDoc(doc(d, 'gate/signup')))); await t(n + ' 가입 코드 바꾸기', no(setDoc(doc(d, 'gate/signup'), { code: 'mine-mine-1' }))); }
+await t('틀린 가입 코드', no(found(F2, 'boss2', 'wrong-gate-code'))); await t('가입 코드 없이 관리자', no(found(F2, 'boss2', GATE, {}, 'staff'))); await t('익명으로 부서 만들기', no(found(AN, 'anon9', GATE, { email: '' })));
+await t('남의 부서 관리자로', no(found(F2, 'boss2', GATE, { dept: 'D1' }))); await t('이메일 속이기', no(found(F2, 'boss2', GATE, { email: 'x@example.com' }))); await t('남의 번호로', no(found(F2, 'boss3', GATE)));
+await t('부서 만들기', yes(found(F2, 'boss2', GATE))); await t('두 번 만들기', no(found(F2, 'boss2', GATE))); await t('둘째 부서 만들기', yes(found(F3, 'boss3', GATE)));
+await t('볼 사람이 부서 만들기', no(found(mail('v2'), 'v2', GATE))); await t('가입 기록 읽기', no(getDoc(doc(F2, 'signups/boss2'))));
+await t('PIN만 적고 pins 없이', no(setDoc(doc(F2, 'depts/boss2/secret/join'), { code: 'CCCCCC' }))); await t('pins만 적기', no(setDoc(doc(F2, 'pins/CCCCCC'), { dept: 'boss2' }))); await t('첫 PIN', yes(setPin(F2, 'boss2', null, 'CCCCCC')));
+await t('다른 부서 PIN 빼앗기', no(setPin(F2, 'boss2', 'CCCCCC', 'BBBBBB'))); await t('다른 부서 PIN 지우기', no(deleteDoc(doc(F2, 'pins/BBBBBB')))); await t('남의 부서로 가는 PIN', no(setDoc(doc(F2, 'pins/DDDDDD'), { dept: 'D1' }))); await t('쓰고 있는 자기 PIN만 지우기', no(deleteDoc(doc(F2, 'pins/CCCCCC')))); await t('숫자 네 자리 PIN', no(setPin(F2, 'boss2', 'CCCCCC', '1234')));
+await t('PIN 바꾸기', yes(setPin(F2, 'boss2', 'CCCCCC', 'EEEEEE'))); await t('PIN 목록', no(getDocs(collection(X, 'pins')))); await t('로그인 전 PIN 찾기', no(getDoc(doc(out, 'pins/EEEEEE')))); await t('PIN으로 부서 찾기', yes(getDoc(doc(X, 'pins/EEEEEE')))); await t('없는 PIN', yes(getDoc(doc(X, 'pins/ZZZZZZ'))));
+await t('새 부서 설정', yes(setDoc(doc(F2, 'depts/boss2/club/main'), { dept: '둘째부', due: 9840, show: true }))); await t('새 부서 명단', yes(setDoc(doc(F2, 'depts/boss2/club/roster'), { people: { q1: { g: '1조', n: '나예시' } } })));
+const C2 = db('phoneC'); await t('둘째 부서 틀린 PIN', no(setDoc(doc(C2, 'depts/boss2/members/phoneC'), { code: 'BBBBBB', at: now() }))); await t('둘째 부서 들어가기', yes(setDoc(doc(C2, 'depts/boss2/members/phoneC'), { code: 'EEEEEE', pid: 'q1', at: now() })));
+await t('둘째 부서 제출', yes((() => { const b = writeBatch(C2); b.set(doc(C2, 'depts/boss2/entries/phoneC_note-1'), entry('phoneC', 'note-1', 'q1', today)); b.set(doc(C2, `depts/boss2/marks/q1_${ym}_phoneC`), { uid: 'phoneC', pid: 'q1', ym, d: { [dd]: true }, last: dd, at: now() }); return b.commit(); })()));
+await t('둘째 부서 볼 사람', yes(setDoc(doc(F2, 'staff/view2'), { dept: 'boss2', role: 'viewer', name: '볼', email: 'w@example.com', changed: false }))); await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), 'staff/view2'), { changed: true }));
+
+// 부서끼리: 서로의 어떤 것도 읽거나 쓰지 못해요
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); for (const D of ['D1', 'boss2']) { await setDoc(doc(d, `depts/${D}/photos/z1`), { entry: 'x', date: today }); await setDoc(doc(d, `depts/${D}/late/z1`), { date: today }); await setDoc(doc(d, `depts/${D}/club/photos`), { m: {} }); await setDoc(doc(d, `depts/${D}/claims/z1`), { uids: ['z'] }); } });
+await plan({ show: true });
+for (const [n, d, D, me, pid] of [['1부 관리자', adm, 'boss2', 'admin', 'q1'], ['1부 볼 사람', nv, 'boss2', 'newviewer', 'q1'], ['1부 부서원', A, 'boss2', 'phoneA', 'q1'], ['2부 관리자', F2, 'D1', 'boss2', P2], ['2부 볼 사람', db('view2'), 'D1', 'view2', P2], ['2부 부서원', C2, 'D1', 'phoneC', P2], ['부서 없는 익명', AN, 'D1', 'anon9', P2], ['로그인 전', out, 'D1', 'none', P2]]) {
+  const at = `depts/${D}/`, r = (x, p) => t(`${n} → 남의 부서 ${x}`, no(p));
+  for (const f of ['club/main', 'club/roster', 'club/photos', 'secret/join', 'late/z1', 'photos/z1', 'claims/z1']) await r(f + ' 읽기', getDoc(doc(d, at + f)));
+  for (const f of ['entries', 'marks', 'photos', 'late', 'claims', 'members']) { await r(f + ' 목록', getDocs(collection(d, at + f))); }
+  await r('날짜로 큐티', getDocs(query(collection(d, at + 'entries'), where('date', '==', today)))); await r('기록 달로', getDocs(query(collection(d, at + 'marks'), where('ym', '==', ym)))); await r('자기 이름 기록', getDocs(query(collection(d, at + 'marks'), where('pid', '==', pid))));
+  await r('설정 바꾸기', updateDoc(doc(d, at + 'club/main'), { due: 100 })); await r('명단 바꾸기', updateDoc(doc(d, at + 'club/roster'), { 'people.zz': { g: '1', n: 'x' } })); await r('PIN 바꾸기', setPin(d, D, null, 'FFFFFF'));
+  await r('제출', setDoc(doc(d, `${at}entries/${me}_note-1`), entry(me, 'note-1', pid, today))); await r('대신 올리기', setDoc(doc(d, `${at}entries/adm_${pid}_${today}`), ae(pid, today))); await r('냄 표시', setDoc(doc(d, `${at}marks/${pid}_${ym}_${me}`), { uid: me, pid, ym, d: { [dd]: true }, last: dd, at: now() })); await r('관리자 냄 표시', setDoc(doc(d, `${at}marks/${pid}_${ym}_adm`), { uid: 'adm', pid, ym, d: { [dd]: true }, at: now() }));
+  await r('사진', setDoc(doc(d, at + 'photos/n1'), ph(pid, today))); await r('자취', setDoc(doc(d, at + 'late/n1'), { pid, date: today, what: 'add', at: now() })); await r('큐티 지우기', deleteDoc(doc(d, at + 'entries/' + (D === 'boss2' ? 'phoneC_note-1' : 'phoneB_note-1')))); await r('사진 지우기', deleteDoc(doc(d, at + 'photos/z1')));
+  await r('볼 사람 넣기', setDoc(doc(d, 'staff/zz9'), { dept: D, role: 'viewer', name: 'z', email: 'z', changed: false })); await r('사람 목록', getDocs(query(collection(d, 'staff'), where('dept', '==', D)))); await r('관리자 계정 보기', getDoc(doc(d, 'staff/' + (D === 'D1' ? 'admin' : 'boss2'))));
+}
+await t('다른 부서 볼 사람 빼기', no(updateDoc(doc(adm, 'staff/view2'), { off: true }))); await t('다른 부서 볼 사람 지우기', no(deleteDoc(doc(adm, 'staff/view2')))); await t('부서 옮기기', no(updateDoc(doc(db('view2'), 'staff/view2'), { dept: 'D1' }))); await t('관리자가 부서 옮기기', no(updateDoc(doc(F2, 'staff/boss2'), { dept: 'D1' }))); await t('사람 목록 전체', no(getDocs(collection(adm, 'staff'))));
+await t('자기 부서는 그대로', yes(getDocs(collection(F2, 'depts/boss2/entries')))); await t('부서원은 자기 부서 글도 못 봄', no(getDocs(collection(C2, 'depts/boss2/entries')))); await t('부서원 자기 부서 현황', yes(getDocs(collection(C2, 'depts/boss2/marks'))));
+await t('모든 부서 큐티 한꺼번에', no(getDocs(collectionGroup(F2, 'entries')))); await t('모든 부서 기록 한꺼번에', no(getDocs(collectionGroup(C2, 'marks')))); await t('부서 목록', no(getDocs(collection(F2, 'depts'))));
 await env.cleanup();
 console.log(`${ok}개 맞음, ${bad}개 틀림`);
 process.exit(bad ? 1 : 0);

@@ -6,7 +6,8 @@
   var RATE = { '10기': .82, '11기': .9, '12기': .93, '13기': .76 }, seed = 20261225;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   var first = S.weekStart(S.add(now, -150), 3), people = {}, marks = {}, entries = [], n = 0;
-  var main = { dept: '청년3부', first: 3, base: [true, false, false, true, true, true, true], names: ['주일예배', '', '', '수요예배', '목요예배', '금요예배', '대학부예배'], off: {}, due: S.DUE, duex: {} }, late = [];
+  var asUs = /[?&]demo=us\b/.test(location.search);      // ?demo=us 는 부서원이 보는 화면
+  var main = { dept: '청년3부', first: 3, base: [true, false, false, true, true, true, true], names: ['주일예배', '', '', '수요예배', '목요예배', '금요예배', '토요예배'], off: {}, due: S.DUE, duex: {} }, late = [];
   main.off[S.add(S.weekStart(now, 3), -4)] = true;                 // 지난주 토요일은 예배가 없던 걸로
   Object.keys(NAMES).forEach(function (g) { NAMES[g].forEach(function (x, i) { people['demo' + (++n)] = { g: g, n: x, x: '', s: first, o: i }; }); });
   function put(pid, d, uid, more) {
@@ -23,11 +24,11 @@
       if (rnd() < base + grow && !(d === now && rnd() < .5)) put(id, d, i % 7 === 6 ? 'adm' : 'dev' + id, i % 7 === 6 ? { title: '', passage: '', text: '' } : null);
     }
   });
-  var me = { role: 'admin', changed: true }, code = 'example-1', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, space = {}, claims = {};
+  var me = asUs ? { role: 'member', changed: true, pid: 'demo9' } : { role: 'admin', changed: true }, code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, space = {}, claims = {};
   Object.keys(people).forEach(function (id) { claims[id] = ['dev' + id]; });
   var copy = function (v) { return JSON.parse(JSON.stringify(v)); }, onUser;
   window.QTData = {
-    demo: true, rand: function (k) { return Math.random().toString(36).slice(2, 2 + k).padEnd(k, 'x'); },
+    demo: true, us: asUs, signup: function () { return wait(); }, found: function () { return wait(); }, rand: function (k) { return Math.random().toString(36).slice(2, 2 + k).padEnd(k, 'x'); },
     start: function (cb) { onUser = cb; setTimeout(function () { cb({ uid: 'demo', email: 'admin@example.com' }); }, 0); return wait(); },
     login: function () { onUser({ uid: 'demo', email: 'admin@example.com' }); return wait(); }, logout: function () { onUser(null); return wait(); }, reset: function () { return wait(); },
     me: function () { return wait(me); }, password: function () { return wait(); },
@@ -35,7 +36,7 @@
     saveMain: function (p) { Object.assign(main, copy(p)); return wait(); }, setDue: function (k, n) { if (n == null) delete main.duex[k]; else main.duex[k] = n; return wait(); }, late: function (a, b) { return wait(late.filter(function (x) { return x.date >= a && x.date <= b; })); },
     setOff: function (d, v, l) { if (l) late.push({ pid: '', date: d, what: 'plan', at: new Date() }); if (v == null) delete main.off[d]; else main.off[d] = v; return wait(); },
     savePeople: function (l) { l.forEach(function (x) { if (x[1]) people[x[0]] = copy(x[1]); else delete people[x[0]]; }); return wait(); },
-    code: function () { return wait(code); }, setCode: function (c) { code = c; return wait(); },
+    code: function () { return wait(code); }, setCode: function () { code = 'NEW' + Math.random().toString(36).replace(/[^2-9a-hjkmnp-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'A'); return wait(code); },
     marks: function (yms) { return wait(yms.map(function (ym) { return Object.keys(marks).map(function (k) { return marks[k]; }).filter(function (k) { return k.ym === ym; }).map(copy); })); },
     claims: function () { return wait(copy(claims)); }, trust: function (p, u) { claims[p] = u; return wait(); },
     entries: function (pid, d) { return wait(entries.filter(function (e) { return e.pid === pid && e.date === d; }).sort(function (a, b) { return b.at - a.at; })); },

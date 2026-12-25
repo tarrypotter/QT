@@ -40,7 +40,7 @@
     function say(parts) { var x = X; y += 26; parts.forEach(function (p) { x += txt(p.t, x, y, { px: p.b ? 21 : 16, bold: p.b, color: p.b ? L.hot : L.ink }) + (p.b ? 1 : 0); }); y += 8; }
     function due(w) { y += 18; txt(w.closed ? '마감됨' + (w.due ? '  ' + S.clock(w.due) : '') : '진행 중  ' + S.clock(w.due) + ' 마감', X, y, { px: 13, color: w.closed ? L.soft : L.hot }); y += 5; }
     var groups = function (rows) { return rows.reduce(function (a, x) { if (a.indexOf(x.p.g) < 0) a.push(x.p.g); return a; }, []); };
-    function cohortCell(gn, x, yy, h, w) { var n = gn.replace(/기$/, ''), col = night ? '#fff' : tool.pen(gn); if (night) txt(gn, x, yy + 21, { px: 18, title: true, color: col, max: w }); else { txt(n, x + w / 2, yy + 23, { px: 20, bold: true, color: col, align: 'center', max: w - 4 }); if (n !== gn) txt('기', x + w / 2, yy + 37, { px: 11, color: L.soft, align: 'center' }); } }
+    function cohortCell(gn, x, yy, h, w) { var u = gn.match(/^(\d+)(기|조|반|목장|셀|팀)$/), n = u ? u[1] : gn, col = night ? '#fff' : tool.pen(gn); if (night) txt(gn, x, yy + 21, { px: 18, title: true, color: col, max: w }); else { txt(n, x + w / 2, yy + 23, { px: 20, bold: true, color: col, align: 'center', max: w - 4 }); if (n !== gn) txt(u[2], x + w / 2, yy + 37, { px: 11, color: L.soft, align: 'center' }); } }
     /* 이름이 왼쪽에 있는 표. cols = [{w, h1, h2}], paint(row, col번호, x, y, w, h) */
     function table(rows, cols, rh, paint, foot) {
       var co = 40, nm = 72, x0 = X, tw = W - 2 * X, xs = [], x = x0 + co + nm, rest = tw - co - nm, sum = cols.reduce(function (a, k) { return a + k.w; }, 0), top = y + 14, hh = 42, gs = groups(rows);
@@ -105,8 +105,8 @@
       },
       cohort: function () {
         var co = S.cohorts(m, r.ym), nm = S.monthName(r.ym), best = S.joinNames(co.best.map(function (q) { return q.g; }));
-        head(nm + ' 기수별 큐티', r.ym.split('-')[0] + '년 ' + nm); if (!co.list.length || !co.list[0].s.days.length) return;
-        y += 34; txt(best ? best + (night ? ' 창이 가장 환했습니다' : '가 가장 많이 칠했습니다') : co.list[0].s.open ? '아직 마감한 주가 없습니다' : '집계를 시작하기 전입니다', X, y, { px: 21, title: true, color: night ? L.hot : L.head, max: W - 2 * X });
+        head(nm + ' ' + (m.unit || '기수') + '별 큐티', r.ym.split('-')[0] + '년 ' + nm); if (!co.list.length || !co.list[0].s.days.length) return;
+        y += 34; txt(best ? best + (night ? ' 창이 가장 환했습니다' : S.iga(best) + ' 가장 많이 칠했습니다') : co.list[0].s.open ? '아직 마감한 주가 없습니다' : '집계를 시작하기 전입니다', X, y, { px: 21, title: true, color: night ? L.hot : L.head, max: W - 2 * X });
         var days = co.list[0].s.days, wk = days.map(function (d) { return S.weekStart(d, m.first); }), chg = function (q) { return q.change == null ? '' : '지난달' + (q.change ? '보다 ' + Math.abs(q.change) + '%p ' + (q.change > 0 ? '올랐어요' : '내렸어요') : '과 같아요'); };
         if (night) {
           y += 48; g.fillStyle = '#2a3768'; g.beginPath(); [[0, 150], [0, 128], [88, 86], [172, 86], [172, 60], [215, 6], [258, 60], [258, 86], [342, 86], [430, 128], [430, 150]].forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0] * W / 430, y + p[1]); }); g.fill();
@@ -127,7 +127,7 @@
           q.s.rows.forEach(function (p, i) { p.marks.forEach(function (k, j) { cell(k, X + j * cw, y + i * cw, cw, cw, pen, 2.5); }); if (i) rule(X, y + i * cw, X + aw, y + i * cw, L.line, .8); });
           for (var j = 1; j < days.length; j++) { var bold = wk[j] !== wk[j - 1]; rule(X + j * cw, y, X + j * cw, y + cw * q.s.rows.length, bold ? L.strong : L.line, bold ? 1.5 : .8); } g.strokeStyle = L.strong; g.lineWidth = 1.6; g.strokeRect(X, y, aw, cw * q.s.rows.length); y += cw * q.s.rows.length;
         });
-        y += 6; para([{ t: (night ? '창문 하나가 큐티 한 번, 한 층이 한 기수입니다. ' : '큐티 한 번에 한 칸입니다. ') + '기수마다 사람 수가 달라 완료율로 비교했습니다.' + (co.list[0].s.open ? ' 진행 중인 주는 마감한 뒤 완료율에 들어갑니다.' : '') }], 12.5, L.soft, 20);
+        y += 6; para([{ t: (night ? '창문 하나가 큐티 한 번, 한 층이 한 ' + (m.unit || '기수') + '입니다. ' : '큐티 한 번에 한 칸입니다. ') + (m.unit || '기수') + '마다 사람 수가 달라 완료율로 비교했습니다.' + (co.list[0].s.open ? ' 진행 중인 주는 마감한 뒤 완료율에 들어갑니다.' : '') }], 12.5, L.soft, 20);
       },
       person: function () {
         var p = m.people.filter(function (x) { return x.id === r.pid; })[0], z = S.person(m, p, r.ym), nm = S.monthName(r.ym), pen = tool.pen(p.g), d = r.ym + '-01', end = S.monthEnd(r.ym), cw = (W - 2 * X) / 7;
@@ -143,7 +143,7 @@
     };
     function paint() { seed = 7; y = 0; g.setTransform(K, 0, 0, K, 0, 0); if (!dry) { var h = c.height / K, f = '#fdfefd'; if (night) { f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#141c3b'); f.addColorStop(.78, '#26335f'); f.addColorStop(1, '#3a4675'); } g.fillStyle = f; g.fillRect(0, 0, W, h); } VIEW[r.v](); y += 24; }
     var say0 = '가나다라 0123456789 큐티 ' + m.dept + m.all.map(function (p) { return p.label; }).join('') + main();
-    function main() { return '주간체크리스트월별기수별개별년월일창문개가운데에불이켜졌습니다칸을칠했가장환많모두완료부미제출진행중마감됨이름횟구분요수목금토화여섯달지난보다올랐내렸같아요%~()/:.,번명회냈예정'; }
+    function main() { return '주간체크리스트월별기수별개별년월일창문개가운데에불이켜졌습니다칸을칠했가장환많모두완료부미제출진행중마감됨이름횟구분요수목금토화여섯달지난보다올랐내렸같아요%~()/:.,번명회냈예정조반목장셀팀'; }
     return Promise.race([Promise.all([L.text, L.title].concat(L.text).map(function (f, i) { return document.fonts.load((i === 1 ? L.tw : i ? L.bold : 400) + ' 20px ' + f, say0); })), new Promise(function (ok) { setTimeout(ok, 6000); })]).catch(function () { }).then(function () {
       c.width = 10; c.height = 10; paint(); var h = Math.ceil(y); dry = false; c.width = W * K; c.height = h * K; paint(); return c;   // 먼저 한 번 재어 보고 그 높이로 그려요
     });
