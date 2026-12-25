@@ -1770,3 +1770,29 @@ body.dark .toast { background: #2b3651; }
 .workspace.video-squeeze .player .player-empty { display: none; }
 .workspace.video-collapsed .player:has(.player-empty),
 .workspace.video-squeeze .player:has(.player-empty) { display: none; }
+
+/* 1.11.0 큐티 제출 */
+.vault-join.submit-join .author-input { text-transform: none; letter-spacing: 0; }
+.submit-pick { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.submit-pick label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+.submit-pick select, body.dark .submit-pick select { width: 100%; height: 48px; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--surface); color: var(--ink); }
+.submit-info { margin: 14px 0 6px; border-top: 1px solid var(--line); }
+.submit-info > div { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.submit-info dt { flex: 0 0 74px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+.submit-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.submit-left { color: var(--muted); font-size: 13.5px; }
+.submit-warn { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--gold); font-size: 14px; line-height: 1.6; }
+.submit-warn[hidden] { display: none; }
+.linkish { border: 0; background: none; padding: 8px 6px; margin: -8px 0; font: inherit; font-size: 13.5px; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+body.dark .linkish { color: #b9c6f2; }
+#submitErr:empty, #submitMsg:empty { min-height: 0; margin: 0; }
+.submit-night { margin: 2px 0 0; padding: 30px 14px 20px; border-radius: 14px; background: linear-gradient(#141c3b, #2b3868); overflow: hidden; }
+.submit-wins { display: flex; justify-content: center; gap: clamp(8px, 3.4vw, 18px); }
+.submit-wins div { display: grid; justify-items: center; gap: 9px; color: #aeb8dc; font-size: 13px; }
+.submit-wins i { position: relative; display: block; width: clamp(30px, 10.5vw, 42px); aspect-ratio: 5 / 6; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 1px), #3e4c80 0 calc(50% + 1px), transparent 0), linear-gradient(transparent calc(44% - 1px), #3e4c80 0 calc(44% + 1px), transparent 0), #18213f; box-shadow: inset 0 0 0 1px #3e4c80; }
+.submit-wins i.lit::after, .submit-wins i.now::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 1px), #c98a2b 0 calc(50% + 1px), transparent 0), linear-gradient(transparent calc(44% - 1px), #c98a2b 0 calc(44% + 1px), transparent 0), linear-gradient(#ffe9a6, #ffc655); box-shadow: 0 0 16px 2px rgba(255, 196, 86, .5); }
+.submit-wins i.now::after { animation: submitLight .9s .25s cubic-bezier(.3, 0, .2, 1) both; }
+.submit-wins i.now + span { color: #ffd676; font-weight: 700; }
+@keyframes submitLight { 0% { opacity: 0; } 18% { opacity: .55; } 30% { opacity: .2; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .submit-wins i.now::after { animation: none; } }
+.submit-say { margin: 16px 0 0; font-size: 15px; line-height: 1.6; }

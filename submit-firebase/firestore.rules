@@ -1,0 +1,156 @@
+rules_version = '2';
+// 큐티노트 '큐티 제출' 보안 규칙. 파이어베이스 콘솔 → Firestore → 규칙에 그대로 붙여 넣고 게시해요.
+// 고칠 때는 submit-firebase/test/rules.test.mjs를 꼭 돌려 봐요.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function uid() { return request.auth.uid; }
+
+    // 관리자·볼 사람: staff/{로그인 번호}. 처음 비밀번호를 바꾼 뒤(changed)에만 자료가 열려요.
+    function staff() { return get(/databases/$(db)/documents/staff/$(uid())).data; }
+    function isStaff() { return request.auth != null && exists(/databases/$(db)/documents/staff/$(uid())) && staff().get('changed', false) == true && staff().get('off', false) != true; }
+    function isAdmin() { return isStaff() && staff().role == 'admin'; }
+
+    // 내는 사람: 제출 코드를 맞게 넣은 기기. 관리자가 코드를 바꾸면 모두 새 코드를 넣어야 해요.
+    function code() { return get(/databases/$(db)/documents/secret/join).data.code; }
+    function member() { return get(/databases/$(db)/documents/members/$(uid())).data; }
+    function isMember() { return request.auth != null && exists(/databases/$(db)/documents/members/$(uid())) && member().code == code(); }
+    // 명단에 있고 빼지 않은(e) 사람. 관리자는 뺀 사람의 지난 기록도 고칠 수 있어요.
+    function people() { return get(/databases/$(db)/documents/club/roster).data.people; }
+    function onRoster(id) { return id is string && id in people() && !('e' in people()[id]); }
+    function known(id) { return id is string && id in people(); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function at(d) { return timestamp.date(int(d.split('-')[0]), int(d.split('-')[1]), int(d.split('-')[2])); }
+    // 그날이 든 주가 아직 마감 전인지. 기기 시계가 아니라 서버 시각(request.time)으로 봐요.
+    // 마감 = 한 주 첫날 0시(한국)부터 due분. duex에 그 주가 있으면 그 값, shut보다 앞선 주는 이미 닫힌 주. manage/stats.js의 dueAt과 같아야 해요.
+    function open(d) {
+      let m = get(/databases/$(db)/documents/club/main).data;
+      let w = at(d) - duration.value((at(d).dayOfWeek() - m.get('first', 3) + 7) % 7, 'd');
+      let k = w.toMillis() / 86400000;
+      let ex = m.get('duex', {});
+      let n = string(k) in ex ? ex[string(k)] : k < m.get('shut', 0) ? 0 : m.get('due', 9840);
+      return request.time + duration.value(9, 'h') < w + duration.value(n, 'm');
+    }
+    // 한국 날짜로 오늘까지만
+    function day(d) {
+      return d is string && d.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && at(d) <= request.time + duration.value(9, 'h');
+    }
+
+    // 부서 이름·예배 요일(main), 명단(roster), 사진이 차지한 자리(photos)
+    match /club/{doc} {
+      allow read: if isStaff() || (isMember() && doc in ['main', 'roster']);
+      allow create, update: if isAdmin() && doc in ['main', 'roster', 'photos']
+        && (doc != 'main' || (request.resource.data.get('due', 0) is int && request.resource.data.get('due', 0) >= 0 && request.resource.data.get('due', 0) <= 20160))
+        && (doc != 'roster' || (request.resource.data.people is map && request.resource.data.people.size() <= 500));
+    }
+
+    // 제출 코드. 내는 사람과 볼 사람도 읽을 수 없어요.
+    match /secret/join {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code is string && request.resource.data.code.size() >= 8 && request.resource.data.code.size() <= 40;
+    }
+
+    match /members/{id} {
+      allow create, update: if request.auth != null && id == uid()
+        && request.resource.data.keys().hasOnly(['code', 'pid', 'at'])
+        && request.resource.data.code == code()
+        && request.resource.data.at == request.time
+        && (!('pid' in request.resource.data) || onRoster(request.resource.data.pid));
+      allow delete: if request.auth != null && id == uid();
+    }
+
+    // 이 이름을 처음 고른 기기. 다른 기기에서 낸 큐티를 관리자가 알아볼 수 있게 해요.
+    match /claims/{pid} {
+      allow get: if isMember() || isStaff();
+      allow list: if isStaff();
+      allow create: if isMember() && member().pid == pid && request.resource.data.keys().hasOnly(['uids']) && request.resource.data.uids == [uid()];
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['uids']) && request.resource.data.uids is list;
+      allow delete: if isAdmin();
+    }
+
+    // 큐티 글. 낸 사람도 다시 읽을 수 없고, 자기 기기에서 낸 것만 고친 글로 바꿀 수 있어요.
+    match /entries/{id} {
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first'])
+          && d.keys().hasAll(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first'])
+          && d.uid == uid() && d.pid == member().pid && onRoster(d.pid)
+          && str(d.key, 80) && d.key.size() >= 6 && id == d.uid + '_' + d.key
+          && day(d.date) && open(d.date) && str(d.title, 200) && str(d.passage, 120)
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 20000
+          && d.at == request.time;
+      }
+      allow read: if isStaff();
+      allow create: if isMember() && valid() && request.resource.data.first == request.time;
+      allow update: if isMember() && valid() && resource.data.uid == uid() && request.resource.data.first == resource.data.first && open(resource.data.date);
+      // 관리자가 대신 올린 것: 사람·날짜마다 한 장(adm_사람_날짜). 글이나 사진 없이 '냄'만 남길 수도 있어요.
+      allow create, update: if isAdmin() && admin();
+      function admin() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'key', 'pid', 'date', 'title', 'passage', 'text', 'at', 'first', 'photos'])
+          && d.keys().hasAll(['uid', 'key', 'pid', 'date', 'text', 'at', 'photos'])
+          && d.uid == 'adm' && known(d.pid) && day(d.date) && d.key == d.pid + '_' + d.date && id == 'adm_' + d.key
+          && d.text is string && d.text.size() <= 20000 && d.photos is int && d.photos >= 0 && d.photos <= 10
+          && str(d.get('title', ''), 200) && str(d.get('passage', ''), 120);
+      }
+      allow delete: if isAdmin();
+    }
+
+    // 관리자가 대신 올린 큐티 사진. 한 장이 문서 하나예요(무료 요금제에는 파일 저장소가 없어서). 큐티 글과 똑같이 관리자와 볼 사람만 봐요.
+    match /photos/{id} {
+      allow read: if isStaff();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['entry', 'pid', 'date', 'n', 'data', 'w', 'h', 'at'])
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 700000
+        && request.resource.data.entry == 'adm_' + request.resource.data.pid + '_' + request.resource.data.date
+        && known(request.resource.data.pid) && day(request.resource.data.date);
+      allow delete: if isAdmin();
+    }
+
+    // 냄 기록만(글 없음). 사람·달·기기마다 한 장: d = {'16': true}. last = 이번에 바꾼 날. 마감한 주의 날은 못 바꿔요.
+    match /marks/{id} {
+      function shape() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'pid', 'ym', 'd', 'last']) && d.uid == uid()
+          && d.ym is string && d.last is string && day(d.ym + '-' + d.last) && open(d.ym + '-' + d.last) && d.pid is string
+          && id == d.pid + '_' + d.ym + '_' + d.uid
+          && d.d is map && d.d.keys().hasOnly(['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31']);
+      }
+      allow read: if isStaff();
+      allow create: if isMember() && shape() && request.resource.data.pid == member().pid && onRoster(request.resource.data.pid)
+        && request.resource.data.d.keys().hasOnly([request.resource.data.last]);
+      // 이름을 잘못 골라 낸 것을 옮길 때는 옛 이름의 표시를 지우는 것만 돼요.
+      allow update: if isMember() && shape() && resource.data.uid == uid()
+        && request.resource.data.d.diff(resource.data.d).affectedKeys().hasOnly([request.resource.data.last])
+        && (request.resource.data.pid == member().pid
+          || (request.resource.data.d.keys().size() < resource.data.d.keys().size() && resource.data.d.keys().hasAll(request.resource.data.d.keys())));
+      // 관리자가 대신 올린 표시는 adm 장에 따로 남아요.
+      allow create, update: if isAdmin() && request.resource.data.uid == 'adm' && request.resource.data.keys().hasOnly(['uid', 'pid', 'ym', 'd'])
+        && request.resource.data.d is map && known(request.resource.data.pid) && day(request.resource.data.ym + '-01')
+        && id == request.resource.data.pid + '_' + request.resource.data.ym + '_adm';
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']) && resource.data.d.keys().hasAll(request.resource.data.d.keys());
+      allow delete: if isAdmin();
+    }
+
+    // 마감 뒤에 관리자가 고친 자취. 관리자만 봐요.
+    match /late/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['pid', 'date', 'what', 'at']) && request.resource.data.at == request.time && str(request.resource.data.what, 12);
+    }
+
+    // 관리자(admin)는 콘솔에서만 만들고, 볼 사람(viewer)은 관리자가 추가하고 빼요.
+    match /staff/{id} {
+      allow get: if request.auth != null && (id == uid() || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['role', 'name', 'email', 'changed'])
+        && request.resource.data.role == 'viewer' && request.resource.data.changed == false
+        && str(request.resource.data.name, 40) && str(request.resource.data.email, 120);
+      allow update: if request.auth != null && id == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['changed']) && request.resource.data.changed == true;
+      // 볼 사람 빼기(off: true)와 다시 넣기
+      allow update: if isAdmin() && resource.data.role == 'viewer' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['off']) && request.resource.data.off is bool;
+      allow delete: if isAdmin() && resource.data.role == 'viewer';
+    }
+  }
+}

@@ -1,5 +1,5 @@
 /* 큐티노트 — 말씀과 큐티 노트
-   서버·로그인·제출 없이 이 브라우저에만 저장되는 로컬 큐티 앱. */
+   로그인 없이 이 브라우저에만 저장되는 로컬 큐티 앱. (누른 큐티만 보내는 '큐티 제출'은 따로 켠 기기에서만) */
 (function () {
   'use strict';
 
@@ -1533,7 +1533,8 @@
       '<span class="eyebrow">' + (opts.standalone ? '나의 큐티' : '오늘의 큐티') + '</span>' +
       '<span class="save-status" id="saveStatus">' + (opts.isNew ? '새 큐티' : '저장됨') + '</span>' +
       '<span class="note-acts"><button type="button" class="btn quiet small" data-export>저장 · 공유</button>' +
-      '<button type="button" class="btn small" data-share-text aria-label="큐티를 글로 바로 공유">' + ic('share') + '공유</button></span>' +
+      '<button type="button" class="btn small" data-share-text aria-label="큐티를 글로 바로 공유">' + ic('share') + '공유</button>' +
+      (SUBMIT_ON ? '<button type="button" class="btn small submit-btn" data-submit' + (submitReady() ? '' : ' hidden') + '>제출</button>' : '') + '</span>' +
       '</div>' +
       '<input id="noteTitle" class="note-title" type="text" value="' + esc(note.title || '') + '" placeholder="' + esc((opts.sermon && opts.sermon.title) || '제목') + '" maxlength="140" aria-label="큐티 제목">' +
       '<div class="note-meta">' +
@@ -1687,6 +1688,19 @@
         var now = { title: fieldVal('#noteTitle'), date: fieldVal('#noteDate') || note.date, passage: fieldVal('#notePassage') };
         FIELDS.forEach(function (f) { now[f.key] = fieldVal('[data-field="' + f.key + '"]'); });
         shareNoteText(now, opts.sermon);
+      });
+    }
+
+    /* 1.11.0 제출: 누른 이 큐티만 관리자에게 보내요. 먼저 저장해 두니 실패하거나 마감돼도 글이 남아요. */
+    var submitBtn = $('[data-submit]', root);
+    if (submitBtn) {
+      var markSubmit = function () { submitBtn.textContent = submitLabel(note, opts.sermon); };
+      markSubmit();
+      root.addEventListener('input', function () { setTimeout(markSubmit, 0); });
+      submitBtn.addEventListener('click', function () {
+        ctx.flush();
+        if (!submitText(note)) { toast('먼저 큐티 내용을 적어 주세요.'); return; }
+        openSubmit(note, opts.sermon, markSubmit);
       });
     }
 
@@ -2733,6 +2747,7 @@
         '<button type="button" class="btn quiet" data-import>JSON 불러오기</button></div>' +
         '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
 
+        (SUBMIT_ON ? '<h3>큐티 제출</h3>' + submitSectionHtml() : '') +
         '<h3>코드 보관함</h3>' + vaultSectionHtml() +
 
         '<h3>앱</h3>' +
@@ -2741,7 +2756,7 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.10.0)</summary><ul class="cl-list"><li><b>1.10.0</b> <span class="cl-date">2026.12.25</span><ul><li>앱 이름이 ‘큐티노트’로 간단해졌어요. 이제 교회 큐티 앱은 큐티노트 하나예요</li><li>설교 목록과 스크립트를 큐티노트가 직접 보관해요. 새 설교 알림도 이 목록을 보고 와요</li><li>11월 음성 설교 3편(구하라 · 맹렬히 타는 풀무불 · 시험을 이겨라)에도 스크립트가 보여요</li></ul></li><li><b>1.9.0</b> <span class="cl-date">2026.12.25</span><ul><li>음성 설교 재생기의 ♫ 칸을 유튜브 영상처럼 접고 펼칠 수 있어요. 접어도 소리는 그대로 나오고 스크립트·큐티 칸이 넓어져요</li></ul></li><li><b>1.8.9</b> <span class="cl-date">2026.12.25</span><ul><li>뒤로 가기가 화면 왼쪽 위로 왔어요. 설교나 큐티를 보다가 누르면 바로 앞 화면으로 가요. 휴대폰의 뒤로 가기도 똑같이 움직이고, 쓰던 큐티는 저장돼요</li><li>앱 모음에서 열었을 때 왼쪽 가장자리에 있던 손잡이 대신, 첫 화면 왼쪽 위에 ‘앱 모음’이 보여요</li></ul></li><li><b>1.8.8</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일이 아직 없어 스크립트로만 올린 설교는 안내에서 ‘클로바노트에서 듣기’로 바로 갈 수 있어요. 새 창에서 들으면서 큐티를 적어 보세요</li></ul></li><li><b>1.8.7</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일 없이 스크립트만 먼저 올린 설교를 재생기 없이 깔끔하게 볼 수 있어요. 왜 음성이 없는지 안내가 함께 보여요</li></ul></li><li><b>1.8.6</b> <span class="cl-date">2026.12.24</span><ul><li>예전 ‘TW HUB’ 링크로 열었을 때 닫기 버튼이 없는 주소로 가던 것을 고쳤어요. 이제 세종월드교회 앱 모음으로 가요</li></ul></li><li><b>1.8.5</b> <span class="cl-date">2026.12.24</span><ul><li>앱 모음에서 열었을 때 보이는 ‘앱 모음’ 손잡이를 처음부터 가늘게 보여 줘요. 큐티 칸 글자를 가리지 않아요</li></ul></li><li><b>1.8.3</b> <span class="cl-date">2026.12.24</span><ul><li>앱을 켤 때 뜨는 첫 화면이 더 매끄럽게 이어져요. 한 번 켤 때 한 번만 뜨고, 화면이 준비되면 바로 넘어가요</li></ul></li><li><b>1.8.2</b> <span class="cl-date">2026.12.24</span><ul><li>세종월드교회 앱 모음에서 큐티노트를 열면 왼쪽 아래에 ‘앱 모음’ 손잡이가 생겨요. 누르면 앱 모음으로 바로 돌아가요. 쓰던 큐티는 저장된 뒤에 넘어가요</li><li>큐티노트를 따로 열 때는 보이지 않아요</li></ul></li><li><b>1.8.1</b> <span class="cl-date">2026.12.24</span><ul><li>나의 큐티에서 제목 글자를 눌러야만 열리던 것을 고쳤어요. 이제 날짜·내용·빈 곳 어디를 눌러도 바로 열려요</li><li>‘저장’과 ‘삭제’ 단추는 전과 똑같아요</li></ul></li><li><b>1.8.0</b> <span class="cl-date">2026.12.24</span><ul><li>큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 누르면 쓴 큐티가 파일이 아닌 글로 카톡·문자 같은 곳에 바로 보내져요. 적지 않은 칸은 빠져요</li><li>공유 창이 없는 브라우저에서는 글이 복사돼요. 보낼 곳에 붙여넣으면 돼요</li><li>PDF·Word·이미지·옵시디언·구글 문서는 전처럼 ‘저장 · 공유’에 있어요</li></ul></li><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 1.11.0)</summary><ul class="cl-list">' + (SUBMIT_ON ? '<li><b>1.11.0</b> <span class="cl-date">2026.12.25</span><ul><li>쓴 큐티를 부서 관리자에게 바로 내는 ‘큐티 제출’이 생겼어요. 설정에서 부서 코드를 넣으면 켜져요. 큐티 쓰기, 공유, 백업은 그대로예요</li></ul></li>' : '') + '<li><b>1.10.0</b> <span class="cl-date">2026.12.25</span><ul><li>앱 이름이 ‘큐티노트’로 간단해졌어요. 이제 교회 큐티 앱은 큐티노트 하나예요</li><li>설교 목록과 스크립트를 큐티노트가 직접 보관해요. 새 설교 알림도 이 목록을 보고 와요</li><li>11월 음성 설교 3편(구하라 · 맹렬히 타는 풀무불 · 시험을 이겨라)에도 스크립트가 보여요</li></ul></li><li><b>1.9.0</b> <span class="cl-date">2026.12.25</span><ul><li>음성 설교 재생기의 ♫ 칸을 유튜브 영상처럼 접고 펼칠 수 있어요. 접어도 소리는 그대로 나오고 스크립트·큐티 칸이 넓어져요</li></ul></li><li><b>1.8.9</b> <span class="cl-date">2026.12.25</span><ul><li>뒤로 가기가 화면 왼쪽 위로 왔어요. 설교나 큐티를 보다가 누르면 바로 앞 화면으로 가요. 휴대폰의 뒤로 가기도 똑같이 움직이고, 쓰던 큐티는 저장돼요</li><li>앱 모음에서 열었을 때 왼쪽 가장자리에 있던 손잡이 대신, 첫 화면 왼쪽 위에 ‘앱 모음’이 보여요</li></ul></li><li><b>1.8.8</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일이 아직 없어 스크립트로만 올린 설교는 안내에서 ‘클로바노트에서 듣기’로 바로 갈 수 있어요. 새 창에서 들으면서 큐티를 적어 보세요</li></ul></li><li><b>1.8.7</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일 없이 스크립트만 먼저 올린 설교를 재생기 없이 깔끔하게 볼 수 있어요. 왜 음성이 없는지 안내가 함께 보여요</li></ul></li><li><b>1.8.6</b> <span class="cl-date">2026.12.24</span><ul><li>예전 ‘TW HUB’ 링크로 열었을 때 닫기 버튼이 없는 주소로 가던 것을 고쳤어요. 이제 세종월드교회 앱 모음으로 가요</li></ul></li><li><b>1.8.5</b> <span class="cl-date">2026.12.24</span><ul><li>앱 모음에서 열었을 때 보이는 ‘앱 모음’ 손잡이를 처음부터 가늘게 보여 줘요. 큐티 칸 글자를 가리지 않아요</li></ul></li><li><b>1.8.3</b> <span class="cl-date">2026.12.24</span><ul><li>앱을 켤 때 뜨는 첫 화면이 더 매끄럽게 이어져요. 한 번 켤 때 한 번만 뜨고, 화면이 준비되면 바로 넘어가요</li></ul></li><li><b>1.8.2</b> <span class="cl-date">2026.12.24</span><ul><li>세종월드교회 앱 모음에서 큐티노트를 열면 왼쪽 아래에 ‘앱 모음’ 손잡이가 생겨요. 누르면 앱 모음으로 바로 돌아가요. 쓰던 큐티는 저장된 뒤에 넘어가요</li><li>큐티노트를 따로 열 때는 보이지 않아요</li></ul></li><li><b>1.8.1</b> <span class="cl-date">2026.12.24</span><ul><li>나의 큐티에서 제목 글자를 눌러야만 열리던 것을 고쳤어요. 이제 날짜·내용·빈 곳 어디를 눌러도 바로 열려요</li><li>‘저장’과 ‘삭제’ 단추는 전과 똑같아요</li></ul></li><li><b>1.8.0</b> <span class="cl-date">2026.12.24</span><ul><li>큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 누르면 쓴 큐티가 파일이 아닌 글로 카톡·문자 같은 곳에 바로 보내져요. 적지 않은 칸은 빠져요</li><li>공유 창이 없는 브라우저에서는 글이 복사돼요. 보낼 곳에 붙여넣으면 돼요</li><li>PDF·Word·이미지·옵시디언·구글 문서는 전처럼 ‘저장 · 공유’에 있어요</li></ul></li><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
           : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
@@ -2764,6 +2779,7 @@
         });
         $('[data-install]', body).addEventListener('click', function () { expandNotice(); });
         wireVault($('#vaultBox', body));
+        wireSubmit($('#submitBox', body));
       }
     });
   }
@@ -3093,6 +3109,272 @@
     window.addEventListener('online', function () {
       if (vault && vault.error !== 'unknown') { vault.error = ''; vaultSync(); }
     });
+  }
+
+  /* ================= 큐티 제출 (1.11.0) =================
+     누른 큐티 한 편만 부서 관리자에게 보내요. 주고받는 일은 js/submit-api.js, 권한은 submit-firebase/firestore.rules.
+     - js/submit-config.js의 설정값이 비어 있으면 화면 어디에도 제출이 보이지 않아요.
+     - 제출 코드를 넣고 이름을 고른 기기에만 '제출' 단추가 생겨요. 다른 사람 명단은 이 기기에 남기지 않아요.
+     - 여기 적는 것(LS_SUBMIT)은 큐티, JSON 백업, 코드 보관함과 따로예요. */
+  var SUBMIT_ON = !!(window.QT_FIREBASE && window.QTSubmit);
+  var LS_SUBMIT = 'qtlife.submit';
+  var SUBMIT_MAX = 20000;
+  var submit = (function () {
+    try {
+      var v = JSON.parse(localStorage.getItem(LS_SUBMIT) || 'null');
+      if (v && typeof v === 'object') { v.sent = v.sent && typeof v.sent === 'object' ? v.sent : {}; return v; }
+    } catch (e) {}
+    return { sent: {} };
+  })();
+  function saveSubmit() { try { localStorage.setItem(LS_SUBMIT, JSON.stringify(submit)); } catch (e) {} }
+  function submitReady() { return !!(SUBMIT_ON && submit.code && submit.who); }
+  function submitWho() { return submit.who ? submit.who.g + ' ' + submit.who.n : ''; }
+  function submitClub(m) { ['dept', 'base', 'off', 'first', 'due', 'duex', 'shut'].forEach(function (k) { submit[k] = m[k]; }); saveSubmit(); }
+  /* 마감: 한 주(보통 수~화)의 첫날 0시(한국)부터 due분. 화면에 알려 주는 용도이고, 실제로 막는 건 서버 시각을 보는 보안 규칙이에요. */
+  function submitAdd(iso, k) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+  function submitWeek(iso) { return submitAdd(iso, -((weekdayOf(iso) - (submit.first == null ? 3 : submit.first) + 7) % 7)); }
+  function submitDue(iso) {
+    if (!iso || submit.due == null) return Infinity;
+    var t = Date.parse(submitWeek(iso) + 'T00:00:00Z'), k = t / 864e5, x = (submit.duex || {})[k];
+    return x == null && k < (submit.shut || 0) ? 0 : t + (x == null ? submit.due : x) * 60000 - 9 * 36e5;
+  }
+  function submitClosed(iso) { return Date.now() >= submitDue(iso); }
+  function submitClock(t) { var x = new Date(t + 9 * 36e5).toISOString(); return +x.slice(5, 7) + '월 ' + +x.slice(8, 10) + '일(' + '일월화수목금토'.charAt(new Date(t + 9 * 36e5).getUTCDay()) + ') ' + x.slice(11, 16); }
+  function submitLeft(t) {
+    var n = Math.floor((t - Date.now()) / 60000), d = Math.floor(n / 1440), h = Math.floor(n % 1440 / 60);
+    return n < 1 ? '1분도 안 남았어요' : (d ? d + '일' + (h ? ' ' + h + '시간' : '') : h ? h + '시간' + (n % 60 ? ' ' + n % 60 + '분' : '') : n + '분') + ' 남았어요';
+  }
+  /* 그날 예배가 있는지. 모르면(아직 못 받았으면) 있다고 봐요. */
+  function submitDay(iso) {
+    if (submit.off && Object.prototype.hasOwnProperty.call(submit.off, iso)) return !submit.off[iso];
+    return !submit.base || !submit.base.length || !!submit.base[weekdayOf(iso)];
+  }
+
+  function submitParts(note) {
+    return QTExport.sections.filter(function (x) { return String(note[x[0]] || '').trim(); });
+  }
+  function submitText(note) {
+    return submitParts(note).map(function (x) { return '[' + x[1] + ']\n' + String(note[x[0]]).replace(/\r\n/g, '\n').trim(); }).join('\n\n');
+  }
+  function submitTitle(note, sermon) { return (String(note.title || '').trim() || (sermon && sermon.title) || '').slice(0, 200); }
+  function submitSig(note, sermon) {
+    var t = [submit.who && submit.who.id, note.date, note.passage, submitTitle(note, sermon), submitText(note)].join('\u0001'), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return t.length + '.' + h.toString(36);
+  }
+  function submitLabel(note, sermon) {
+    var was = submit.sent[note.id];
+    if (was && was.sig === submitSig(note, sermon)) return '제출함';
+    return submitClosed(note.date) ? '마감됨' : was ? '다시 제출' : '제출';
+  }
+  function submitErrorText(code) {
+    if (navigator.onLine === false) return '인터넷에 연결된 뒤 다시 눌러 주세요. 쓴 큐티는 그대로 있어요.';
+    return {
+      code: '코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.',
+      full: '오늘 보낼 수 있는 양이 다 찼어요. 쓴 큐티는 그대로 있으니 내일 다시 내 주세요.',
+      'long': '큐티가 너무 길어요. ' + SUBMIT_MAX.toLocaleString('ko-KR') + '자까지 낼 수 있어요.',
+      denied: '큐티를 받지 못했어요. 마감이 지났을 수 있어요. 휴대폰 시각이 맞는지 보고, 그래도 안 되면 관리자에게 알려 주세요. 쓴 큐티는 그대로 있어요.'
+    }[code] || '냈는지 확인하지 못했어요. 쓴 큐티는 그대로 있어요. 다시 눌러도 두 번 들어가지 않아요.';
+  }
+
+  function submitSectionHtml() {
+    if (!submitReady()) {
+      return '<div id="submitBox"><p>쓴 큐티를 부서 관리자에게 바로 낼 수 있어요. 부서에서 받은 제출 코드를 넣어 주세요.</p>' +
+        '<div class="vault-join submit-join"><input id="submitCodeIn" class="author-input" type="text" maxlength="40" placeholder="제출 코드" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="제출 코드 입력">' +
+        '<button type="button" class="btn quiet small" data-submit-join>코드 넣기</button></div>' +
+        '<p class="vault-status err" id="submitMsg" role="alert"></p></div>';
+    }
+    return '<div id="submitBox"><div class="field-row"><div><div class="label">' + esc(submitWho()) + '</div>' +
+      '<div class="desc">큐티 화면의 ‘제출’을 누르면 그 큐티만 ' + esc(submit.dept || '부서') + ' 관리자에게 가요</div></div>' +
+      '<button type="button" class="btn quiet small" data-submit-name>이름 바꾸기</button></div>' +
+      '<div class="sheet-actions" style="justify-content:flex-start;margin-top:10px">' +
+      '<button type="button" class="btn quiet small" data-submit-leave>이 기기에서 제출 끄기</button></div></div>';
+  }
+  function wireSubmit(box) {
+    if (!box) return;
+    var q = function (s) { return box.querySelector(s); };
+    var join = q('[data-submit-join]');
+    if (join) {
+      var input = q('#submitCodeIn'), msg = q('#submitMsg');
+      var go = function () {
+        var code = input.value.normalize('NFC').replace(/\s+/g, '').toLowerCase();
+        if (!code) { input.focus(); msg.textContent = '제출 코드를 적어 주세요.'; return; }
+        if (join.disabled) return;
+        join.disabled = true; join.textContent = '확인 중…'; msg.textContent = '';
+        QTSubmit.join(code).then(function (d) {
+          submit.code = code; submitClub(d.main);
+          if (box.isConnected) openSubmitName(d.people);
+        }).catch(function (e) {
+          join.disabled = false; join.textContent = '코드 넣기';
+          msg.textContent = e.code === 'code' || e.code === 'full' ? submitErrorText(e.code) : '지금은 서버에 닿지 않아요. 잠시 뒤 다시 해 주세요.';
+        });
+      };
+      join.addEventListener('click', go);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    }
+    var name = q('[data-submit-name]');
+    if (name) name.addEventListener('click', function () { name.disabled = true; loadSubmitNames(); });
+    var leave = q('[data-submit-leave]');
+    if (leave) leave.addEventListener('click', function () {
+      submit = { sent: submit.sent }; saveSubmit(); refreshSubmitButton();
+      openSettings(); toast('이 기기에서 제출을 껐어요. 이미 낸 큐티는 관리자에게 그대로 있어요.', 4200);
+    });
+  }
+  function loadSubmitNames(after) {
+    QTSubmit.names().then(function (d) { submitClub(d.main); openSubmitName(d.people, after); })
+      .catch(function (e) {
+        if (e.code === 'denied') { submitLost(); return; }
+        if (!after) openSettings();
+        toast('지금은 서버에 닿지 않아요. 잠시 뒤 다시 해 주세요.', 4200);
+      });
+  }
+  /* 관리자가 코드를 바꿨으면 새 코드를 다시 받아요. */
+  function submitLost() {
+    submit.code = ''; saveSubmit(); refreshSubmitButton(); openSettings();
+    toast('제출 코드가 바뀌었어요. 설정의 ‘큐티 제출’에 새 코드를 넣어 주세요.', 5600);
+  }
+  function openSubmitName(people, after) {
+    var groups = [];
+    people.forEach(function (p) { if (groups.indexOf(p.g) < 0) groups.push(p.g); });
+    if (!people.length) {
+      openSheet({ title: '아직 명단이 없어요', body: '<p style="margin-top:0">관리자가 명단에 이름을 넣은 뒤 다시 해 주세요.</p>' });
+      return;
+    }
+    openSheet({
+      title: '내 이름 고르기',
+      body: '<p style="margin-top:0">한 번만 고르면 이 기기에서는 계속 이 이름으로 내요.</p>' +
+        '<div class="submit-pick"><label><span>기수</span><select id="submitGroup"><option value="">고르기</option>' +
+        groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select></label>' +
+        '<label><span>이름</span><select id="submitPerson" disabled><option value="">기수를 먼저 골라 주세요</option></select></label></div>' +
+        '<p class="submit-warn" id="submitWarn" role="alert" hidden>이 이름은 다른 기기에서 이미 쓰고 있어요. 내 이름이 맞으면 한 번 더 눌러 주세요. 관리자에게는 새 기기로 보여요.</p>' +
+        '<p class="vault-status err" id="submitErr" role="alert"></p>' +
+        '<div class="sheet-actions"><button type="button" class="btn" data-submit-save disabled>이 이름으로 하기</button></div>',
+      onMount: function (body) {
+        var g = $('#submitGroup', body), n = $('#submitPerson', body), ok = $('[data-submit-save]', body), warn = $('#submitWarn', body), err = $('#submitErr', body), sure = '';
+        var fill = function () {
+          var list = people.filter(function (p) { return p.g === g.value; });
+          n.innerHTML = '<option value="">' + (g.value ? '고르기' : '기수를 먼저 골라 주세요') + '</option>' +
+            list.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.n) + '</option>'; }).join('');
+          n.disabled = !g.value; ok.disabled = true; warn.hidden = true;
+        };
+        g.addEventListener('change', fill);
+        n.addEventListener('change', function () { ok.disabled = !n.value; warn.hidden = true; err.textContent = ''; });
+        if (submit.who && people.some(function (p) { return p.id === submit.who.id; })) {
+          g.value = submit.who.g; fill(); n.value = submit.who.id; ok.disabled = !n.value;
+        }
+        ok.addEventListener('click', function () {
+          var p = people.filter(function (x) { return x.id === n.value; })[0];
+          if (!p || ok.disabled) return;
+          ok.disabled = true; g.disabled = n.disabled = true; ok.textContent = '확인 중…'; err.textContent = '';
+          var back = function () { ok.disabled = g.disabled = n.disabled = false; ok.textContent = '이 이름으로 하기'; };
+          (sure === p.id ? Promise.resolve(false) : QTSubmit.taken(p.id)).then(function (other) {
+            if (other) { sure = p.id; warn.hidden = false; back(); return; }
+            return QTSubmit.pick(submit.code, p.id).then(function () {
+              submit.who = { id: p.id, g: p.g, n: p.n }; saveSubmit(); refreshSubmitButton();
+              if (!ok.isConnected) return;
+              closeSheet();
+              if (after) setTimeout(after, 60);
+              else toast(submitWho() + ' 이름으로 정했어요. 큐티 화면 위의 ‘제출’을 누르면 돼요.', 4600);
+            });
+          }).catch(function (e) { back(); err.textContent = e.code === 'full' ? submitErrorText('full') : '지금은 서버에 닿지 않아요. 잠시 뒤 다시 해 주세요.'; });
+        });
+      }
+    });
+  }
+  /* 큐티를 쓰는 중에 설정에서 켜거나 끄면, 쓰던 화면은 그대로 두고 단추만 맞춰요. */
+  function refreshSubmitButton() {
+    var acts = $('#main .note-acts'), have = $('#main [data-submit]');
+    if (!acts || !have) return;
+    have.hidden = !submitReady();
+    if (submitReady() && state.editing) {
+      var note = state.editing.note;
+      have.textContent = submitLabel(note, state.sermons.filter(function (s) { return s.videoId === note.sermonId; })[0]);
+    }
+  }
+
+  function openSubmit(note, sermon, done, fresh) {
+    var was = submit.sent[note.id], same = was && was.sig === submitSig(note, sermon), late = note.date > todayISO(), due = submitDue(note.date), shut = submitClosed(note.date), key = (was && was.key) || note.id;
+    // 관리자가 마감을 늦추거나 당겼을 수 있으니, 열 때마다 새로 받아서 달라졌으면 다시 보여 줘요.
+    var renew = function (el) {
+      if (fresh) return;
+      QTSubmit.plan().then(function (m) { submitClub(m); if (done) done(); if (el.isConnected && !el.querySelector('[data-busy]') && submitDue(note.date) !== due) openSubmit(note, sermon, done, true); }, function () { });
+    };
+    if (shut) {
+      openSheet({
+        title: '마감됨',
+        body: '<p style="margin-top:0">' + esc(fmtKo(note.date)) + ' 큐티는 ' + (due ? '<b>' + submitClock(due) + '</b>에 ' : '이미 ') + '마감돼서 이제 낼 수 없어요. 쓴 큐티는 이 기기에 그대로 있어요.</p>' +
+          (was ? '<p class="export-note">' + (same ? '마감 전에 잘 냈어요.' : '마감 전에 낸 글은 관리자에게 그대로 있고, 그 뒤에 고친 글은 가지 않았어요.') + '</p>' : '<p class="export-note">날짜가 잘못됐으면 큐티 위쪽에서 고친 뒤 다시 눌러 주세요.</p>') +
+          '<div class="sheet-actions"><button type="button" class="btn" data-submit-cancel>확인</button></div>',
+        onMount: function (body) { $('[data-submit-cancel]', body).addEventListener('click', closeSheet); renew($('[data-submit-cancel]', body).parentNode.parentNode.firstElementChild); }
+      });
+      return;
+    }
+    // 마감한 주에 냈던 큐티의 날짜를 새 주로 고쳤으면, 전에 낸 것은 그대로 두고 새로 내요.
+    if (was && was.date !== note.date && submitClosed(was.date)) { key = note.id + '_' + note.date; was = null; same = false; }
+    openSheet({
+      title: was ? '다시 낼까요?' : '이 큐티를 낼까요?',
+      body: '<p style="margin-top:0"><b>' + esc(submitTitle(note, sermon) || '제목 없는 큐티') + '</b> 한 편을 <b>' + esc(submit.dept || '부서') + ' 관리자</b>에게 보내요. 다른 큐티는 보내지 않아요.</p>' +
+        '<dl class="submit-info"><div><dt>이름</dt><dd>' + esc(submitWho()) + ' <button type="button" class="linkish" data-submit-change>바꾸기</button></dd></div>' +
+        '<div><dt>예배 날짜</dt><dd>' + esc(fmtKo(note.date)) + '</dd></div>' +
+        (due < Infinity && !late ? '<div><dt>마감</dt><dd>' + submitClock(due) + '<br><span class="submit-left">' + submitLeft(due) + '</span></dd></div>' : '') +
+        '<div><dt>보내는 칸</dt><dd>' + esc(submitParts(note).map(function (x) { return x[1]; }).join(', ')) + '</dd></div></dl>' +
+        (late ? '<p class="submit-warn">아직 오지 않은 날짜라 낼 수 없어요. 큐티 위쪽에서 날짜를 고쳐 주세요.</p>'
+          : submitDay(note.date) ? '' : '<p class="submit-warn">예배가 없는 날이라 관리자에게 가지만 횟수에는 안 들어가요. 날짜가 다르면 큐티 위쪽에서 고쳐 주세요.</p>') +
+        (was ? '<p class="export-note">' + esc(hhmm(was.at)) + '에 냈어요. ' + (same ? '그 뒤로 바뀐 글이 없어요.' : '다시 내면 전에 낸 글이 지금 글로 바뀌어요.') + '</p>' : '') +
+        '<p class="vault-status err" id="submitErr" role="alert"></p>' +
+        '<div class="sheet-actions"><button type="button" class="btn quiet" data-submit-cancel>취소</button>' +
+        '<button type="button" class="btn" data-submit-go' + (late ? ' disabled' : '') + '>' + (was ? '다시 제출' : '제출') + '</button></div>',
+      onMount: function (body) {
+        renew($('.submit-info', body));
+        var go = $('[data-submit-go]', body), err = $('#submitErr', body), label = go.textContent, busy = false;
+        $('[data-submit-cancel]', body).addEventListener('click', closeSheet);
+        $('[data-submit-change]', body).addEventListener('click', function (e) {
+          if (busy) return;
+          e.target.disabled = true;
+          loadSubmitNames(function () { openSubmit(note, sermon, done); });
+        });
+        go.addEventListener('click', function () {
+          if (busy) return;
+          var n = { key: key, pid: submit.who.id, date: note.date, title: submitTitle(note, sermon), passage: String(note.passage || '').slice(0, 120), text: submitText(note) }, sig = submitSig(note, sermon);
+          if (n.text.length > SUBMIT_MAX) { err.textContent = submitErrorText('long'); return; }
+          busy = true; go.disabled = true; $('.submit-info dt', body).setAttribute('data-busy', ''); go.textContent = '보내는 중…'; err.textContent = '';
+          var keepOld = !!was && Object.keys(submit.sent).some(function (k) { var o = submit.sent[k]; return k !== note.id && o.pid === was.pid && o.date === was.date && o.uid === was.uid; });
+          QTSubmit.send(n, was || null, keepOld).then(function (d) {
+            submit.sent[note.id] = { sig: sig, at: nowISO(), pid: n.pid, date: n.date, uid: d.uid, key: key }; saveSubmit();
+            if (done) done();
+            if (body.isConnected && $('#sheet').open && go.isConnected) showSubmitDone(body, n, d.again);
+            else toast(d.again ? '고친 큐티로 바꿔 냈어요.' : '큐티를 냈어요.', 4200);
+          }).catch(function (e) {
+            busy = false; if (body.querySelector('[data-busy]')) body.querySelector('[data-busy]').removeAttribute('data-busy');
+            var here = go.isConnected && $('#sheet').open;
+            if (here) { go.disabled = false; go.textContent = label; }
+            if (e.code !== 'denied') { if (here) err.textContent = submitErrorText(e.code); else toast(submitErrorText(e.code), 5600); return; }
+            // 막혔으면 까닭을 알아봐요: 코드가 바뀌었는지, 명단에서 빠졌는지
+            QTSubmit.names().then(function (c) {
+              submitClub(c.main);
+              if (submitClosed(n.date)) { if (here) openSubmit(note, sermon, done); else toast('마감됐어요. 쓴 큐티는 그대로 있어요.', 5600); return; }
+              if (c.people.some(function (p) { return p.id === n.pid; })) { if (here) err.textContent = submitErrorText('denied'); else toast(submitErrorText('denied'), 5600); return; }
+              toast('명단에서 이 이름을 찾지 못했어요. 이름을 다시 골라 주세요.', 4600);
+              openSubmitName(c.people, function () { openSubmit(note, sermon, done); });
+            }, function (x) { if (x.code === 'denied') submitLost(); else if (here) err.textContent = submitErrorText(x.code); });
+          });
+        });
+      }
+    });
+  }
+  /* 내고 나면 이번 주 내 창문 가운데 그날 창에 불이 켜져요. 이 기기에서 낸 것만 보여 줘요. */
+  function showSubmitDone(body, n, again) {
+    var add = submitAdd, start = submitWeek(n.date), days = [], lit = {};
+    for (var i = 0; i < 7; i++) if (submitDay(add(start, i)) || add(start, i) === n.date) days.push(add(start, i));
+    Object.keys(submit.sent).forEach(function (k) { if (submit.sent[k].pid === n.pid) lit[submit.sent[k].date] = 1; });
+    var count = days.filter(function (d) { return lit[d]; }).length, day = weekdayOf(n.date) === 0 ? '주일' : '일월화수목금토'.charAt(weekdayOf(n.date)) + '요일';
+    $('#sheetTitle').textContent = again ? '고친 큐티로 바꿨어요' : '큐티를 냈어요';
+    body.innerHTML = '<div class="submit-night" role="img" aria-label="' + esc(day + ' 창에 불이 켜졌어요. 이 주 ' + days.length + '개 가운데 ' + count + '개') + '"><div class="submit-wins">' +
+      days.map(function (d) { return '<div><i class="' + (d === n.date ? 'now' : lit[d] ? 'lit' : '') + '"></i><span>' + (weekdayOf(d) === 0 ? '주일' : '일월화수목금토'.charAt(weekdayOf(d))) + '</span></div>'; }).join('') +
+      '</div></div><p class="submit-say"><b>' + day + ' 창에 불이 켜졌어요.</b> ' + (count === days.length ? '이 주 창이 모두 환해요.' : '이 주 ' + days.length + '개 가운데 ' + count + '개째예요.') + '</p>' +
+      '<div class="sheet-actions"><button type="button" class="btn" data-submit-ok>확인</button></div>';
+    var ok = $('[data-submit-ok]', body);
+    ok.addEventListener('click', closeSheet); ok.focus({ preventScroll: true });
   }
 
   /* ================= 백업 / 불러오기 ================= */
