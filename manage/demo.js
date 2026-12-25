@@ -23,26 +23,30 @@
       if (rnd() < base + grow && !(d === now && rnd() < .5)) put(id, d, i % 7 === 6 ? 'adm' : 'dev' + id, i % 7 === 6 ? { title: '', passage: '', text: '' } : null);
     }
   });
-  var code = 'DEMA22', staff = [{ id: 'v1', role: 'viewer', name: '예시 볼 사람', email: 'viewer@example.com', changed: true }], photos = {}, claims = {}, mine = {};
-  Object.keys(people).forEach(function (id) { claims[id] = ['dev' + id]; });
+  Object.keys(people).forEach(function (id, i) { people[id].t = i % 8 === 0 ? '기수장' : '성도'; });
+  var code = 'DEMA22', US = /demo=us/.test(location.search), staff = [{ id: 'boss', role: 'admin', n: '예시 관리자', t: '간사' }, { id: 'demo3', role: 'viewer', n: people.demo3.n, t: '성도' }], photos = {}, links = {}, mine = {};
+  Object.keys(people).forEach(function (id, i) { if (i % 6) links[id] = true; });
+  var my = US ? { n: people.demo9.n, t: people.demo9.t } : { n: '예시 관리자', t: '간사' }, cur = 'demo', depts = [{ did: 'demo', dept: main.dept, pid: US ? 'demo9' : 'boss', role: US ? '' : 'admin', code: code, g: US ? people.demo9.g : '', n: my.n }];
   var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
   /* ?demo 는 관리자용, ?demo=us 는 부서원용 */
-  function side(asUs) { var onUser, me = asUs ? { role: 'member', changed: true, pid: 'demo9' } : { role: 'admin', changed: true }; return {
-    demo: true, us: asUs, signup: function () { return wait(); }, found: function () { return wait(); }, rand: function (k) { return Math.random().toString(36).slice(2, 2 + k).padEnd(k, 'x'); },
-    start: function (cb) { onUser = cb; setTimeout(function () { cb({ uid: 'demo', email: 'admin@example.com' }); }, 0); return wait(); },
-    login: function () { onUser({ uid: 'demo', email: 'admin@example.com' }); return wait(); }, logout: function () { onUser(null); return wait(); }, reset: function () { return wait(); },
-    join: function (pin) { return pin === code ? this.names() : new Promise(function (_, no) { setTimeout(function () { no({ code: 'code' }); }, 300); }); }, names: function () { return wait({ main: copy(main), gone: [], people: Object.keys(people).map(function (id) { var p = people[id]; return { id: id, g: p.g, n: p.n, x: p.x || '', o: p.o || 0 }; }) }); }, taken: function () { return wait({}); },
-    did: function () { return 'demo'; }, depts: function () { var p = people[me.pid] || {}; return asUs ? [{ did: 'demo', code: code, dept: main.dept, g: p.g || '', n: p.n || '', on: true }] : []; }, hop: function () { onUser({ uid: 'demo' }); },
-    pick: function (p) { me.pid = p.id; onUser({ uid: 'demo' }); return wait(); }, add: function (v) { var id = 'demo' + (++n); people[id] = { g: v.g, n: v.n, x: v.x || '', s: S.weekStart(now, 3), o: 99 }; return this.pick({ id: id }); }, rename: function (v) { Object.assign(people[me.pid], v); onUser({ uid: 'demo' }); return wait(); }, leave: function () { onUser(null); },
-    me: function () { return wait(me); }, password: function () { return wait(); },
-    club: function () { return wait({ main: copy(main), people: copy(people) }); }, begin: function () { return wait(); },
+  var no = function (c) { return new Promise(function (_, f) { setTimeout(function () { f({ code: c }); }, 300); }); }, rec = function (d) { return depts.filter(function (x) { return x.did === (d || cur); })[0] || null; }, rand = function (k) { return Math.random().toString(36).slice(2, 2 + k).padEnd(k, 'x'); };
+  window.QTNet = {
+    TITLES: ['전도사', '간사', '교사', '기수장', '성도'], rand: rand, me: function () { return my; }, setMe: function (n, t) { my = { n: n, t: t }; return true; }, rec: rec, depts: function () { return depts.filter(function (x) { return !x.out; }); }, cur: function () { return rec() && !rec().out ? cur : ''; }, use: function (d) { cur = d; }, put: function (v) { Object.assign(rec(v.did), v); }, onChange: function () { },
+    search: function (q) { return wait([{ did: 'demo', name: main.dept, place: '예시교회' }, { did: 'x1', name: '찬양팀', place: '예시교회' }].filter(function (x) { return (x.name + x.place).indexOf(q.replace(/\s/g, '')) >= 0; })); },
+    found: function () { return no('demo'); }, join: function (c) { return c === code ? wait({ did: 'demo', back: true }) : no('code'); }, taken: function () { return wait({}); }, enlist: function () { return wait(); }, open: function () { return wait(rec().role); },
+    spread: function (g) { var r = rec(), p = people[r.pid]; if (p) { p.n = my.n; p.t = my.t; if (g) p.g = r.g = g; } r.n = my.n; return wait([]); }, leave: function (d) { rec(d).out = true; cur = ''; return wait(); }, forget: function () { my = null; depts = []; cur = ''; },
+    backup: { state: function () { return ''; }, pack: function () { return '{}'; }, load: function () { return 0; }, saved: function () { }, fileAt: function () { return ''; }, vault: function () { return null; }, near: function () { return ''; }, make: function () { return no('net'); }, link: function () { return no('vcode'); }, sync: function () { return wait(0); }, unlink: function () { }, follow: function () { return wait(0); } }
+  };
+  /* ?demo 는 관리자, ?demo=us 는 부서원 */
+  function side(asUs) { return {
+    demo: true, us: asUs, rand: rand,
+    club: function () { return wait({ main: copy(main), people: copy(people) }); }, begin: function () { return wait(); }, sign: function () { return wait(); }, links: function () { return wait(copy(links)); }, unlink: function (p) { delete links[p]; return wait(); }, addMe: function (g) { people[rec().pid] = { g: g, n: my.n, t: my.t, x: '', s: first, o: 99 }; rec().g = g; return wait(); },
     saveMain: function (p) { Object.assign(main, copy(p)); return wait(); }, setDue: function (k, n) { if (n == null) delete main.duex[k]; else main.duex[k] = n; return wait(); }, late: function (a, b) { return wait(late.filter(function (x) { return x.date >= a && x.date <= b; })); },
     setOff: function (d, v, l) { if (l) late.push({ pid: '', date: d, what: 'plan', at: new Date() }); if (v == null) delete main.off[d]; else main.off[d] = v; return wait(); },
     savePeople: function (l) { l.forEach(function (x) { if (x[1]) people[x[0]] = copy(x[1]); else delete people[x[0]]; }); return wait(); },
     code: function () { return wait(code); }, setCode: function () { code = 'NEW' + Math.random().toString(36).replace(/[^2-9a-hjkmnp-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'A'); return wait(code); },
-    own: function (d) { return wait(mine[me.pid + d] || null); }, turnIn: function (o, step) { o.photos.forEach(function (x, i) { step(i + 1); }); mine[me.pid + o.date] = { text: o.text, photos: o.photos }; photos['devus' + '_' + me.pid + o.date] = o.photos.map(function (x, i) { return { n: i, w: x.w, h: x.h, bytes: x.bytes }; }); put(me.pid, o.date, 'devus', { title: '', passage: '', text: o.text, photos: o.photos.length, at: new Date(), first: new Date() }); return wait(); },
+    own: function (d) { return wait(mine[rec().pid + d] || null); }, turnIn: function (o, step) { o.photos.forEach(function (x, i) { step(i + 1); }); mine[rec().pid + o.date] = { text: o.text, photos: o.photos }; photos['devus' + '_' + rec().pid + o.date] = o.photos.map(function (x, i) { return { n: i, w: x.w, h: x.h, bytes: x.bytes }; }); put(rec().pid, o.date, 'devus', { title: '', passage: '', text: o.text, photos: o.photos.length, at: new Date(), first: new Date() }); return wait(); },
     marks: function (yms) { return wait(yms.map(function (ym) { return Object.keys(marks).map(function (k) { return marks[k]; }).filter(function (k) { return k.ym === ym; }).map(copy); })); },
-    claims: function () { return wait(copy(claims)); }, trust: function (p, u) { claims[p] = u; return wait(); },
     entries: function (pid, d) { return wait(entries.filter(function (e) { return e.pid === pid && e.date === d; }).sort(function (a, b) { return b.at - a.at; })); },
     range: function (a, b) { return wait(entries.filter(function (e) { return e.date >= a && e.date <= b; })); },
     photos: function (id) { return wait(photos[id] || []); },
@@ -57,9 +61,7 @@
     },
     remove: function (e, last, l) { if (l) late.push({ pid: e.pid, date: e.date, what: 'del', at: new Date() }); entries = entries.filter(function (x) { return x.id !== e.id; }); delete photos[e.id]; if (last) delete marks[e.pid + '_' + e.date.slice(0, 7) + '_' + e.uid].d[e.date.slice(8)]; return wait(); },
     dropPhotos: function (ym, l, step) { l.forEach(function (p) { photos[p.entry] = []; }); if (step) step(l.length); return wait(); },
-    staff: function () { return wait([{ id: 'demo', role: 'admin', changed: true }].concat(copy(staff))); },
-    addViewer: function (n, e) { staff.push({ id: 'v' + (staff.length + 1), role: 'viewer', name: n, email: e, changed: false }); return wait(); },
-    setViewer: function (id, on) { staff.forEach(function (x) { if (x.id === id) x.off = !on; }); return wait(); }
+    staff: function () { return wait(copy(staff)); }, setRole: function (p, role) { staff = staff.filter(function (x) { return x.id !== p.id; }); if (role) staff.push({ id: p.id, role: role, n: p.n, t: p.t || '성도' }); return wait(); }
   }; }
   window.QTSides = { admin: side(false), us: side(true) };
 })();
