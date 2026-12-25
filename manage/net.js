@@ -101,6 +101,8 @@
     setMe: function (n, t) { if (!box) box = { v: 1, depts: [], cur: '' }; box.n = n; box.t = t; box.meUp = now(); return save(); },
     depts: live, cur: function () { return rec() && !rec().out ? box.cur : ''; },
     use: function (did) { box.cur = did; write(MY, box); },
+    /* 목록 순서. 나온 부서는 뒤에 그대로 둬요 */
+    sort: function (ids) { var i = function (x) { var k = ids.indexOf(x.did); return k < 0 ? 999 : k; }; box.depts.sort(function (a, b) { return i(a) - i(b); }); return save(); },
 
     /* ---------- 부서 찾기, 만들기, 들어가기 ---------- */
     search: function (q) {
@@ -205,7 +207,7 @@
       follow: function () { var n = this.near(); if (vt && vt.err === 'vcode' && n && n !== vt.code) return this.link(n); return sync(); }
     },
     /* 이 기기에서 나를 지워요. 서버의 기록은 그대로예요. */
-    forget: function () { box = null; keep(null); try { Object.keys(localStorage).forEach(function (k) { if (k === MY || /^qt-us/.test(k) || k === 'qt-manage-side' || k === 'qt-manage-who' || k === 'qt-manual') localStorage.removeItem(k); }); } catch (e) { } }
+    forget: function () { box = null; keep(null); try { Object.keys(localStorage).forEach(function (k) { if (k === MY || /^qt-us/.test(k) || k === 'qt-manage-side' || k === 'qt-manage-who' || k === 'qt-manual' || k === 'qt-notice') localStorage.removeItem(k); }); } catch (e) { } }
   };
   window.addEventListener('storage', function (e) { if (e.key === MY && e.newValue) { var v = read(MY); if (v && v.n) box = v; } });      // 다른 창에서 바꾼 것 따라가기
 })();

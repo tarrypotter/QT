@@ -24,7 +24,7 @@
     roster: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.6-3.600 3-5.500 6.500-5.500s5.900 1.900 6.500 5.500M15.500 5.300a3.400 3.400 0 0 1 0 6.400M18 14.900c2 .7 3.200 2.400 3.600 5.100"/>', code: '<circle cx="8" cy="15.500" r="4"/><path d="m11 12.500 8.500-8.500M16 7.500l3 3M13.500 10l2 2"/>',
     view: '<path d="M2.500 12c2.300-4.300 5.500-6.500 9.500-6.500s7.200 2.200 9.500 6.500c-2.300 4.300-5.500 6.500-9.500 6.500S4.800 16.300 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', due: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.500 2.200"/>', plan: '<path d="M4 6h16v14.500H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8M8 14.500h2.500v2.500H8z"/>',
     people: '<circle cx="10" cy="8" r="4"/><path d="M3 20.500c.7-4 3.300-6 7-6 1.400 0 2.700.3 3.700.9M18 13.500v7M14.500 17h7"/>', files: '<path d="M3.500 5h17v14h-17zM3.500 15.500l4.500-4 4 3.500 3-2.500 5.500 4"/><circle cx="15.500" cy="9" r="1.300"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    backup: '<path d="M4 9.500h16V20H4zM3 5h18v4.500H3zM9.500 13.500h5"/>', manual: '<path d="M12 6.500C10 5 7.300 4.500 3.500 4.500v13.500c3.800 0 6.500.5 8.500 2 2-1.500 4.700-2 8.500-2V4.500c-3.800 0-6.500.5-8.500 2zM12 6.500V20"/>', leave: '<path d="M13.500 4H5v16h8.500M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', side: '<path d="M4 8.500h15M15.500 5 19 8.500 15.500 12M20 15.500H5M8.500 12 5 15.500 8.500 19"/>', copy: '<path d="M8.500 8.500h11.500v12H8.500zM15.500 8.500v-5H4v12h4.500"/>', find: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'
+    backup: '<path d="M4 9.500h16V20H4zM3 5h18v4.500H3zM9.500 13.500h5"/>', manual: '<path d="M12 6.500C10 5 7.300 4.500 3.500 4.500v13.500c3.800 0 6.500.5 8.500 2 2-1.500 4.700-2 8.500-2V4.500c-3.800 0-6.500.5-8.500 2zM12 6.500V20"/>', leave: '<path d="M13.500 4H5v16h8.500M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', side: '<path d="M4 8.500h15M15.500 5 19 8.500 15.500 12M20 15.500H5M8.500 12 5 15.500 8.500 19"/>', copy: '<path d="M8.500 8.500h11.500v12H8.500zM15.500 8.500v-5H4v12h4.500"/>', rooms: '<path d="M3.500 11 12 4l8.500 7M5.500 9.500V20h13V9.500M9 13h6v4H9zM12 13v4M9 15h6"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', up: '<path d="m5.500 14.500 6.500-6.500 6.500 6.500"/>', down: '<path d="m5.500 9.500 6.500 6.500 6.500-6.500"/>', notice: '<path d="M4 10v4h3.500l9 5V5l-9 5zM19.500 9.500c1 1.400 1 3.600 0 5M8 14.500V20h3v-3.800"/>', phone: '<path d="M7 2.500h10v19H7zM10.500 18.500h3"/>', find: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'
   };
   function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
@@ -38,12 +38,13 @@
 
   /* ---------- 창 ---------- */
   function open(title, html, on) {
-    $('#dlgT').textContent = title; $('#dlgB').innerHTML = html; dlg.className = '';
+    $('#dlgT').textContent = title; $('#dlgB').innerHTML = html; dlg.className = ''; dlg.removeAttribute('style'); $('#barDept').setAttribute('aria-expanded', 'false');
     if (!dlg.open) dlg.showModal(); $('#dlgB').scrollTop = 0;
     if (on) on($('#dlgB'));
   }
   function close() { if (dlg.open) dlg.close(); }
-  dlg.addEventListener('close', function () { $('#dlgB').innerHTML = ''; });
+  addEventListener('resize', function () { if (dlg.open && dlg.classList.contains('fall')) close(); });
+  dlg.addEventListener('close', function () { $('#dlgB').innerHTML = ''; $('#barDept').setAttribute('aria-expanded', 'false'); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg && !dlg.classList.contains('hold') || e.target.closest('[data-close]')) close(); });
   dlg.addEventListener('cancel', function (e) { if (dlg.classList.contains('hold')) e.preventDefault(); });
   function ask(title, text, yes) {
@@ -415,20 +416,32 @@
         f.onsubmit = function (e) { e.preventDefault(); var g = val(); if (!g) { $('.er', f).textContent = eul(unit()) + ' 골라 주세요.'; return; } work($('.hot', f), function () { return D.addMe(g).then(function () { clean(); return openDept(N.cur(), 'us'); }); }, $('.er', f)); };
       });
     },
-    leave: function () {
-      var did = N.cur(), name = st.main.dept, boss = st.me.boss === 'admin', q = function (t) { ask(name + '에서 나갈까요?', t, '나가기').then(function (y) { if (y) { clean(); N.leave(did); toast(name + '에서 나왔어요.'); home(); } }); };
+    leave: function (b) {
+      var did = b.getAttribute('data-dept') || N.cur(), rec = N.rec(did), here = !!st.main && did === N.cur(), name = here ? st.main.dept : rec.dept || '이 부서', boss = here ? st.me.boss === 'admin' : rec.role === 'admin';
+      var q = function (t) { ask(name + '에서 나갈까요?', t, '나가기').then(function (y) { if (!y) return; if (here) clean(); N.leave(did); toast(name + '에서 나왔어요.'); if (here) home(); else rooms(N.depts().length > 1); }); };
+      var stay = '부서와 기록은 그대로 남고, 입장 코드를 다시 넣으면 관리자로 이어져요. 나가기 전에 입장 코드를 적어 두세요.';
       if (!boss) { q('이 기기의 부서 목록에서 빠져요. 낸 큐티와 기록은 그대로이고, 입장 코드를 다시 넣으면 이어져요.'); return; }
-      SIDES.admin.staff().then(function (l) { q((l.filter(function (x) { return x.role === 'admin'; }).length > 1 ? '' : '관리자가 나밖에 없어요. 나가 있는 동안에는 아무도 이 부서를 관리하지 못해요. ') + '부서와 기록은 그대로 남고, 입장 코드를 다시 넣으면 관리자로 이어져요. 나가기 전에 입장 코드를 적어 두세요.'); }).catch(function (e) { toast(say(e), 4600); });
+      if (!here) { q('나는 이 부서의 관리자예요. 다른 관리자가 없으면 나가 있는 동안 아무도 관리하지 못해요. ' + stay); return; }
+      SIDES.admin.staff().then(function (l) { q((l.filter(function (x) { return x.role === 'admin'; }).length > 1 ? '' : '관리자가 나밖에 없어요. 나가 있는 동안에는 아무도 이 부서를 관리하지 못해요. ') + stay); }).catch(function (e) { toast(say(e), 4600); });
     },
+    rooms: function () { rooms(false); },
+    tidy: function () { rooms(!$('#dlgB .rm2')); },
+    /* 같은 묶음 안에서 한 칸 위나 아래로 */
+    shift: function (b) {
+      var did = b.getAttribute('data-dept'), up = b.getAttribute('data-to') === 'up', l = N.depts(), g = l.filter(function (x) { return kindOf(x) === kindOf(N.rec(did)); }), i = g.map(function (x) { return x.did; }).indexOf(did), o = g[i + (up ? -1 : 1)]; if (!o) return;
+      var ids = l.map(function (x) { return x.did; }), p = ids.indexOf(did), q = ids.indexOf(o.did); ids[p] = o.did; ids[q] = did; N.sort(ids); rooms(true);
+      var f = $('#dlgB [data-dept="' + did + '"][data-to="' + (up ? 'up' : 'down') + '"]'); if (f && f.disabled) f = $('#dlgB [data-dept="' + did + '"][data-to="' + (up ? 'down' : 'up') + '"]'); if (f) f.focus();
+    },
+    create: function () { part(function () { var f = N.cur(); clean(); st.from = f; makeDept(); }); },
     profile: function () { part(profile); },
     backup: function () { var f = st.main ? home : N.me() ? lobby : hello; part(function () { vaultPage(f); }); },
     manual: manual,
     nag: function (b) { flag('qt-nag', String(Date.now())); b.closest('.nag').remove(); },
-    /* 전체 메뉴: 부서 바꾸기, 찾기와 만들기, 이 부서에서의 역할, 나 */
+    /* 전체 메뉴: 이 부서에서의 역할, 나. 부서를 바꾸고 관리하는 것은 맨 위 부서 이름(∨)의 '내 부서'에 모아 뒀어요 */
     depts: function () {
       var me = N.me(), x = st.me, role = x.boss ? us() ? allRow('side', x.boss === 'admin' ? '관리 화면으로 가기' : '큐티 읽는 화면으로 가기', x.boss === 'admin' ? '이 부서에서 나는 관리자예요' : '이 부서에서 나는 볼 사람이에요', ' data-side="admin"') : x.on ? allRow('side', '내 큐티 내기', '부서원 화면으로 가요', ' data-side="us"') : admin() ? allRow('addme', '나도 큐티 내기', '명단에 내 이름을 넣고 함께 내요') : '' : '';
-      open('메뉴', '<section class="all"><h3>내 부서</h3><div class="dl">' + N.depts().map(hopBtn).join('') + allRow('more', '부서 찾기와 새로 만들기', '입장 코드로 들어가거나 새 부서를 만들어요') + '</div></section><section class="all"><h3>' + esc(st.main.dept) + '</h3><div class="dl">' + role + allRow('leave', '이 부서에서 나가기', '낸 큐티는 그대로 있어요') + '</div></section><section class="all"><h3>나</h3><div class="dl">' +
-        allRow('profile', '내 정보', esc(me.n + ' ' + me.t)) + allRow('backup', '백업과 불러오기', backWord()) + allRow('manual', '사용법', '처음 시작, 부서, 내기, 백업') + '</div></section>');
+      open('메뉴', '<section class="all"><div class="dl">' + allRow('rooms', '내 부서 ' + N.depts().length + '곳', '부서 바꾸기, 찾기, 새로 만들기') + '</div></section><section class="all"><h3>' + esc(st.main.dept) + '</h3><div class="dl">' + role + allRow('leave', '이 부서에서 나가기', '낸 큐티는 그대로 있어요') + '</div></section><section class="all"><h3>나</h3><div class="dl">' +
+        allRow('profile', '내 정보', esc(me.n + ' ' + me.t)) + allRow('backup', '백업과 불러오기', backWord()) + allRow('manual', '공지', '사용법 안내') + '</div></section>');
     },
     hop: function (b) { var id = b.getAttribute('data-dept'); if (id === N.cur() && st.main) { close(); return; } part(function () { clean(); openDept(id); }); },
     more: function () { part(function () { st.from = N.cur(); var f = st.from; clean(); st.from = f; lobby(); }); }
@@ -437,9 +450,24 @@
   document.addEventListener('change', function (e) { if (e.target.matches('[data-jump]') && e.target.value) location.hash = e.target.value; });
 
   function allRow(act, t, d, more) { return '<button type="button" data-act="' + act + '"' + (more || '') + '>' + ic(LEAD[act]) + '<span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + ic('r') + '</button>'; }
-  var LEAD = { side: 'side', addme: 'write', more: 'plus', leave: 'leave', profile: 'mine', backup: 'backup', manual: 'manual' };
+  var LEAD = { rooms: 'rooms', side: 'side', addme: 'write', more: 'plus', leave: 'leave', profile: 'mine', backup: 'backup', manual: 'notice' };
   var ROLE = { admin: '관리자', viewer: '볼 사람', '': '부서원' };
-  function hopBtn(x) { var on = !!st.main && x.did === N.cur(); return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (on ? ' aria-current="true"' : '') + '><i class="dm1" aria-hidden="true">' + mark(on || !st.main ? 'o' : 'x', x.did.charCodeAt(0) % 6) + '</i><span><b>' + esc(x.dept || '부서') + '</b><small>' + ROLE[x.role || ''] + (x.g && x.g !== NONE ? ', ' + esc(x.g) : '') + '</small></span>' + (on ? '<em>지금 보는 부서</em>' : ic('r')) + '</button>'; }
+  function hopBtn(x) { var on = !!st.main && x.did === N.cur(), g = x.g && x.g !== NONE ? esc(x.g) : ''; return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (on ? ' aria-current="true"' : '') + '><i class="dm1" aria-hidden="true">' + mark(on || !st.main ? 'o' : 'x', x.did.charCodeAt(0) % 6) + '</i><span><b>' + esc(x.dept || '부서') + '</b>' + (g ? '<small>' + g + '</small>' : '') + '</span>' + (on ? ic('check') + '<span class="sr">지금 보는 부서</span>' : ic('r')) + '</button>'; }
+  /* 내 부서: 맨 위 부서 이름(∨)을 누르면 그 아래로 내려와요. 역할끼리 묶고, '편집'에서 순서를 바꾸거나 나가요 */
+  var KINDS = [['admin', '관리하는 부서'], ['viewer', '함께 보는 부서'], ['', '참여하는 부서']];
+  function kindOf(x) { return x.role === 'admin' || x.role === 'viewer' ? x.role : ''; }
+  function byKind(row) {
+    return KINDS.map(function (k) { var l = N.depts().filter(function (x) { return kindOf(x) === k[0]; }); return l.length ? '<section class="kd2"><h3>' + k[1] + (l.length > 1 ? ' <small>' + l.length + '</small>' : '') + '</h3><div class="dl">' + l.map(function (x, i) { return row(x, i, l.length); }).join('') + '</div></section>' : ''; }).join('');
+  }
+  function rooms(edit) {
+    var row = function (x, i, n) {
+      var d = ' data-dept="' + esc(x.did) + '"', nm = esc(x.dept || '부서'), mv = function (to, off) { return '<button type="button" class="mv" data-act="shift" data-to="' + to + '"' + d + (off ? ' disabled' : '') + ' aria-label="' + nm + (to === 'up' ? ' 위로' : ' 아래로') + '">' + ic(to) + '</button>'; };
+      return '<div class="rm2"><b>' + nm + '</b>' + (n > 1 ? mv('up', !i) + mv('down', i === n - 1) : '') + '<button type="button" class="t bad" data-act="leave"' + d + '>나가기</button></div>';
+    };
+    open(edit ? '내 부서 편집' : '내 부서', byKind(edit ? row : hopBtn) + '<div class="rf">' + (edit ? '<button type="button" class="b hot" data-act="tidy">다 했어요</button>' : '<button type="button" class="b" data-act="more">' + ic('find') + '부서 찾기</button><button type="button" class="b" data-act="create">' + ic('plus') + '새 부서</button><button type="button" class="t" data-act="tidy">순서 바꾸기와 나가기</button>') + '</div>');
+    if (!st.main) return;
+    var bar = $('.bar').getBoundingClientRect(), x = $('#barDept').getBoundingClientRect(); dlg.className = 'fall'; dlg.style.top = Math.max(0, bar.bottom) + 'px'; dlg.style.maxHeight = innerHeight - Math.max(0, bar.bottom) - 8 + 'px'; if (innerWidth >= 480) dlg.style.left = Math.max(8, x.left - 18) + 'px'; $('#barDept').setAttribute('aria-expanded', 'true');
+  }
   /* 부서를 옮기면 보던 것을 비우고 첫 화면부터 */
   function clean() { close(); Object.keys(st.box || {}).forEach(function (d) { drop(st.box[d]); }); st.main = null; st.marks = {}; st.box = {}; st.me = null; st.lit = ''; last = null; turn++; bare(); }
   function part(then) {
@@ -979,7 +1007,7 @@
   function nameOf(v) { return v.normalize('NFC').replace(/\s+/g, ' ').trim(); }
   /* 처음: 이름과 직분. 서버를 기다리지 않고 바로 시작돼요 */
   function hello() {
-    door('<h1>큐티 제출</h1><p>로그인 없이 이름과 직분만 정하면 시작돼요.</p><form><label class="f"><span>이름</span><input id="hn" maxlength="20" autocomplete="name" enterkeyhint="go"></label>' + titlePick('') + '<p class="er" role="alert"></p><button class="b hot wide">시작하기</button></form><button type="button" class="t swap" id="hr">전에 쓰던 백업 불러오기</button>' + notice(false));
+    door('<h1>큐티 제출</h1><p>로그인 없이 이름과 직분만 정하면 시작돼요.</p><form><label class="f"><span>이름</span><input id="hn" maxlength="20" autocomplete="name" enterkeyhint="go"></label>' + titlePick('') + '<p class="er" role="alert"></p><button class="b hot wide">시작하기</button></form><button type="button" class="t swap" id="hr">전에 쓰던 백업 불러오기</button>' + notice());
     var er = $('.er', main); if (matchMedia('(pointer: fine)').matches) $('#hn').focus({ preventScroll: true });
     $('form', main).oninput = function () { er.textContent = ''; lights(4 + (nameOf($('#hn').value) ? 5 : 0) + ($('[name=tt]:checked', main) ? 6 : 0)); };
     $('form', main).onsubmit = function (e) {
@@ -993,11 +1021,11 @@
   /* 부서 고르는 곳: 내 부서, 부서 찾기, 새 부서 만들기 */
   function lobby() {
     var me = N.me(), l = N.depts();
-    door('<h1>' + (l.length ? '어느 부서로 갈까요?' : esc(me.n) + '님, 반가워요') + '</h1>' + (l.length ? '<div class="dl">' + l.map(hopBtn).join('') + '</div><h2 class="lh">다른 부서 찾기</h2>' : '<p>부서를 찾아 입장 코드를 넣거나, 새 부서를 만들어요.</p>') +
+    door('<h1>' + (l.length ? '어느 부서로 갈까요?' : esc(me.n) + '님, 반가워요') + '</h1>' + (l.length ? byKind(hopBtn) + '<h2 class="lh">다른 부서 찾기</h2>' : '<p>부서를 찾아 입장 코드를 넣거나, 새 부서를 만들어요.</p>') +
       '<form class="find" role="search"><label class="f"><span class="sr">부서 이름</span><input id="fq" type="search" maxlength="20" autocomplete="off" enterkeyhint="search" placeholder="부서나 교회 이름으로 찾기">' + ic('find') + '</label></form><div id="fr" aria-live="polite"></div><button type="button" class="t" id="fc">입장 코드만 있어요</button>' +
-      '<button type="button" class="newd" id="ln"><span><b>새 부서 만들기</b><small>만든 사람이 그 부서의 관리자가 돼요</small></span>' + ic('plus') + '</button>' + notice(false) +
+      '<button type="button" class="newd" id="ln"><span><b>새 부서 만들기</b><small>만든 사람이 그 부서의 관리자가 돼요</small></span>' + ic('plus') + '</button>' + notice() +
       '<section class="all"><div class="dl">' + allRow('profile', '내 정보', esc(me.n + ' ' + me.t)) + allRow('backup', '백업과 불러오기', backWord()) + '</div></section>', !!l.length);
-    if (st.from) { var f = st.from; sub(function () { openDept(f); }); st.from = ''; }
+    var from = st.from, was = from && N.rec(from); if (was && !was.out) sub(function () { openDept(from); });      // 보던 부서로 돌아갈 자리는 다른 부서를 열 때까지 남겨 둬요
     var q = $('#fq'), box = $('#fr'), my = 0, timer, find = function () {
       var v = q.value.trim(), n = ++my; clearTimeout(timer); if (!v) { box.innerHTML = ''; return; }
       box.classList.add('dim');
@@ -1130,23 +1158,30 @@
     if (v) st.vs = function () { var x = $('#vs'); if (x) x.textContent = vs(); };
   }
 
-  /* ---------- 사용법 공지 ---------- 큐티노트의 공지처럼 접어 두고, 누르면 펼쳐져요 */
+  /* ---------- 공지 ---------- 큐티노트 홈의 공지처럼 첫 화면 맨 위에 접어 두고, 안쪽도 하나씩 접었다 펴요. 처음 한 번은 창으로 띄워요 */
   var GUIDE = [
-    ['처음 시작', '<p>로그인 없이 <b>이름</b>을 적고 <b>직분</b>(전도사, 간사, 교사, 기수장, 성도)을 고르면 바로 시작돼요.</p>'],
-    ['부서 만들기와 들어가기', '<ul><li><b>새 부서 만들기</b>를 누르면 그 부서의 관리자가 되고, 부서원에게 알려 줄 입장 코드가 나와요.</li><li>이미 있는 부서는 <b>이름으로 찾아서</b> 관리자에게 받은 <b>입장 코드</b>를 넣으면 들어가요.</li><li>여러 부서에 들어갈 수 있고 역할은 부서마다 달라요. 한 부서에서는 관리자, 다른 부서에서는 부서원이어도 돼요.</li></ul>'],
-    ['큐티 내기', '<ul><li><b>요일</b>을 고르고 <b>사진이나 PDF</b>를 올려요. 한 날에 10장까지예요. 글로 적어도 돼요.</li><li><b>마감 전</b>에는 몇 번이든 고쳐서 다시 낼 수 있어요.</li><li>사진과 글은 <b>관리자와 내 기기에서만</b> 보여요. 다른 부서원에게는 냈는지만 보여요.</li></ul>'],
-    ['백업은 꼭 해 주세요', '<p>로그인이 없어서 이 기기만 나를 기억해요. <b>기기를 바꾸거나 브라우저 기록을 지우기 전에</b> 둘 중 하나는 꼭 해 주세요.</p><ul><li><b>큐티노트 코드 보관함</b>에 저장하기</li><li><b>JSON 파일</b>로 저장하기</li></ul><p>안 해 두면 되살릴 수 없어요.</p>', 1]
+    ['mine', '처음 시작하기', '<p>로그인은 없어요. <b>이름</b>을 적고 <b>직분</b>(전도사, 간사, 교사, 기수장, 성도)을 고르면 바로 시작돼요.</p><p>이름과 직분은 오른쪽 위 메뉴의 <b>내 정보</b>에서 언제든 바꿔요.</p>'],
+    ['find', '부서 찾아서 들어가기', '<ol><li>부서 이름이나 교회 이름으로 <b>부서를 찾아요</b>.</li><li>관리자에게 받은 <b>입장 코드 6자리</b>를 넣어요. 복사한 코드는 <b>붙여넣기</b>를 누르면 들어가요.</li><li>기수나 조를 고르면 끝이에요. 명단에는 저절로 올라가요.</li></ol><p>단톡방에서 받은 안내 글의 주소를 누르면 코드가 저절로 들어가요.</p>'],
+    ['write', '큐티 내기', '<ol><li><b>큐티 내기</b>에서 요일을 골라요.</li><li><b>사진이나 PDF</b>를 올려요. 한 날에 <b>10장까지</b>예요. 글로 적어도 돼요.</li><li>아래 단추를 누르면 그 요일이 ‘냄’으로 바뀌어요.</li></ol>'],
+    ['turn', '낸 큐티 고치기와 마감', '<p><b>마감 전</b>에는 몇 번이든 고쳐서 다시 낼 수 있어요. 낸 요일을 누르고 <b>고쳐서 다시 내기</b>를 눌러요.</p><p>마감이 지나면 직접 낼 수 없으니 관리자에게 부탁해 주세요. 마감 시각은 부서마다 달라요.</p>'],
+    ['view', '내 큐티는 누가 보나요', '<p>사진과 글은 <b>관리자와 내 기기에서만</b> 열려요. 관리자가 정한 ‘볼 사람’도 읽을 수 있어요.</p><p>다른 부서원에게는 냈는지만 보여요. 그것도 관리자가 끌 수 있어요.</p>'],
+    ['rooms', '여러 부서에 함께 있기', '<p>여러 부서에 들어갈 수 있고, 역할은 부서마다 달라요. 한 곳에서는 관리자, 다른 곳에서는 부서원이어도 돼요.</p><p>맨 위 <b>부서 이름</b>을 누르면 내 부서가 모두 나와요. 거기서 바꾸고, 순서를 정하고, 나가요.</p>'],
+    ['plus', '새 부서 만들고 관리하기', '<ol><li><b>새 부서 만들기</b>를 누르면 내가 그 부서의 관리자가 돼요.</li><li><b>관리</b> 맨 위의 <b>안내 글</b>을 단톡방에 보내요. 입장 코드가 들어 있어요.</li><li><b>마감</b>과 <b>예배 일정</b>을 우리 부서에 맞게 정해요. 그 주만 예배를 빼거나 더할 수도 있어요.</li></ol><p>관리자가 한 명 더 있으면 기기를 잃어버려도 든든해요. <b>관리자와 볼 사람</b>에서 더해요.</p>'],
+    ['stats', '통계 보기와 저장', '<p><b>주간, 월별, 기수, 개별</b>로 나눠 봐요. 관리자는 <b>저장</b>을 눌러 그림이나 PDF로 내려받아요.</p>'],
+    ['backup', '백업은 꼭 해 주세요', '<p>로그인이 없어서 이 기기만 나를 기억해요. <b>기기를 바꾸거나 브라우저 기록을 지우기 전에</b> 둘 중 하나는 꼭 해 주세요.</p><ul><li><b>큐티노트 코드 보관함</b>에 저장하기</li><li><b>JSON 파일</b>로 저장하기</li></ul><p><b>안 해 두면 되살릴 수 없어요.</b></p>', 1],
+    ['phone', '기기를 바꿨거나 홈 화면에 추가했을 때', '<p>새 기기에서 첫 화면의 <b>전에 쓰던 백업 불러오기</b>를 누르고 코드나 파일을 넣으면 그대로 이어져요.</p><p>아이폰에서 홈 화면에 추가한 앱은 사파리와 따로 기억해요. 앱을 처음 열 때 백업을 한 번 불러와 주세요.</p><p>백업이 없으면 관리자에게 <b>기기 다시 잇기</b>를 부탁해 주세요.</p>']
   ];
-  function guideBody() { return GUIDE.map(function (g) { return '<details><summary>' + g[0] + '</summary><div>' + g[1] + (g[2] && N.me() ? '<button type="button" class="t" data-act="backup">백업하러 가기</button>' : '') + '</div></details>'; }).join(''); }
-  function notice(open) { return '<details class="note"' + (open ? ' open' : '') + '><summary><span><b>공지</b> 사용법 안내</span>' + ic('l') + '</summary>' + guideBody() + '</details>'; }
-  function manual() { open('사용법', '<div class="note in">' + guideBody() + '</div>'); $('#dlgB details').open = true; }
-  /* 부서 첫 화면 위: 백업을 안 했으면 알려 주고(닫으면 사흘 쉬어요), 사용법은 한 번 펼쳐 볼 때까지 */
+  function guideBody() { return GUIDE.map(function (g) { return '<details><summary>' + ic(g[0]) + '<span>' + g[1] + '</span></summary><div>' + g[2] + (g[3] && N.me() ? '<button type="button" class="t" data-act="backup">백업하러 가기</button>' : '') + '</div></details>'; }).join(''); }
+  function notice() { return '<details class="note"><summary>' + ic('notice') + '<span><b>공지</b> 사용법 안내</span>' + ic('l') + '</summary>' + guideBody() + '</details>'; }
+  function manual() { open('공지: 사용법 안내', '<p class="q">궁금한 것만 눌러서 펴 보세요.</p><div class="note in">' + guideBody() + '</div><div class="acts"><button type="button" class="b hot" data-close>확인했어요</button></div>'); }
+  /* 부서 첫 화면 위: 백업을 안 했으면 알려 주고(닫으면 사흘 쉬어요), 공지는 늘 접어서 둬요 */
   function flag(k, v) { try { if (v === undefined) return DEMO ? '' : localStorage.getItem(k) || ''; if (!DEMO) localStorage.setItem(k, v); } catch (e) { } return ''; }
   function topBox() {
-    var h = $('.v-week .vh, .v-person .vh'); if (!h || st.r.v === 'person' && !(us() && st.main.show === false) || DEMO) return;
+    var h = $('.v-week .vh, .v-person .vh'); if (!h || st.r.v === 'person' && !(us() && st.main.show === false)) return;
     var s = N.backup.state(), hid = +flag('qt-nag') || 0;
-    if (s !== 'vault' && s !== 'file' && Date.now() - hid > 3 * 864e5) h.insertAdjacentHTML('afterend', '<div class="nag"><button type="button" data-act="backup"><b>' + (s ? '백업한 뒤에 바뀐 것이 있어요' : '아직 백업을 안 했어요') + '</b><small>기기를 바꾸거나 기록이 지워지면 되살릴 수 없어요</small></button><button type="button" class="x" data-act="nag" aria-label="사흘 동안 안 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>');
-    else if (!flag('qt-manual')) { h.insertAdjacentHTML('afterend', notice(false)); $('.note', main).addEventListener('toggle', function () { flag('qt-manual', '1'); }); }
+    if (!DEMO && s !== 'vault' && s !== 'file' && Date.now() - hid > 3 * 864e5) h.insertAdjacentHTML('afterend', '<div class="nag"><button type="button" data-act="backup"><b>' + (s ? '백업한 뒤에 바뀐 것이 있어요' : '아직 백업을 안 했어요') + '</b><small>기기를 바꾸거나 기록이 지워지면 되살릴 수 없어요</small></button><button type="button" class="x" data-act="nag" aria-label="사흘 동안 안 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>');
+    h.insertAdjacentHTML('afterend', notice());
+    if (!DEMO && !flag('qt-notice') && !dlg.open) { flag('qt-notice', '1'); manual(); }      // 처음 한 번은 창으로
   }
 
   /* ---------- 부서 열기 ---------- */

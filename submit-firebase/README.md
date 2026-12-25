@@ -13,7 +13,7 @@
 | 주소 | https://tarrypotter.github.io/QT/manage/ (예시: `?demo` 관리자, `?demo=us` 부서원). 옛 주소의 `?admin`, `?us`는 같은 화면으로 열려요 |
 | 나, 부서 찾기·만들기·들어가기, 백업 | `manage/net.js` |
 | 관리자 자료 / 부서원 자료 | `manage/data.js` / `manage/us.js` |
-| 화면 | `manage/app.js` (처음 `hello`, 부서 고르기 `lobby`, 입장 코드 `pinGate`, 백업 `vaultPage`, 사용법 공지 `GUIDE`) |
+| 화면 | `manage/app.js` (처음 `hello`, 부서 고르기 `lobby`, 입장 코드 `pinGate`, 백업 `vaultPage`, 공지 `GUIDE`, 맨 위 부서 이름의 내 부서 `rooms`) |
 | 입장 코드가 든 링크 | `manage/#code/{코드}`. 관리자의 '단톡방에 보낼 글'에 들어 있고, 열면 주소에서 바로 지워요 |
 | 연결 설정 | `manage/config.js` |
 | 보안 규칙 | `submit-firebase/firestore.rules` |
