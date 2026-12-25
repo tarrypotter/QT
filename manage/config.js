@@ -1,6 +1,6 @@
 /* 큐티 제출을 이을 파이어베이스 웹 설정값. 비어 있으면(null) 예시 화면만 볼 수 있어요.
    콘솔 → 프로젝트 설정 → 내 앱에 나오는 firebaseConfig를 그대로 넣어요. 이 값은 공개돼도 되는 값이고, 자료는 보안 규칙이 지켜요.
-   서비스 계정 키, 가입 코드, 부서 입장 코드, 명단, 비밀번호는 절대 여기에 넣지 마세요. */
+   서비스 계정 키, 입장 코드, 명단, 비밀번호는 절대 여기에 넣지 마세요. */
 window.QT_FIREBASE = {
   apiKey: 'AIzaSyBr8-FyNs0EH55MBxqc4velT6TCizuyVzQ',
   authDomain: 'qt-note-y3.firebaseapp.com',

@@ -26,7 +26,7 @@
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
   var ERR = {
     code: '입장 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', denied: '볼 수 있는 권한이 없어요.', full: '오늘 쓸 수 있는 양이 다 찼어요. 내일 다시 열어 주세요.', many: '여러 번 틀려서 잠깐 막혔어요. 잠시 뒤 다시 해 주세요.', login: '이메일이나 비밀번호가 맞지 않아요.', disabled: '쓸 수 없게 된 계정이에요.',
-    wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', gate: '가입 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
+    wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
     used: '이미 쓰고 있는 이메일이에요. 다른 부서에서 쓰는 이메일도 안 돼요. 전에 뺀 사람이면 목록에서 다시 넣어 주세요.', weak: '비밀번호가 너무 쉬워요. 8자 이상으로 해 주세요.', recent: '로그아웃했다가 다시 들어와서 해 주세요.', photo: '이 기기에서 열 수 없는 사진이에요. JPG로 바꾸거나 아이폰에서 올려 주세요.', pdf: '열 수 없는 PDF예요. 화면을 사진으로 찍어 올려 주세요.', lock: '비밀번호가 걸린 PDF예요. 비밀번호를 풀고 다시 골라 주세요.', kind: '사진과 PDF만 올릴 수 있어요. 한글이나 워드 파일은 PDF로 바꿔 주세요.', net: '서버에 닿지 않아요. 인터넷을 확인하고 다시 해 주세요.'
   };
   function say(e) { return ERR[e && e.code] || ERR.net; }
@@ -944,27 +944,32 @@
     $('#lr').onclick = function () { var m = $('#le').value.trim(); if (!m) { $('.er', main).textContent = '이메일을 먼저 적어 주세요.'; $('#le').focus(); return; } work(this, function () { return D.reset(m).then(function () { $('.er', main).textContent = '등록된 이메일이면 비밀번호를 새로 정하는 메일이 가요. 메일함을 봐 주세요.'; }); }, $('.er', main)); };
     $('#ln').onclick = function () { makeDept(); };
   }
-  /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(가입 코드만 틀렸을 때) 부서만 */
+  function mk() { return !!(history.state && history.state.mk); }
+  function unmake() { if ($('.mk .hot[disabled]', main)) return; st.join = null; if (st.user) D.logout(); else gate(); }
+  $('#back').onclick = function () { if (mk()) history.back(); else unmake(); };
+  addEventListener('popstate', function () { if ($('#app').classList.contains('mkd') && !mk()) unmake(); });
+  /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(만들다 끊겼을 때) 부서만 */
   function makeDept(note) {
     var on = !!st.user, j = st.join || {};
-    door('<h1>' + (on ? '가입 코드를 넣어 주세요' : '부서 만들기') + '</h1>' + (on ? '<p>로그인만으로는 들어갈 수 없어요. 가입 코드가 맞아야 부서가 만들어져요.</p>' : '') + '<form class="mk"><label class="f"><span>가입 코드</span><input id="mc" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><p class="hint">이 사이트를 만든 사람에게 받아요. 부서원이 넣는 입장 코드는 부서를 만들면 따로 나와요.</p>' +
+    door('<h1>' + (on ? '우리 부서를 만들어 주세요' : '부서 만들기') + '</h1><p>만들면 부서원에게 알려 줄 입장 코드가 바로 나와요.</p><form class="mk">' +
       '<label class="f"><span>부서 이름</span><input id="md" maxlength="20" placeholder="예: 청년3부" value="' + esc(j.dept || '') + '" required></label>' + unitPick(j.unit || '기수') + '<label class="f"><span>내 이름</span><input id="mn" maxlength="40" autocomplete="name" value="' + esc(j.name || '') + '" required></label>' +
       (on ? '<p class="hint">' + esc(st.user.email) + ' 계정으로 만들어요.</p>' : '<label class="f"><span>이메일</span><input id="me" type="email" maxlength="120" autocomplete="username" required></label><p class="hint">비밀번호를 잊으면 이 메일로 다시 정해요.</p><label class="f"><span>비밀번호 (8자 이상)</span><input id="m1" type="password" autocomplete="new-password" required></label><label class="f"><span>비밀번호 한 번 더</span><input id="m2" type="password" autocomplete="new-password" required></label>') +
-      '<p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">부서 만들기</button><button type="button" class="t" id="mb">' + (on ? '로그아웃' : '로그인으로 돌아가기') + '</button></form>', true);
-    $('#mb').onclick = function () { st.join = null; if (on) D.logout(); else gate(); };
+      '<p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">부서 만들기</button>' + (on ? '<button type="button" class="t" id="mb">로그아웃</button>' : '') + '</form>', true);
+    $('#app').className = 'gate mkd';      // 맨 위 왼쪽에 '뒤로'
+    if (on) $('#mb').onclick = unmake; else if (!mk()) history.pushState({ mk: 1 }, '');      // 휴대폰 뒤로 가기로도 로그인 화면으로
     $('form', main).onsubmit = function (e) {
-      e.preventDefault(); var er = $('.er', main), v = function (q) { return $(q).value.trim(); }, k = { code: v('#mc'), dept: v('#md'), unit: v('#du'), name: v('#mn') };
-      if (k.code.length < 8) { er.textContent = ERR.gate; return; } if (!k.dept || !k.name) { er.textContent = '부서 이름과 내 이름을 적어 주세요.'; return; }
+      e.preventDefault(); var er = $('.er', main), v = function (q) { return $(q).value.trim(); }, k = { dept: v('#md'), unit: v('#du'), name: v('#mn') };
+      if (!k.dept || !k.name) { er.textContent = '부서 이름과 내 이름을 적어 주세요.'; return; }
       if (!on && $('#m1').value.length < 8) { er.textContent = '비밀번호를 8자 이상으로 적어 주세요.'; return; } if (!on && $('#m1').value !== $('#m2').value) { er.textContent = '두 번 적은 비밀번호가 서로 달라요.'; return; }
       st.join = k;
       work($('form .hot', main), function () {
-        var home = function () { history.replaceState(history.state, '', location.pathname + location.search); return enter(); };      // 새 부서는 시작 안내부터
+        var home = function () { history.replaceState(null, '', location.pathname + location.search); return enter(); };      // 새 부서는 시작 안내부터
         if (on) return D.found(k).then(home);
         st.making = true;      // 가입되자마자 들어가기가 따로 시작되지 않게
         return D.signup(v('#me'), $('#m1').value).then(function () { return D.found(k); }).then(function () { st.making = false; return home(); }, function (x) {
           st.making = false;
           if (x.code === 'used') { x.code = 'join'; throw x; }
-          if (st.user) { makeDept((x.code === 'gate' ? '계정은 만들어졌어요. ' : '') + say(x)); return; }
+          if (st.user) { makeDept('계정은 만들어졌어요. ' + say(x)); return; }
           throw x;
         });
       }, er);

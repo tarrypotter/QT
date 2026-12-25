@@ -44,15 +44,10 @@
     },
     /* 관리자 회원가입. 계정만 만들고, 부서는 found에서 만들어요. */
     signup: function (email, pw) { return run(F.createUserWithEmailAndPassword(auth, email, pw)); },
-    /* 새 부서 만들기 j = {code 가입 코드, name 내 이름}. 가입 코드가 맞는지는 서버가 봐요. 부서 번호는 만든 사람의 로그인 번호예요. */
+    /* 새 부서 만들기 j = {name 내 이름}. 이메일로 가입한 사람이면 누구나, 한 계정에 한 부서예요. 부서 번호는 만든 사람의 로그인 번호예요. */
     found: function (j) {
       var u = auth.currentUser;
-      return run(F.getDoc(top('pins/222222')).catch(function (e) { throw /permission-denied/.test(e.code) ? fail('wait') : e; }).then(function () {      // 새 규칙이 게시됐는지 먼저 봐요
-        var b = F.writeBatch(db);
-        b.set(top('signups/' + u.uid), { code: j.code, at: F.serverTimestamp() });
-        b.set(top('staff/' + u.uid), { dept: u.uid, role: 'admin', name: j.name, email: u.email, changed: true });
-        return b.commit().catch(function (e) { throw /permission-denied/.test(e.code) ? fail('gate') : e; });
-      }));
+      return run(F.setDoc(top('staff/' + u.uid), { dept: u.uid, role: 'admin', name: j.name, email: u.email, changed: true }).catch(function (e) { throw /permission-denied/.test(e.code) ? fail('wait') : e; }));      // 막히면 새 규칙이 아직 게시되지 않은 거예요
     },
     login: function (email, pw) { return run(F.signInWithEmailAndPassword(auth, email, pw)); },
     logout: function () { return F.signOut(auth); },

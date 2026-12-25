@@ -20,17 +20,6 @@ service cloud.firestore {
 
     function pin(v) { return v is string && v.matches('^[2-9A-HJKMNP-Z]{6}$'); }
 
-    // 가입 코드: 콘솔에서만 정하고(gate/signup의 code, 8자 이상) 아무도 읽을 수 없어요. 없으면 새 부서를 만들 수 없어요.
-    match /gate/{x} { allow read, write: if false; }
-
-    // 부서 만들기 1: 이메일로 가입한 사람이 가입 코드를 맞게 넣은 기록. 한 계정에 한 번이에요.
-    match /signups/{id} {
-      allow create: if request.auth != null && id == uid() && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.resource.data.keys().hasOnly(['code', 'at']) && request.resource.data.at == request.time
-        && request.resource.data.code is string && request.resource.data.code.size() >= 8
-        && request.resource.data.code == get(/databases/$(db)/documents/gate/signup).data.code;
-    }
-
     // 입장 코드로 부서 찾기. 맞는 입장 코드를 아는 사람만 한 장씩 열 수 있고, 목록은 아무도 못 봐요.
     match /pins/{id} {
       allow get: if request.auth != null;
@@ -43,8 +32,8 @@ service cloud.firestore {
     match /staff/{id} {
       allow get: if request.auth != null && (id == uid() || adminOf(resource.data.dept));
       allow list: if adminOf(resource.data.dept);
-      // 부서 만들기 2: 가입 코드를 맞게 넣은 사람이 자기 번호로 된 새 부서의 관리자가 돼요. 이미 있는 부서에는 못 들어가요.
-      allow create: if request.auth != null && id == uid() && getAfter(/databases/$(db)/documents/signups/$(uid())).data.at == request.time
+      // 부서 만들기: 이메일로 가입한 사람은 누구나 자기 번호로 된 새 부서의 관리자가 돼요. 한 계정에 한 부서이고, 이미 있는 부서에는 못 들어가요.
+      allow create: if request.auth != null && id == uid() && request.auth.token.firebase.sign_in_provider == 'password'
         && request.resource.data.keys().hasOnly(['dept', 'role', 'name', 'email', 'changed'])
         && request.resource.data.dept == uid() && request.resource.data.role == 'admin' && request.resource.data.changed == true
         && str(request.resource.data.name, 40) && request.resource.data.email == request.auth.token.email;

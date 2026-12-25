@@ -52,6 +52,8 @@ table { border-collapse: collapse; }
 /* ---------- 틀 ---------- */
 #app { --barh: calc(52px + env(safe-area-inset-top)); --side: 14px; --foot: calc(62px + env(safe-area-inset-bottom)); padding-bottom: var(--foot); }
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(var(--side), env(safe-area-inset-right)) 0 max(var(--side), env(safe-area-inset-left)); background: var(--bar); border-bottom: 1px solid var(--line); }
+.bar .hub { display: inline-flex; align-items: center; min-height: 44px; margin: 0 12px 0 -7px; padding-right: 12px; text-decoration: none; font-size: 14px; white-space: nowrap; color: var(--soft); border-right: 1px solid var(--line); } .bar .hub[hidden] { display: none; } .bar .hub svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .bar .hub.bk { display: none; font-family: inherit; background: none; border-width: 0 1px 0 0; cursor: pointer; } .mkd .bar .hub.bk { display: inline-flex; } .mkd .bar #hub { display: none; }
+.bar .hub + .who { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .who { text-decoration: none; font: var(--tw) 18px/1.2 var(--title); color: var(--head); letter-spacing: -.02em; padding: 8px 0; }
 .look { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 4px 0 10px; margin-right: -4px; border: 0; background: none; font-size: 14px; color: var(--soft); }
 .look svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.700; stroke-linejoin: round; }

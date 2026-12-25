@@ -149,17 +149,15 @@ await plan({ show: false }); await env.withSecurityRulesDisabled(c => setDoc(doc
 await t('자기 기록만: 전체 막힘', no(getDocs(collection(A, 'depts/D1/marks')))); await t('자기 기록만: 달로 막힘', no(getDocs(query(collection(A, 'depts/D1/marks'), where('ym', '==', ym))))); await t('자기 기록만: 남의 것', no(getDocs(query(collection(A, 'depts/D1/marks'), where('pid', '==', P1))))); await t('자기 기록만: 내 것', yes(getDocs(query(collection(A, 'depts/D1/marks'), where('pid', '==', P2))))); await t('볼 사람은 그대로 다 봄', yes(getDocs(collection(nv, 'depts/D1/marks'))));
 await t('부서원이 보이기 바꾸기', no(updateDoc(doc(A, 'depts/D1/club/main'), { show: true }))); await t('이상한 보이기', no(updateDoc(doc(adm, 'depts/D1/club/main'), { show: 'x' }))); await t('관리자 보이기 바꾸기', yes(updateDoc(doc(adm, 'depts/D1/club/main'), { show: true }))); await t('다시 전체 보임', yes(getDocs(collection(A, 'depts/D1/marks'))));
 
-// 부서 만들기: 이메일 가입 + 가입 코드
+// 부서 만들기: 이메일로 가입한 사람이면 누구나, 한 계정에 한 부서
 const mail = (id, p = 'password') => env.authenticatedContext(id, { email: id + '@example.com', firebase: { sign_in_provider: p } }).firestore();
-const GATE = 'gate-code-for-test', F2 = mail('boss2'), F3 = mail('boss3'), AN = env.authenticatedContext('anon9', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
-const found = (d, id, code, more, only) => { const b = writeBatch(d); if (only !== 'staff') b.set(doc(d, 'signups/' + id), { code, at: now() }); if (only !== 'signup') b.set(doc(d, 'staff/' + id), { dept: id, role: 'admin', name: '새 관리자', email: id + '@example.com', changed: true, ...more }); return b.commit(); };
-await t('가입 코드를 정하기 전에는 아무도', no(found(F2, 'boss2', GATE))); await t('빈 가입 코드', no(found(F2, 'boss2', '')));
-await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'gate/signup'), { code: GATE }));
-for (const [n, d] of [['로그인 전', out], ['익명', AN], ['가입한 사람', F2], ['다른 부서 관리자', adm], ['부서원', A]]) { await t(n + ' 가입 코드 읽기', no(getDoc(doc(d, 'gate/signup')))); await t(n + ' 가입 코드 바꾸기', no(setDoc(doc(d, 'gate/signup'), { code: 'mine-mine-1' }))); }
-await t('틀린 가입 코드', no(found(F2, 'boss2', 'wrong-gate-code'))); await t('가입 코드 없이 관리자', no(found(F2, 'boss2', GATE, {}, 'staff'))); await t('익명으로 부서 만들기', no(found(AN, 'anon9', GATE, { email: '' })));
-await t('남의 부서 관리자로', no(found(F2, 'boss2', GATE, { dept: 'D1' }))); await t('이메일 속이기', no(found(F2, 'boss2', GATE, { email: 'x@example.com' }))); await t('남의 번호로', no(found(F2, 'boss3', GATE)));
-await t('부서 만들기', yes(found(F2, 'boss2', GATE))); await t('두 번 만들기', no(found(F2, 'boss2', GATE))); await t('둘째 부서 만들기', yes(found(F3, 'boss3', GATE)));
-await t('볼 사람이 부서 만들기', no(found(mail('v2'), 'v2', GATE))); await t('가입 기록 읽기', no(getDoc(doc(F2, 'signups/boss2'))));
+const F2 = mail('boss2'), F3 = mail('boss3'), AN = env.authenticatedContext('anon9', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const found = (d, id, more) => setDoc(doc(d, 'staff/' + id), { dept: id, role: 'admin', name: '새 관리자', email: id + '@example.com', changed: true, ...more });
+await t('로그인 없이 부서 만들기', no(found(out, 'boss2'))); await t('익명으로 부서 만들기', no(found(AN, 'anon9'))); await t('익명이 이메일을 빼고', no(found(AN, 'anon9', { email: '' })));
+await t('남의 부서 관리자로', no(found(F2, 'boss2', { dept: 'D1' }))); await t('이메일 속이기', no(found(F2, 'boss2', { email: 'x@example.com' }))); await t('남의 번호로', no(found(F2, 'boss3'))); await t('없는 칸 끼워 넣기', no(found(F2, 'boss2', { x: 1 })));
+await t('부서 만들기', yes(found(F2, 'boss2'))); await t('두 번 만들기', no(found(F2, 'boss2', { name: '다른 이름' }))); await t('둘째 부서 만들기', yes(found(F3, 'boss3')));
+await t('예전 가입 코드 문서 읽기', no(getDoc(doc(F2, 'gate/signup')))); await t('예전 가입 기록 쓰기', no(setDoc(doc(F2, 'signups/boss2'), { code: 'x', at: now() })));
+await t('볼 사람이 부서 만들기', no(found(mail('v2'), 'v2')));
 await t('입장 코드만 적고 pins 없이', no(setDoc(doc(F2, 'depts/boss2/secret/join'), { code: 'CCCCCC' }))); await t('pins만 적기', no(setDoc(doc(F2, 'pins/CCCCCC'), { dept: 'boss2' }))); await t('첫 입장 코드', yes(setPin(F2, 'boss2', null, 'CCCCCC')));
 await t('다른 부서 입장 코드 빼앗기', no(setPin(F2, 'boss2', 'CCCCCC', 'BBBBBB'))); await t('다른 부서 입장 코드 지우기', no(deleteDoc(doc(F2, 'pins/BBBBBB')))); await t('남의 부서로 가는 입장 코드', no(setDoc(doc(F2, 'pins/DDDDDD'), { dept: 'D1' }))); await t('쓰고 있는 자기 입장 코드만 지우기', no(deleteDoc(doc(F2, 'pins/CCCCCC')))); await t('숫자 네 자리 입장 코드', no(setPin(F2, 'boss2', 'CCCCCC', '1234')));
 await t('입장 코드 바꾸기', yes(setPin(F2, 'boss2', 'CCCCCC', 'EEEEEE'))); await t('입장 코드 목록', no(getDocs(collection(X, 'pins')))); await t('로그인 전 입장 코드 찾기', no(getDoc(doc(out, 'pins/EEEEEE')))); await t('입장 코드으로 부서 찾기', yes(getDoc(doc(X, 'pins/EEEEEE')))); await t('없는 입장 코드', yes(getDoc(doc(X, 'pins/ZZZZZZ'))));
