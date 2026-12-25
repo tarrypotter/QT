@@ -26,7 +26,7 @@
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
   var ERR = {
     code: '입장 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', denied: '볼 수 있는 권한이 없어요.', full: '오늘 쓸 수 있는 양이 다 찼어요. 내일 다시 열어 주세요.', many: '여러 번 틀려서 잠깐 막혔어요. 잠시 뒤 다시 해 주세요.', login: '이메일이나 비밀번호가 맞지 않아요.', disabled: '쓸 수 없게 된 계정이에요.',
-    keep: '이 이름은 처음 쓴 기기나 관리자만 고칠 수 있어요. 관리자에게 부탁해 주세요.', crowd: '이름을 더 넣을 수 없어요. 관리자에게 알려 주세요.', wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
+    rule: '아직 새 이름을 받을 준비가 안 됐어요. 관리자에게 파이어베이스 규칙을 새로 게시해 달라고 알려 주세요.', keep: '이 이름은 처음 쓴 기기나 관리자만 고칠 수 있어요. 관리자에게 부탁해 주세요.', crowd: '이름을 더 넣을 수 없어요. 관리자에게 알려 주세요.', wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
     used: '이미 쓰고 있는 이메일이에요. 다른 부서에서 쓰는 이메일도 안 돼요. 전에 뺀 사람이면 목록에서 다시 넣어 주세요.', weak: '비밀번호가 너무 쉬워요. 8자 이상으로 해 주세요.', recent: '로그아웃했다가 다시 들어와서 해 주세요.', photo: '이 기기에서 열 수 없는 사진이에요. JPG로 바꾸거나 아이폰에서 올려 주세요.', pdf: '열 수 없는 PDF예요. 화면을 사진으로 찍어 올려 주세요.', lock: '비밀번호가 걸린 PDF예요. 비밀번호를 풀고 다시 골라 주세요.', kind: '사진과 PDF만 올릴 수 있어요. 한글이나 워드 파일은 PDF로 바꿔 주세요.', net: '서버에 닿지 않아요. 인터넷을 확인하고 다시 해 주세요.'
   };
   function say(e) { return ERR[e && e.code] || ERR.net; }
@@ -147,7 +147,7 @@
       return '<a href="' + x[1] + '"' + (on === x[0] ? ' aria-current="page"' : '') + '>' + ic(x[0]) + '<span>' + x[2] + '</span></a>';
     }).join('');
     var title = (st.main.dept ? st.main.dept + ' ' : '') + '큐티', bd = $('#barDept');
-    $('#barTitle').textContent = title; $('#barTitle').hidden = us(); bd.hidden = !us(); $('span', bd).textContent = title; bd.setAttribute('aria-label', title + ', 부서 바꾸기');      // 부서원은 여기서 부서를 바꿔요
+    $('#barTitle').textContent = title; $('#barTitle').hidden = us(); bd.hidden = !us(); $('span', bd).textContent = title; bd.setAttribute('aria-label', title + ', 부서 바꾸기'); $('#allBtn').hidden = false; $('#app').classList.toggle('mem', !!us());      // 부서원은 부서 이름이나 오른쪽 위 메뉴에서 부서와 이름을 바꿔요
     document.title = title + (us() ? ' 현황' : ' 관리');
   }
   function tabs(r) {
@@ -322,7 +322,7 @@
       '<table class="cal"><caption class="sr">' + nm + ' 달력</caption><thead><tr>' + S.WD.map(function (w) { return '<th scope="col">' + (w === '일' ? '주일' : w) + '</th>'; }).join('') + '</tr></thead><tbody>' + cal + '</tbody></table></div>' +
       '<section class="past" style="--pen:' + pen(p.g) + '"><h2>여섯 달</h2>' + z.past.map(function (x) {
         return '<a href="' + href({ v: 'person', pid: p.id, ym: x.ym }) + '"><b>' + S.monthName(x.ym) + '</b><span class="strip">' + x.t.marks.map(function (k, j) { return mark(k, j * 5); }).join('') + '</span><em>' + (x.t.d ? x.t.n + '/' + x.t.d : x.t.got ? x.t.got + '번' : '') + '</em></a>';
-      }).join('') + '</section></div>' + (us() && p.id === st.me.pid ? '<section class="dev"><h2>이 기기</h2><p>' + esc((st.main.dept ? st.main.dept + ' ' : '') + p.g + ' ' + p.show) + ' 이름으로 내고 있어요.</p><div class="acts l"><button type="button" class="b" data-act="rename">이름 바꾸기</button><button type="button" class="b" data-act="more">다른 부서 들어가기</button><button type="button" class="b" data-act="leave">부서에서 나가기</button></div><button type="button" class="t" data-act="side" data-side="admin">관리자용으로 가기</button></section>' : '');
+      }).join('') + '</section></div>';
   }
 
   /* ---------- 큐티 보기 ---------- */
@@ -394,12 +394,17 @@
     put: function () { putStart(st.r.date); },
     days: function (b) { weekDays(b.getAttribute('data-w')); },
     save: function () { saveSheet(); },
-    side: function (b) { remember(b.getAttribute('data-side')); side(b.getAttribute('data-side')); },
-    rename: function (b) { work(b, function () { var id = st.me.pid, bare = !Object.keys(st.m.done[id] || {}).length; return D.names().then(function (c) { whoami(c, id, false, bare); }); }); },
-    leave: function () { var o = D.depts().length > 1; ask((st.main.dept || '부서') + '에서 나갈까요?', '이 기기에서만 나가요. 이미 낸 큐티와 기록은 그대로 있고, 입장 코드를 다시 넣으면 들어올 수 있어요.' + (o ? ' 다른 부서는 그대로예요.' : ''), '나가기').then(function (y) { if (y) { clean(); D.leave(); toast('부서에서 나갔어요.'); } }); },
-    /* 부서 바꾸기(부서원) */
+    /* 관리자용은 로그인까지 해야 기억해요 */
+    side: function (b) { var w = b.getAttribute('data-side'), go2 = function () { if (w === 'us') remember(w); side(w); came = true; }; if (us()) part(go2); else go2(); },
+    rename: function (b) { work(b, function () { var id = st.me.pid, bare = !Object.keys(st.m.done[id] || {}).length; return D.names().then(function (c) { part(function () { whoami(c, id, false, bare); }); }); }); },
+    leave: function () { var o = D.depts().length > 1; ask('로그아웃할까요?', (st.main.dept || '이 부서') + '에서 나가요. 이 기기에서만 나가고, 낸 큐티와 기록은 그대로예요. 입장 코드를 다시 넣으면 들어올 수 있어요.' + (o ? ' 다른 부서는 그대로 들어가 있어요.' : ''), '로그아웃').then(function (y) { if (y) { clean(); D.leave(); toast('로그아웃했어요.'); } }); },
+    logout: function () { close(); D.logout(); },
+    /* 전체 메뉴(부서원): 부서 바꾸기, 이름 바꾸기, 나가기, 관리자용 */
     depts: function () {
-      open('내 부서', '<div class="dl">' + D.depts().map(hopBtn).join('') + '</div><div class="acts l"><button type="button" class="b" data-act="more">다른 부서 들어가기</button></div>');
+      if (!us()) { open('메뉴', '<section class="all"><div class="dl">' + allRow('side', '부서원 화면으로 가기', '입장 코드로 들어가 큐티를 내요', ' data-side="us"') + allRow('logout', '로그아웃', esc(st.user.email) + '. 다른 계정으로 들어갈 때도 눌러요') + '</div></section>'); return; }
+      var p = st.people[st.me.pid] || { g: '', n: '' }, row = allRow, boss = who();
+      open('메뉴', '<section class="all"><h3>내 부서</h3><div class="dl">' + D.depts().map(hopBtn).join('') + row('more', '다른 부서 들어가기', '그 부서 입장 코드를 넣어요') + '</div></section><section class="all"><h3>이 기기</h3><div class="dl">' +
+        row('rename', '이름 바꾸기', '지금은 ' + esc(p.g + ' ' + p.n + (p.x ? ' (' + p.x + ')' : ''))) + row('leave', '로그아웃', esc(st.main.dept) + '에서 나가요. 낸 큐티는 그대로 있어요') + row('side', boss ? '관리자 화면으로 가기' : '관리자 로그인', boss ? esc(boss) : '부서를 만들거나 관리하는 사람만 써요', ' data-side="admin"') + '</div></section>');
     },
     hop: function (b) { var id = b.getAttribute('data-dept'); if (id === D.did() && st.main) { close(); return; } part(function () { clean(); main.innerHTML = '<p class="wait">불러오는 중…</p>'; D.hop(id); }); },
     more: function () { part(function () { pinGate('', '', true); }); }
@@ -407,6 +412,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && ACT[b.getAttribute('data-act')]) ACT[b.getAttribute('data-act')](b); });
   document.addEventListener('change', function (e) { if (e.target.matches('[data-jump]') && e.target.value) location.hash = e.target.value; });
 
+  function allRow(act, t, d, more) { return '<button type="button" data-act="' + act + '"' + (more || '') + '><span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + ic(act === 'more' ? 'plus' : 'r') + '</button>'; }
   function hopBtn(x) { return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (x.on ? ' aria-current="true"' : '') + '><span><b>' + esc(x.dept || '부서') + '</b><small>' + esc(x.g + ' ' + x.n) + '</small></span>' + (x.on ? '<em>지금 보는 부서</em>' : ic('r')) + '</button>'; }
   /* 부서를 옮기면 보던 것을 비우고 첫 화면부터 */
   function clean() { close(); Object.keys(st.box || {}).forEach(function (d) { drop(st.box[d]); }); st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; st.lit = ''; last = null; turn++; history.replaceState(null, '', location.pathname + location.search); }
@@ -902,9 +908,12 @@
   document.addEventListener('click', function (e) { if (e.target.closest('#out')) D.logout(); });
 
   /* ---------- 들어오기 ---------- */
+  /* 이 기기가 이미 어느 부서에 들어가 있으면 관리자용/부서원용 고르는 칸은 안 보여요. 오가는 길은 메뉴와 아래 글자 단추로 */
+  var came = false;
+  function inDept() { return window.QTSides.us.depts().length > 0; }
   function door(html, bare) {
-    st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; st.back = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; $('#barTitle').hidden = false; $('#barDept').hidden = true; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
-    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins' + (D.us ? '' : ' low') + '" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + '</div>';
+    st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; st.back = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; $('#barTitle').hidden = false; $('#barDept').hidden = $('#allBtn').hidden = true; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
+    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins' + (D.us ? '' : ' low') + '" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div>' + (inDept() ? '' : '<nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>')) + html + (!bare && inDept() ? '<button type="button" class="t swap" data-act="side" data-side="' + (D.us ? 'admin">관리자 로그인' : 'us">부서원 화면으로 가기') + '</button>' : '') + '</div>';
     window.scrollTo(0, 0);
   }
   /* 문 안쪽 화면(부서 만들기, 이름 적기, 다른 부서 들어가기)에는 맨 위 왼쪽에 '뒤로'가 있어요. 휴대폰 뒤로 가기도 같은 일을 해요. */
@@ -916,7 +925,7 @@
   /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. add = 이미 다른 부서에 들어가 있을 때 */
   function pinGate(note, pin, add) {
     var on = add ? [] : D.depts().filter(function (x) { return !x.on; });
-    door((add ? '<h1>다른 부서 들어가기</h1><p>그 부서 관리자에게 받은 입장 코드를 넣어요. 지금 들어간 부서는 그대로 있어요.</p>' : '<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p>') + '<form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>' + (on.length ? '<section class="sub"><h2>들어간 다른 부서</h2><div class="dl">' + on.map(hopBtn).join('') + '</div></section>' : ''), add);
+    door((add ? '<h1>다른 부서 들어가기</h1><p>그 부서 관리자에게 받은 입장 코드를 넣어요. 지금 들어간 부서는 그대로 있어요.</p>' : '<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p>') + '<form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>' + (on.length ? '<section class="sub"><h2>들어간 다른 부서</h2><div class="dl">' + on.map(hopBtn).join('') + '</div></section>' : ''), add || !!pin);
     if (add) sub(enter);
     var i = $('#pi'), er = $('#pe'), cell = $$('.pin i', main), busy = false, tried = '';
     var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = k === Math.min(v.length, 5) ? 'at' : ''; }); };
@@ -976,6 +985,7 @@
     $('form', main).onsubmit = function (e) { e.preventDefault(); var m = $('#le').value.trim(), p = $('#lp').value; st.typed = p; work($('form .hot', main), function () { return D.login(m, p); }, $('.er', main)); };
     $('#lr').onclick = function () { var m = $('#le').value.trim(); if (!m) { $('.er', main).textContent = '이메일을 먼저 적어 주세요.'; $('#le').focus(); return; } work(this, function () { return D.reset(m).then(function () { $('.er', main).textContent = '등록된 이메일이면 비밀번호를 새로 정하는 메일이 가요. 메일함을 봐 주세요.'; }); }, $('.er', main)); };
     $('#ln').onclick = function () { makeDept(); };
+    if (came && inDept()) sub(function () { remember('us'); side('us'); });      // 부서원 메뉴에서 넘어왔으면 '뒤로'로 돌아가요
   }
   function unmake() { st.join = null; if (st.user) D.logout(); else gate(); }
   /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(만들다 끊겼을 때) 부서만 */
@@ -1021,7 +1031,7 @@
       if (me.off) { D.logout(); st.why = '이 계정은 볼 수 있는 권한이 없어요. 관리자에게 물어봐 주세요.'; return; }
       st.me = me;
       if (!me.changed) { $('#app').className = 'gate'; main.innerHTML = '<div class="door"><h1>새 비밀번호를 정해 주세요</h1><p>처음 받은 비밀번호는 한 번만 써요. 나만 아는 것으로 바꾸면 바로 들어가요.</p>' + pwForm(true) + '</div>'; wirePw(main, true); return; }
-      st.typed = ''; if (!D.us) remember('admin');
+      st.typed = ''; if (!D.us) { remember('admin'); who(st.user.email); }
       return D.club().then(function (c) { return c.main && c.people ? c : admin() ? D.begin(Object.assign({}, MAIN, st.join ? { dept: st.join.dept, unit: st.join.unit } : null)).then(D.club) : { main: MAIN, people: {} }; }).then(function (c) { c.main.off = c.main.off || {}; c.main.names = c.main.names || []; if (d !== D) return; st.main = c.main; st.people = c.people; st.join = null;
         if (D.us && (!c.people[me.pid] || c.people[me.pid].e)) return D.names().then(function (l) { whoami(l); toast('명단에서 이름을 찾지 못했어요. 다시 적어 주세요.', 4600); });
         go(); });
@@ -1035,7 +1045,10 @@
   /* ---------- 관리자용과 부서원용 ---------- */
   var DEMO = /[?&]demo\b/.test(location.search), SIDE = 'qt-manage-side', shift = 0;
   function remember(w) { if (!DEMO) try { localStorage.setItem(SIDE, w); } catch (e) { } }
-  function side(w, hash) {
+  /* 이 기기에 로그인한 관리자 이메일. 메뉴에 보여 주기만 해요. */
+  function who(v) { try { if (v === undefined) return !DEMO && localStorage.getItem('qt-manage-who') || ''; if (DEMO) return; if (v) localStorage.setItem('qt-manage-who', v); else localStorage.removeItem('qt-manage-who'); } catch (e) { } return ''; }
+  /* first = 주소를 막 열었을 때. 관리자 로그인이 없고 부서에 들어가 있으면 로그인 화면 대신 부서 화면을 열어요. */
+  function side(w, hash, first) {
     var my = ++shift; D = window.QTSides[w];
     st = { marks: {}, claims: null, me: null, user: null, box: {} }; last = null; turn++; close();
     try { history.replaceState(history.state, '', location.pathname + '?' + (DEMO ? w === 'us' ? 'demo=us' : 'demo' : w) + (hash || '')); } catch (e) { }
@@ -1045,6 +1058,7 @@
     if (pin) { history.replaceState(history.state, '', location.pathname + location.search); pin = pin[1].toUpperCase(); }
     D.start(function (u) {
       if (my !== shift) return;
+      if (w === 'admin' && !u) { who(''); if (first && !DEMO && inDept()) { side('us'); return; } } first = false;
       st.user = u; if (st.making) return;
       if (pin && (!u || D.code() !== pin)) { var p = pin, had = D.depts().filter(function (x) { return x.code === p; })[0]; pin = ''; if (had) D.hop(had.did); else pinGate('', p, !!u); return; }      // 안내 글 링크로 다른 부서에 들어온 경우
       pin = ''; if (u) enter(); else { gate(st.why); st.why = ''; }
@@ -1053,5 +1067,5 @@
   if (!DEMO && !window.QT_FIREBASE) { main.innerHTML = '<div class="hush"><p>아직 서버와 이어지지 않았어요.</p><a class="b" href="?demo">예시 화면 보기</a></div>'; return; }
   if (DEMO) { var tag = document.createElement('p'); tag.className = 'demo'; $('#app').prepend(tag); }
   /* 주소에 적힌 쪽 → 지난번에 고른 쪽 → 부서원용 */
-  side(/[?&](demo=)?us\b/.test(location.search) ? 'us' : DEMO || /[?&]admin\b/.test(location.search) ? 'admin' : (function () { try { return localStorage.getItem(SIDE) === 'admin' ? 'admin' : 'us'; } catch (e) { return 'us'; } })(), location.hash);
+  side(/[?&](demo=)?us\b/.test(location.search) ? 'us' : DEMO || /[?&]admin\b/.test(location.search) ? 'admin' : (function () { try { return localStorage.getItem(SIDE) === 'admin' ? 'admin' : 'us'; } catch (e) { return 'us'; } })(), location.hash, true);
 })();

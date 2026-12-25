@@ -124,7 +124,7 @@
           while (p[id]) { if (++i > 9) throw fail('crowd'); id = 'u' + uid + '_' + i; }
           if (Object.keys(p).length >= 500) throw fail('crowd');
           Object.keys(p).forEach(function (k) { if (p[k].g === v.g) o = Math.max(o, (p[k].o || 0) + 1); });
-          return set(next.did, id, { g: v.g, n: v.n, x: v.x || '', s: S.weekStart(S.today(), next.first), o: Math.min(o, 1000) }).then(function () { return go(next.did, next.code, id, uid); });
+          return set(next.did, id, { g: v.g, n: v.n, x: v.x || '', s: S.weekStart(S.today(), next.first), o: Math.min(o, 1000) }).catch(function (e) { throw /permission-denied/.test(e.code) ? fail('rule') : e; }).then(function () { return go(next.did, next.code, id, uid); });
         });
       }).then(done);
     },
