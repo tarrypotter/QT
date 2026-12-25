@@ -763,10 +763,13 @@
         el.innerHTML = '<p class="wait">불러오는 중…</p>';
         D.code().then(function (c) {
           var t = guide(c), can = !!navigator.share && matchMedia('(pointer: coarse)').matches;
-          el.innerHTML = '<p class="code">' + esc(c) + '</p><p>부서원은 로그인 없이 이 코드만 넣으면 돼요. 코드를 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t) + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">안내 글 복사</button></div></section><section class="sub"><h2>입장 코드 바꾸기</h2><p>입장 코드가 밖으로 새면 바꿔 주세요. 새 입장 코드는 저절로 만들어지고, 모두 새 코드를 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 입장 코드 만들기</button></section>';
+          el.innerHTML = '<p class="code">' + esc(c) + '</p><div class="acts l"><button type="button" class="b" id="cc">코드만 복사</button></div><p>부서원은 로그인 없이 이 코드만 넣으면 돼요. 코드를 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t) + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">안내 글 복사</button></div></section><section class="sub"><h2>입장 코드 바꾸기</h2><p>입장 코드가 밖으로 새면 바꿔 주세요. 새 입장 코드는 저절로 만들어지고, 모두 새 코드를 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 입장 코드 만들기</button></section>';
           if (can) $('#sh', el).onclick = function () { navigator.share({ text: t }).catch(function () { }); };
           $('#cp', el).onclick = function () {
             (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('복사했어요. 단톡방에 붙여 넣어 주세요.'); }, function () { open('안내 글', '<textarea class="copy" rows="12" readonly>' + esc(t) + '</textarea>', function (b) { $('textarea', b).select(); }); });
+          };
+          $('#cc', el).onclick = function () {
+            (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast('입장 코드를 복사했어요.'); }, function () { toast('복사가 안 돼요. 코드를 길게 눌러 복사해 주세요.'); });
           };
           $('#co', el).onclick = function () {
             var er = $('.er', el), b = this;
@@ -922,10 +925,17 @@
   function goBack() { var f = st.back; if (!f || $('.mk .hot[disabled], .nm1 .hot[disabled]', main)) return; st.back = null; f(); }
   $('#back').onclick = function () { if (mk()) history.back(); else goBack(); };
   addEventListener('popstate', function () { if (!mk()) goBack(); });
+  /* 붙여 넣은 글에서 입장 코드 찾기. 코드만 복사했어도, 단톡방 안내 글을 통째로 복사했어도 돼요 */
+  function codeIn(t) {
+    t = String(t || '').normalize('NFKC'); var m = t.match(/#code\/([0-9A-Za-z]{6})(?![0-9A-Za-z])/); if (m) return m[1].toUpperCase();
+    t = t.replace(/https?:\S+/g, ' '); m = t.match(/코드[^0-9A-Za-z]*([0-9A-Za-z]{6})(?![0-9A-Za-z])/); if (m) return m[1].toUpperCase();
+    var all = t.replace(/[^0-9A-Za-z]/g, ''); if (all.length === 6) return all.toUpperCase();
+    m = (t.match(/[0-9A-Za-z]+/g) || []).filter(function (w) { return /^[2-9A-HJKMNP-Z]{6}$/.test(w); }); return m.length === 1 ? m[0] : '';
+  }
   /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. add = 이미 다른 부서에 들어가 있을 때 */
   function pinGate(note, pin, add) {
     var on = add ? [] : D.depts().filter(function (x) { return !x.on; });
-    door((add ? '<h1>다른 부서 들어가기</h1><p>그 부서 관리자에게 받은 입장 코드를 넣어요. 지금 들어간 부서는 그대로 있어요.</p>' : '<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p>') + '<form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>' + (on.length ? '<section class="sub"><h2>들어간 다른 부서</h2><div class="dl">' + on.map(hopBtn).join('') + '</div></section>' : ''), add || !!pin);
+    door((add ? '<h1>다른 부서 들어가기</h1><p>그 부서 관리자에게 받은 입장 코드를 넣어요. 지금 들어간 부서는 그대로 있어요.</p>' : '<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p>') + '<form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label>' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="pst">붙여넣기</button>' : '') + '<p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>' + (on.length ? '<section class="sub"><h2>들어간 다른 부서</h2><div class="dl">' + on.map(hopBtn).join('') + '</div></section>' : ''), add || !!pin);
     if (add) sub(enter);
     var i = $('#pi'), er = $('#pe'), cell = $$('.pin i', main), busy = false, tried = '';
     var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = k === Math.min(v.length, 5) ? 'at' : ''; }); };
@@ -942,6 +952,12 @@
       if (v !== i.value) i.value = v; paint();
       if (v.length === 6 && v !== tried && !er.textContent) go();
     };
+    var put = function (t) {
+      if (busy) return; var c = codeIn(t); if (!c) { er.textContent = t.trim() ? '복사한 글에 입장 코드가 없어요. 코드를 다시 복사해 주세요.' : '복사한 글이 없어요. 입장 코드를 먼저 복사해 주세요.'; return; }
+      tried = ''; i.value = c; i.oninput();
+    };
+    i.onpaste = function (e) { var d = e.clipboardData; if (!d) return; e.preventDefault(); put(d.getData('text')); };
+    var ps = $('.pst', main); if (ps) ps.onclick = function () { navigator.clipboard.readText().then(put, function () { if (busy) return; er.textContent = '칸을 길게 누르고 ‘붙여넣기’를 골라 주세요.'; i.focus(); }); };
     $('form', main).onsubmit = function (e) { e.preventDefault(); go(); };
     if (pin) { i.value = pin; paint(); go(); } else { paint(); if (matchMedia('(pointer: fine)').matches) i.focus({ preventScroll: true }); }
   }
