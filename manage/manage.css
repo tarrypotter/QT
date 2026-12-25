@@ -440,6 +440,6 @@ dialog.fall { position: fixed; right: auto; bottom: auto; left: 0; margin: 0; wi
 .menu a .ic { transition: transform .3s cubic-bezier(.32,.72,0,1); } .menu a[aria-current] .ic { transform: translateY(-1px) scale(1.06); }
 .menu .fx-s { border-radius: 16px; background: color-mix(in srgb, var(--link) 14%, transparent); } [data-look="chart"] .menu .fx-s { border-radius: 0; }
 .tabs { position: relative; } .tabs a { transition: color .2s, transform .2s cubic-bezier(.32,.72,0,1); } .tabs a:active { transform: scale(.95); }
-.tabs .fx-s { background: var(--link); } .tabs.fx a[aria-current] { border-color: transparent; }
+.tabs .fx-s { background: var(--link); } .tabs.fx-on a[aria-current] { border-color: transparent; }
 @media (min-width: 1100px) { .menu a:active { transform: scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .menu a, .menu a .ic, .tabs a { transition: none; } }

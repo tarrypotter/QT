@@ -24,7 +24,7 @@
           now[key] = at;
           if (!s) {
             s = document.createElement('span'); s.className = 'fx-s'; s.setAttribute('aria-hidden', 'true');
-            box.appendChild(s); box.fxS = s; box.classList.add('fx'); if (ro) ro.observe(box);
+            box.appendChild(s); box.fxS = s; box.classList.add('fx-on'); if (ro) ro.observe(box);
             put(s, live[key] || at, true);
           }
           if (s.fxAt === at.join()) return;
