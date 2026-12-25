@@ -20,7 +20,11 @@
   var ICON = {
     write: '<path d="M12 16V4.500M7 9l5-5 5 5M4.500 14.500V20h15v-5.500"/>',
     mine: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', read: '<path d="M4 5.5A2.5 2.5 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500zM4 20.500A2.500 2.500 0 0 0 6.500 21H20M8 7.500h8M8 11h6"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-    save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4.500 19.500h15"/>', l: '<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>', r: '<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>', turn: '<path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/>'
+    save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4.500 19.500h15"/>', l: '<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>', r: '<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>', turn: '<path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/>',
+    roster: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.6-3.600 3-5.500 6.500-5.500s5.900 1.900 6.500 5.500M15.500 5.300a3.400 3.400 0 0 1 0 6.400M18 14.900c2 .7 3.200 2.400 3.600 5.100"/>', code: '<circle cx="8" cy="15.500" r="4"/><path d="m11 12.500 8.500-8.500M16 7.500l3 3M13.500 10l2 2"/>',
+    view: '<path d="M2.500 12c2.300-4.300 5.500-6.500 9.500-6.500s7.200 2.200 9.500 6.500c-2.300 4.300-5.500 6.500-9.500 6.500S4.800 16.300 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', due: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.500 2.200"/>', plan: '<path d="M4 6h16v14.500H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8M8 14.500h2.500v2.500H8z"/>',
+    people: '<circle cx="10" cy="8" r="4"/><path d="M3 20.500c.7-4 3.300-6 7-6 1.400 0 2.700.3 3.700.9M18 13.500v7M14.500 17h7"/>', files: '<path d="M3.500 5h17v14h-17zM3.500 15.500l4.500-4 4 3.500 3-2.500 5.500 4"/><circle cx="15.500" cy="9" r="1.300"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    backup: '<path d="M4 9.500h16V20H4zM3 5h18v4.500H3zM9.500 13.500h5"/>', manual: '<path d="M12 6.500C10 5 7.300 4.500 3.500 4.500v13.500c3.800 0 6.500.5 8.500 2 2-1.500 4.700-2 8.500-2V4.500c-3.800 0-6.500.5-8.500 2zM12 6.500V20"/>', leave: '<path d="M13.500 4H5v16h8.500M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>', side: '<path d="M4 8.500h15M15.500 5 19 8.500 15.500 12M20 15.500H5M8.500 12 5 15.500 8.500 19"/>', copy: '<path d="M8.500 8.500h11.500v12H8.500zM15.500 8.500v-5H4v12h4.500"/>', find: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'
   };
   function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
@@ -120,7 +124,7 @@
     (list.length ? need(list, fresh) : Promise.resolve(build())).then(function () {
       clearTimeout(slow); if (my !== turn) return;
       var html = r.v === 'week' ? week(r) : r.v === 'month' ? month(r) : r.v === 'cohort' ? cohort(r) : r.v === 'person' ? person(r) : r.v === 'read' ? read(r) : r.v === 'write' ? write(r) : settings(r);
-      var same = before && before.v === r.v, box = document.createElement('div');
+      var same = before && before.v === r.v && (r.v !== 'set' || before.page === r.page || broad.matches), box = document.createElement('div');
       box.className = 'view v-' + r.v + (same ? '' : ' enter'); box.innerHTML = html;
       main.replaceChildren(box); last = r; st.r = r;
       if (!same) { window.scrollTo(0, 0); }
@@ -129,7 +133,8 @@
         if (dir && mv) mv.animate([{ transform: 'translateX(' + dir * 26 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
       }
       lateBox(); roomBox(); topBox(); if (r.v === 'write') writeOn(r);
-      if (r.v === 'set' && PAGES[r.page]) PAGES[r.page].on($('.page', box));
+      if (r.v === 'set') { if (PAGES[r.page]) PAGES[r.page].on($('.page', box)); }
+      ticket($('#tk', box)); rail();
     }).catch(function (e) {
       clearTimeout(slow); if (my !== turn) return;
       if (e.code === 'denied') { openDept(N.cur()); return; }
@@ -150,6 +155,16 @@
     var title = (st.main.dept ? st.main.dept + ' ' : '') + '큐티', bd = $('#barDept');
     $('#barTitle').textContent = title; $('#barTitle').hidden = true; bd.hidden = false; $('span', bd).textContent = title; bd.setAttribute('aria-label', title + ', 부서 바꾸기'); $('#allBtn').hidden = false; $('#app').classList.add('mem');      // 부서 이름이나 오른쪽 위 메뉴에서 부서를 바꿔요
     document.title = title + (us() ? ' 현황' : ' 관리');
+  }
+  /* 넓은 화면의 왼쪽 기둥 아래: 이번 주에 낸 만큼 창문이 켜져요(부서원이 자기 기록만 보는 부서면 내 것만) */
+  function rail() {
+    var n = $('#menu'), m = st.m, w = S.week(m, S.weekStart(m.today, m.first), ''), got = w.n, all = w.d, lone = us() && st.main.show === false;
+    if (lone) { var x = w.rows.filter(function (y) { return y.p.id === st.me.pid; })[0]; got = x ? x.n : 0; all = x ? x.d : 0; }
+    if (!all || !w.days.every(function (d) { return st.marks[d.slice(0, 7)]; })) {
+      if (st.rail) n.insertAdjacentHTML('beforeend', st.rail); else if (all && broad.matches) { var my = turn; need([w.days[0].slice(0, 7), w.days[w.days.length - 1].slice(0, 7)]).then(function () { if (my === turn && !$('.rb', n)) rail(); }).catch(function () { }); }
+      return;
+    }
+    st.rail = '<div class="rb">' + scene(got ? Math.max(1, Math.round(got / all * 15)) : 0) + '<p>' + (lone ? '나의 이번 주' : '이번 주') + ' <b>' + got + '</b>/' + all + '</p></div>'; n.insertAdjacentHTML('beforeend', st.rail);
   }
   function tabs(r) {
     if (us() && st.main.show === false) return '';
@@ -189,7 +204,7 @@
   function saveBtn() { return us() || !st.m.people.length ? '' : '<button type="button" class="b save" data-act="save">' + ic('save') + '저장</button>'; }
   function nobody() {
     if (!admin()) return '<div class="hush"><p>아직 들어온 사람이 없어요.</p></div>';
-    return '<section class="first"><h2>입장 코드만 알려 주면 시작돼요</h2><ol><li><a href="#set/code"><b>부서원에게 입장 코드 알려 주기</b><span>부서원이 들어오면 여기에 나와요</span>' + ic('r') + '</a></li><li><a href="#set/due"><b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a></li><li><a href="#set/roster"><b>명단 미리 넣기</b><span>안 해도 돼요. 넣어 두면 아직 안 들어온 사람도 미제출로 보여요</span>' + ic('r') + '</a></li></ol></section>';
+    return '<section class="first">' + scene(0) + '<div><h2>' + two('입장 코드를 보내면 창문에 불이 켜져요', '입장 코드를 보내면 칸이 채워져요') + '</h2><p class="q">부서원이 들어와 큐티를 내면 ' + two('한 칸씩 켜지고', '한 칸씩 칠해지고') + ', 통계가 저절로 만들어져요.</p><div class="tk" id="tk"><p class="wait">불러오는 중…</p></div><nav class="set" aria-label="더 해 두면 좋은 것"><a href="#set/due">' + ic('due') + '<b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a><a href="#set/roster">' + ic('roster') + '<b>명단 미리 넣기</b><span>안 해도 돼요. 넣어 두면 아직 안 들어온 사람도 미제출로 보여요</span>' + ic('r') + '</a></nav></div></section>';
   }
   function names(a) { return a.map(function (x) { return '<span class="nw">' + esc(x) + '</span>'; }).join(', '); }
 
@@ -421,9 +436,10 @@
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && ACT[b.getAttribute('data-act')]) ACT[b.getAttribute('data-act')](b); });
   document.addEventListener('change', function (e) { if (e.target.matches('[data-jump]') && e.target.value) location.hash = e.target.value; });
 
-  function allRow(act, t, d, more) { return '<button type="button" data-act="' + act + '"' + (more || '') + '><span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + ic(act === 'more' ? 'plus' : 'r') + '</button>'; }
+  function allRow(act, t, d, more) { return '<button type="button" data-act="' + act + '"' + (more || '') + '>' + ic(LEAD[act]) + '<span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span>' + ic('r') + '</button>'; }
+  var LEAD = { side: 'side', addme: 'write', more: 'plus', leave: 'leave', profile: 'mine', backup: 'backup', manual: 'manual' };
   var ROLE = { admin: '관리자', viewer: '볼 사람', '': '부서원' };
-  function hopBtn(x) { var on = !!st.main && x.did === N.cur(); return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (on ? ' aria-current="true"' : '') + '><span><b>' + esc(x.dept || '부서') + '</b><small>' + ROLE[x.role || ''] + (x.g && x.g !== NONE ? ', ' + esc(x.g) : '') + '</small></span>' + (on ? '<em>지금 보는 부서</em>' : ic('r')) + '</button>'; }
+  function hopBtn(x) { var on = !!st.main && x.did === N.cur(); return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (on ? ' aria-current="true"' : '') + '><i class="dm1" aria-hidden="true">' + mark(on || !st.main ? 'o' : 'x', x.did.charCodeAt(0) % 6) + '</i><span><b>' + esc(x.dept || '부서') + '</b><small>' + ROLE[x.role || ''] + (x.g && x.g !== NONE ? ', ' + esc(x.g) : '') + '</small></span>' + (on ? '<em>지금 보는 부서</em>' : ic('r')) + '</button>'; }
   /* 부서를 옮기면 보던 것을 비우고 첫 화면부터 */
   function clean() { close(); Object.keys(st.box || {}).forEach(function (d) { drop(st.box[d]); }); st.main = null; st.marks = {}; st.box = {}; st.me = null; st.lit = ''; last = null; turn++; bare(); }
   function part(then) {
@@ -470,6 +486,7 @@
   function drawWrite(el, d, b) {
     var day = S.long(d), o = b.own, X = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     if (didDay(d) && !b.edit) {     // 이미 낸 날
+      el.className = '';
       el.innerHTML = '<h2>' + day + '</h2>' + (o ? '<p class="okay">냈어요. 관리자와 나만 볼 수 있어요.</p>' + (o.photos.length ? '<div class="ph">' + o.photos.map(function (x, i) { return '<a href="' + urlOf(x) + '" target="_blank" rel="noopener"><img src="' + urlOf(x) + '" width="' + x.w + '" height="' + x.h + '" alt="낸 큐티 ' + (i + 1) + '"></a>'; }).join('') + '</div>' : '') + (o.text ? '<div class="tx"><p>' + esc(o.text) + '</p></div>' : '') + (!o.photos.length && !o.text ? '<p class="only">사진은 자리를 비우느라 지워졌어요. 냄 기록은 남아 있어요.</p>' : '') : '<p class="okay">냈어요. 관리자가 올려 줬어요.</p>') +
         '<div class="acts l"><button type="button" class="b" id="we">' + (o ? '고쳐서 다시 내기' : '직접 또 내기') + '</button></div>';
       $('#we', el).onclick = function () {
@@ -480,8 +497,9 @@
       return;
     }
     var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);     // 아이폰이 HEIC를 JPG로 바꿔서 건네줘요
+    el.className = 'two2';
     el.innerHTML = '<h2>' + day + '</h2><label class="drop" id="wd"><input type="file" class="sr" id="wf" accept="' + (ios ? 'image/jpeg,image/png' : 'image/*') + ',application/pdf" multiple>' + ic('write') + '<b></b><span>여러 장도 한 번에 골라요. ' + MOST + '장까지</span></label><div class="tray"></div>' +
-      '<details class="byt"' + (b.text ? ' open' : '') + '><summary>글로 적기</summary><textarea id="wt" rows="8" maxlength="20000" aria-label="큐티 글" placeholder="여기에 적거나, 써 둔 큐티를 붙여 넣어요">' + esc(b.text) + '</textarea></details>' +
+      '<details class="byt"' + (b.text || broad.matches ? ' open' : '') + '><summary>글로 적기' + ic('l') + '</summary><textarea id="wt" rows="8" maxlength="20000" aria-label="큐티 글" placeholder="여기에 적거나, 써 둔 큐티를 붙여 넣어요">' + esc(b.text) + '</textarea></details>' +
       '<p class="er" role="alert"></p><div class="acts"><button type="button" class="b" id="wx"' + (b.edit ? '' : ' hidden') + '>그만두기</button><button type="button" class="b hot" id="wo"></button></div>';
     var box = $('.tray', el), er = $('.er', el), btn = $('#wo', el), txt = $('#wt', el), f = $('#wf', el), zone = $('#wd', el);
     var label = function () { btn.textContent = S.dayName(d) + ' 큐티 ' + (b.edit && o ? '다시 내기' : '내기'); $('b', zone).textContent = b.pages.length ? '더 올리기' : '사진이나 PDF 올리기'; zone.classList.toggle('some', !!b.pages.length); };
@@ -729,13 +747,28 @@
   function guide(c) {
     return st.main.dept + ' 큐티 제출 안내\n\n1. 아래 주소를 열고 이름과 직분을 정해요. 로그인은 없어요.\n' + location.href.replace(/[?#].*$/, '') + '#code/' + c + '\n\n2. ‘큐티 내기’에서 요일을 고르고 사진이나 PDF를 올려요. 글로 적어도 돼요.\n\n' + (st.main.show === false ? '내가 낸 기록도' : '누가 냈는지도') + ' 같은 곳에서 봐요. 코드를 넣으라고 나오면 입장 코드 ' + c + ' 를 넣어 주세요.\n\n' + dueWord() + '까지 낼 수 있어요. 큐티 내용은 다른 부서원에게 안 보여요. 들어온 뒤에는 메뉴의 ‘백업과 불러오기’를 한 번 해 두세요.';
   }
+  function tiles(c) { return '<p class="code" aria-label="입장 코드 ' + esc(c) + '">' + String(c).split('').map(function (x) { return '<i>' + esc(x) + '</i>'; }).join('') + '</p>'; }
+  function toClip(t, ok, no) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(ok); }, no); }
+  function sendable() { return !!navigator.share && matchMedia('(pointer: coarse)').matches; }
+  function sendGuide(c) {
+    var t = guide(c); if (sendable()) { navigator.share({ text: t }).catch(function () { }); return; }
+    toClip(t, '안내 글을 복사했어요. 단톡방에 붙여 넣어 주세요.', function () { open('안내 글', '<textarea class="copy" rows="12" readonly>' + esc(t) + '</textarea>', function (b) { $('textarea', b).select(); }); });
+  }
+  /* 관리 첫 화면의 부서 표: 이름, 입장 코드, 보내기 */
+  function ticket(el) {
+    if (!el) return;
+    D.code().then(function (c) {
+      if (!el.isConnected) return;
+      el.innerHTML = '<h2>' + esc(st.main.dept) + '</h2><p>' + (st.main.place ? esc(st.main.place) + ', ' : '') + (st.m.people.length ? st.m.people.length + '명' : '아직 들어온 사람이 없어요') + '</p>' + tiles(c) + '<div class="acts"><button type="button" class="b hot">' + ic(sendable() ? 'write' : 'copy') + (sendable() ? '안내 글 보내기' : '안내 글 복사') + '</button><button type="button" class="b">코드만 복사</button></div>';
+      var b = $$('.b', el); b[0].onclick = function () { sendGuide(c); }; b[1].onclick = function () { toClip(c, '입장 코드를 복사했어요.', function () { toast('복사가 안 돼요. 코드를 보고 적어 주세요.'); }); };
+    }).catch(function () { el.remove(); });
+  }
   var PAGES = {
     roster: {
       t: '명단', d: '들어온 사람 보기, 이름 넣고 빼기', on: function (el) {
         var gs = S.groups(st.m), gone = st.m.all.filter(function (p) { return p.end; });
-        el.innerHTML = '<p>부서원이 입장 코드로 들어오면 여기에 저절로 들어와요. 미리 넣어 두면 아직 안 들어온 사람도 미제출로 보이고, 그 사람이 같은 이름으로 들어오면 이어져요.</p><form class="add"><label class="f"><span>' + unit() + '</span><input id="ag" maxlength="12" placeholder="예: ' + (unit() === '기수' ? '11' : unit() === '목장' ? '믿음목장' : '1') + '" list="gl" autocomplete="off"><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></label><label class="f"><span>이름</span><textarea id="an" rows="3" placeholder="여러 명은 줄을 바꾸거나 쉼표로 나눠 적어요"></textarea></label><p class="er" role="alert"></p><button class="b hot">명단에 넣기</button></form>' +
-          (st.fresh ? '<a class="nextup" href="#set/code"><b>다 넣었으면 부서원에게 입장 코드 보내기</b>' + ic('r') + '</a>' : '') +
-          (gs.length ? gs.map(function (g) { var l = st.m.people.filter(function (p) { return p.g === g; }); return '<section class="rl" style="--pen:' + pen(g) + '"><h2>' + esc(g) + ' <small>' + l.length + '명</small></h2>' + l.map(function (p) { return '<button type="button" data-p="' + p.id + '"><span>' + esc(p.show) + (st.people[p.id].t ? ' <small>' + esc(st.people[p.id].t) + '</small>' : '') + '</span>' + (p.twin ? '<em>같은 이름이 있어요</em>' : '') + '</button>'; }).join('') + '</section>'; }).join('') : '') +
+        var intro = '<p>부서원이 입장 코드로 들어오면 여기에 저절로 들어와요. 미리 넣어 두면 아직 안 들어온 사람도 미제출로 보이고, 그 사람이 같은 이름으로 들어오면 이어져요.</p>', form = '<form class="add"><label class="f"><span>' + unit() + '</span><input id="ag" maxlength="12" placeholder="예: ' + (unit() === '기수' ? '11' : unit() === '목장' ? '믿음목장' : '1') + '" list="gl" autocomplete="off"><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></label><label class="f"><span>이름</span><textarea id="an" rows="3" placeholder="여러 명은 줄을 바꾸거나 쉼표로 나눠 적어요"></textarea></label><p class="er" role="alert"></p><button class="b hot">명단에 넣기</button></form>';
+        el.innerHTML = (gs.length && !st.fresh ? '<details class="byt more"><summary>이름 미리 넣기' + ic('l') + '</summary>' + intro + form + '</details>' : intro + form + (st.fresh ? '<a class="nextup" href="#set/code"><b>다 넣었으면 부서원에게 입장 코드 보내기</b>' + ic('r') + '</a>' : '')) + (gs.length ? gs.map(function (g) { var l = st.m.people.filter(function (p) { return p.g === g; }); return '<section class="rl" style="--pen:' + pen(g) + '"><h2>' + esc(g) + ' <small>' + l.length + '명</small></h2>' + l.map(function (p) { return '<button type="button" data-p="' + p.id + '"><span>' + esc(p.show) + (st.people[p.id].t ? ' <small>' + esc(st.people[p.id].t) + '</small>' : '') + '</span>' + (p.twin ? '<em>같은 이름이 있어요</em>' : '') + '</button>'; }).join('') + '</section>'; }).join('') : '') +
           (gone.length ? '<section class="sub"><h2>뺀 사람</h2>' + gone.map(function (p) { return '<div class="vw"><p><b>' + esc(p.label) + '</b><small>' + S.long(p.end, true) + ' 주부터 빠짐</small></p><button type="button" class="t" data-back="' + p.id + '">다시 넣기</button></div>'; }).join('') + '</section>' : '');
         $$('[data-back]', el).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-back'), v = Object.assign({}, st.people[id]); delete v.e; v.s = S.weekStart(S.today(), st.m.first) > v.s ? v.s : S.weekStart(S.today(), st.m.first); work(b, function () { return D.savePeople([[id, v]]).then(function () { st.people[id] = v; toast('다시 넣었어요.'); go(); }); }); }; });
         $('form', el).onsubmit = function (e) {
@@ -774,15 +807,11 @@
       t: '입장 코드', d: '부서원에게 알려 줄 입장 코드', on: function (el) {
         el.innerHTML = '<p class="wait">불러오는 중…</p>';
         D.code().then(function (c) {
-          var t = guide(c), can = !!navigator.share && matchMedia('(pointer: coarse)').matches;
-          el.innerHTML = '<p class="code">' + esc(c) + '</p><div class="acts l"><button type="button" class="b" id="cc">코드만 복사</button></div><p>부서원은 부서를 찾아서 이 코드를 넣으면 돼요. 코드를 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t) + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">안내 글 복사</button></div></section><section class="sub"><h2>입장 코드 바꾸기</h2><p>입장 코드가 밖으로 새면 바꿔 주세요. 새 입장 코드는 저절로 만들어지고, 모두 새 코드를 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 입장 코드 만들기</button></section>';
-          if (can) $('#sh', el).onclick = function () { navigator.share({ text: t }).catch(function () { }); };
-          $('#cp', el).onclick = function () {
-            (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('복사했어요. 단톡방에 붙여 넣어 주세요.'); }, function () { open('안내 글', '<textarea class="copy" rows="12" readonly>' + esc(t) + '</textarea>', function (b) { $('textarea', b).select(); }); });
-          };
-          $('#cc', el).onclick = function () {
-            (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast('입장 코드를 복사했어요.'); }, function () { toast('복사가 안 돼요. 코드를 길게 눌러 복사해 주세요.'); });
-          };
+          var t = guide(c), can = sendable();
+          el.innerHTML = tiles(c) + '<div class="acts l"><button type="button" class="b" id="cc">' + ic('copy') + '코드만 복사</button></div><p>부서원은 부서를 찾아서 이 코드를 넣으면 돼요. 코드를 아는 사람은 부서원 이름' + (st.main.show === false ? '을' : '과 누가 냈는지를') + ' 볼 수 있으니 부서 사람에게만 알려 주세요.</p><section class="sub"><h2>단톡방에 보낼 글</h2><pre class="guide">' + esc(t).replace(/(#code\/\w+)/, '<wbr><span class="nw">$1</span>') + '</pre><div class="acts l">' + (can ? '<button type="button" class="b hot" id="sh">' + ic('write') + '보내기</button>' : '') + '<button type="button" class="b' + (can ? '' : ' hot') + '" id="cp">' + ic('copy') + '안내 글 복사</button></div></section><section class="sub"><h2>입장 코드 바꾸기</h2><p>입장 코드가 밖으로 새면 바꿔 주세요. 새 입장 코드는 저절로 만들어지고, 모두 새 코드를 다시 넣어야 해요. 낸 큐티와 기록은 그대로예요.</p><p class="er" role="alert"></p><button type="button" class="b" id="co">새 입장 코드 만들기</button></section>';
+          if (can) $('#sh', el).onclick = function () { sendGuide(c); };
+          $('#cp', el).onclick = function () { toClip(t, '복사했어요. 단톡방에 붙여 넣어 주세요.', function () { open('안내 글', '<textarea class="copy" rows="12" readonly>' + esc(t) + '</textarea>', function (b) { $('textarea', b).select(); }); }); };
+          $('#cc', el).onclick = function () { toClip(c, '입장 코드를 복사했어요.', function () { toast('복사가 안 돼요. 코드를 보고 적어 주세요.'); }); };
           $('#co', el).onclick = function () {
             var er = $('.er', el), b = this;
             ask('입장 코드를 바꿀까요?', '전에 넣은 사람도 새 코드를 넣기 전에는 내거나 현황을 볼 수 없어요.', '바꾸기').then(function (y) { if (y) work(b, function () { return D.setCode(c).then(function () { toast('입장 코드를 바꿨어요.'); PAGES.code.on(el); }); }, er); });
@@ -908,14 +937,16 @@
       }
     }
   };
+  var broad = matchMedia('(min-width: 1100px)');
+  if (broad.addEventListener) broad.addEventListener('change', function () { if (st.main && st.r && st.r.v === 'set' && !dlg.open) go(); });
   function settings(r) {
-    var ks = ['roster', 'code', 'view', 'due', 'plan', 'people', 'files'];
-    if (PAGES[r.page] && ks.indexOf(r.page) >= 0) return '<header class="vh sub"><a class="up" href="#set">' + ic('l') + '<span>관리</span></a><h1>' + PAGES[r.page].t + '</h1></header><div class="page"></div>';
-    r.page = '';
+    var ks = ['roster', 'code', 'view', 'due', 'plan', 'people', 'files'], home = ks.indexOf(r.page) < 0;
+    if (home) r.page = broad.matches ? 'code' : '';
     var now = { roster: st.m.people.length ? st.m.people.length + '명' : '아직 없어요', due: dueShort(), view: st.main.show === false ? '자기 기록만' : '부서 전체 현황' };
-    var row = function (k) { return '<a href="#set/' + k + '"><b>' + PAGES[k].t + '</b><span>' + (now[k] || PAGES[k].d) + '</span>' + ic('r') + '</a>'; };
-    return '<header class="vh"><h1>관리</h1></header>' + [['부서원', ['roster', 'code', 'view']], ['일정', ['due', 'plan']], ['함께 보기와 자료', ['people', 'files']]].map(function (g) { return '<nav class="set" aria-label="' + g[0] + '"><h2>' + g[0] + '</h2>' + g[1].map(row).join('') + '</nav>'; }).join('') +
-      '<nav class="set"><button type="button" data-act="depts"><b>메뉴</b><span>부서 바꾸기, 내 정보, 백업</span>' + ic('r') + '</button></nav>';
+    var row = function (k) { return '<a href="#set/' + k + '"' + (k === r.page ? ' aria-current="page"' : '') + '>' + ic(k) + '<b>' + PAGES[k].t + '</b><span>' + (now[k] || PAGES[k].d) + '</span>' + ic('r') + '</a>'; };
+    var list = '<div class="sl">' + (r.page ? '<p class="sh">관리</p>' : '<header class="vh"><h1>관리</h1></header><section class="tk" id="tk" aria-label="우리 부서"><p class="wait">불러오는 중…</p></section>') + [['부서원', ['roster', 'code', 'view']], ['일정', ['due', 'plan']], ['함께 보기와 자료', ['people', 'files']]].map(function (g) { return '<nav class="set" aria-label="' + g[0] + '"><h2>' + g[0] + '</h2>' + g[1].map(row).join('') + '</nav>'; }).join('') +
+      '<nav class="set"><button type="button" data-act="depts">' + ic('menu') + '<b>메뉴</b><span>부서 바꾸기, 내 정보, 백업</span>' + ic('r') + '</button></nav></div>';
+    return r.page ? '<div class="sg">' + list + '<div class="sp"><header class="vh sub"><a class="up" href="#set">' + ic('l') + '<span>관리</span></a><h1>' + PAGES[r.page].t + '</h1></header><div class="page"></div></div></div>' : list;
   }
 
   /* ---------- 들어오기(2.0.0) ----------
@@ -924,9 +955,15 @@
   var want = '';      // 안내 글 링크로 들고 온 입장 코드
   function door(html, bare) {
     st.main = null; st.marks = {}; st.box = {}; st.me = null; st.back = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; $('#barTitle').hidden = false; $('#barDept').hidden = $('#allBtn').hidden = true; document.title = '큐티 제출';
-    main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins low" aria-hidden="true">' + 'ooxoooxooo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div>') + html + '</div>';
+    main.innerHTML = '<div class="door' + (bare ? ' in' : '') + '">' + scene(N.me() ? 13 : 4) + '<div class="dm">' + html + '</div></div>';
     window.scrollTo(0, 0);
   }
+  /* 첫 화면의 집: 어두운 쪽은 창문이 있는 교회, 밝은 쪽은 색연필로 칠하는 표. on = 켜 둘 창문 수(15개 가운데). 이름과 직분을 정하면 나머지도 켜져요 */
+  var LIGHT = [7, 11, 1, 13, 5, 9, 3, 6, 12, 0, 8, 14, 2, 10, 4];
+  function scene(on) {
+    return '<div class="scene" aria-hidden="true"><svg class="n" viewBox="0 0 300 104" preserveAspectRatio="xMidYMax meet"><path class="wl" d="M0 104V84L104 66V44L150 14l46 30v22l104 18v20z"/><path class="cr" d="M150 -20v30M140 -11h20"/><path class="dr" d="M139 82V66a11 11 0 0 1 22 0v16z"/><path class="ln" d="M150 55v27M139 68h22"/></svg><div class="fac">' + '<b>수</b><b>목</b><b>금</b><b>토</b><b>주일</b>' + LIGHT.map(function (x, i) { return mark(LIGHT.indexOf(i) < on ? 'o' : 'x', i); }).join('') + '</div></div>';
+  }
+  function lights(on) { $$('.scene .m', main).forEach(function (e, i) { var o = LIGHT.indexOf(i) < on, w = e.classList.contains('on'); if (o === w) return; e.classList.toggle('on', o); e.classList.toggle('off', !o); e.classList.toggle('lit', o); e.style.animationDelay = LIGHT.indexOf(i) % 4 * 70 + 'ms'; }); }
   /* 문 안쪽 화면에는 맨 위 왼쪽에 '뒤로'가 있어요. 휴대폰 뒤로 가기도 같은 일을 해요. */
   function mk() { return !!(history.state && history.state.mk); }
   function sub(fn) { st.back = fn; $('#app').className = 'gate mkd'; if (!mk()) history.pushState({ mk: 1 }, ''); }
@@ -944,7 +981,7 @@
   function hello() {
     door('<h1>큐티 제출</h1><p>로그인 없이 이름과 직분만 정하면 시작돼요.</p><form><label class="f"><span>이름</span><input id="hn" maxlength="20" autocomplete="name" enterkeyhint="go"></label>' + titlePick('') + '<p class="er" role="alert"></p><button class="b hot wide">시작하기</button></form><button type="button" class="t swap" id="hr">전에 쓰던 백업 불러오기</button>' + notice(false));
     var er = $('.er', main); if (matchMedia('(pointer: fine)').matches) $('#hn').focus({ preventScroll: true });
-    $('form', main).oninput = function () { er.textContent = ''; };
+    $('form', main).oninput = function () { er.textContent = ''; lights(4 + (nameOf($('#hn').value) ? 5 : 0) + ($('[name=tt]:checked', main) ? 6 : 0)); };
     $('form', main).onsubmit = function (e) {
       e.preventDefault(); var n = nameOf($('#hn').value), t = $('[name=tt]:checked', main);
       if (!n) { er.textContent = '이름을 적어 주세요.'; $('#hn').focus(); return; } if (!t) { er.textContent = '직분을 골라 주세요.'; return; }
@@ -957,7 +994,7 @@
   function lobby() {
     var me = N.me(), l = N.depts();
     door('<h1>' + (l.length ? '어느 부서로 갈까요?' : esc(me.n) + '님, 반가워요') + '</h1>' + (l.length ? '<div class="dl">' + l.map(hopBtn).join('') + '</div><h2 class="lh">다른 부서 찾기</h2>' : '<p>부서를 찾아 입장 코드를 넣거나, 새 부서를 만들어요.</p>') +
-      '<form class="find" role="search"><label class="f"><span class="sr">부서 이름</span><input id="fq" type="search" maxlength="20" autocomplete="off" enterkeyhint="search" placeholder="부서나 교회 이름으로 찾기"></label></form><div id="fr" aria-live="polite"></div><button type="button" class="t" id="fc">입장 코드만 있어요</button>' +
+      '<form class="find" role="search"><label class="f"><span class="sr">부서 이름</span><input id="fq" type="search" maxlength="20" autocomplete="off" enterkeyhint="search" placeholder="부서나 교회 이름으로 찾기">' + ic('find') + '</label></form><div id="fr" aria-live="polite"></div><button type="button" class="t" id="fc">입장 코드만 있어요</button>' +
       '<button type="button" class="newd" id="ln"><span><b>새 부서 만들기</b><small>만든 사람이 그 부서의 관리자가 돼요</small></span>' + ic('plus') + '</button>' + notice(false) +
       '<section class="all"><div class="dl">' + allRow('profile', '내 정보', esc(me.n + ' ' + me.t)) + allRow('backup', '백업과 불러오기', backWord()) + '</div></section>', !!l.length);
     if (st.from) { var f = st.from; sub(function () { openDept(f); }); st.from = ''; }
@@ -986,7 +1023,7 @@
     door('<h1>' + (o.name ? esc(o.name) : '입장 코드로 들어가기') + '</h1><p>' + (o.name && o.place ? esc(o.place) + '. ' : '') + '부서 관리자에게 받은 입장 코드를 넣어 주세요.</p><form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label>' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="pst">붙여넣기</button>' : '') + '<p class="er" id="pe" role="alert">' + esc(o.note || '') + '</p><button class="b hot">들어가기</button></form>', true);
     sub(lobby);
     var i = $('#pi'), er = $('#pe'), cell = $$('.pin i', main), busy = false, tried = '';
-    var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = k === Math.min(v.length, 5) ? 'at' : ''; }); };
+    var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = (k < v.length ? 'on' : '') + (k === Math.min(v.length, 5) ? ' at' : ''); }); };
     var go = function () {
       var v = i.value; if (busy) return;
       if (v.length < 6) { er.textContent = v ? '입장 코드는 6자리예요.' : '입장 코드를 넣어 주세요.'; i.focus(); return; }
