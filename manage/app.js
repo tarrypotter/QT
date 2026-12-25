@@ -13,7 +13,7 @@
   var UNITS = ['기수', '조', '반', '목장', '셀', '팀'];
   function unit() { return st.main && st.main.unit || '기수'; }
   function eul(w) { return w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '을' : '를'); }
-  function groupName(v) { v = v.replace(/\s+/g, ''); return /^\d+$/.test(v) ? v + (unit() === '기수' ? '기' : unit()) : v; }
+  function groupName(v, u) { u = u || unit(); v = v.replace(/\s+/g, ''); return /^\d+$/.test(v) ? v + (u === '기수' ? '기' : u) : v; }
   function cut(g) { var x = g.match(/^(\d+)(기|조|반|목장|셀|팀)$/) || g.match(/^(.{1,4})(조|반|목장|셀|팀)$/); return x ? '<b' + (/^\d/.test(x[1]) ? '' : ' class="w"') + '>' + esc(x[1]) + '</b><span>' + x[2] + '</span>' : '<b class="w">' + esc(g) + '</b>'; }
   /* 두 겉모습에서 말이 다른 곳: 앞은 창문, 뒤는 읽기표 */
   function two(n, c) { return '<span class="n">' + n + '</span><span class="c">' + c + '</span>'; }
@@ -26,7 +26,7 @@
   var tt; function toast(t, ms) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, ms || 3200); }
   var ERR = {
     code: '입장 코드가 맞지 않아요. 받은 코드를 다시 확인해 주세요.', denied: '볼 수 있는 권한이 없어요.', full: '오늘 쓸 수 있는 양이 다 찼어요. 내일 다시 열어 주세요.', many: '여러 번 틀려서 잠깐 막혔어요. 잠시 뒤 다시 해 주세요.', login: '이메일이나 비밀번호가 맞지 않아요.', disabled: '쓸 수 없게 된 계정이에요.',
-    wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
+    keep: '이 이름은 처음 쓴 기기나 관리자만 고칠 수 있어요. 관리자에게 부탁해 주세요.', crowd: '이름을 더 넣을 수 없어요. 관리자에게 알려 주세요.', wait: '아직 준비하는 중이에요. 잠시 뒤 다시 해 주세요.', join: '이미 가입한 이메일이에요. 로그인해 주세요.', room: '우리 부서 사진 자리가 다 찼어요. 관리의 ‘내려받기와 사진 자리’에서 오래된 달을 내려받고 지워 주세요.',
     used: '이미 쓰고 있는 이메일이에요. 다른 부서에서 쓰는 이메일도 안 돼요. 전에 뺀 사람이면 목록에서 다시 넣어 주세요.', weak: '비밀번호가 너무 쉬워요. 8자 이상으로 해 주세요.', recent: '로그아웃했다가 다시 들어와서 해 주세요.', photo: '이 기기에서 열 수 없는 사진이에요. JPG로 바꾸거나 아이폰에서 올려 주세요.', pdf: '열 수 없는 PDF예요. 화면을 사진으로 찍어 올려 주세요.', lock: '비밀번호가 걸린 PDF예요. 비밀번호를 풀고 다시 골라 주세요.', kind: '사진과 PDF만 올릴 수 있어요. 한글이나 워드 파일은 PDF로 바꿔 주세요.', net: '서버에 닿지 않아요. 인터넷을 확인하고 다시 해 주세요.'
   };
   function say(e) { return ERR[e && e.code] || ERR.net; }
@@ -141,13 +141,14 @@
   var STATS = [['week', '주간'], ['month', '월별'], ['cohort', '기수'], ['person', '개별']];
   function menu(r) {
     var on = /^(read|set|write)$/.test(r.v) ? r.v : 'stats', nav = $('#menu');
-    nav.hidden = false; $('#app').className = '';
+    nav.hidden = false; $('#app').className = ''; st.back = null;
     if (us() && r.v === 'person' && (!r.pid || r.pid === st.me.pid)) on = 'mine';
     nav.innerHTML = (us() ? (st.main.show === false ? [] : [['stats', '#week', '부서 현황']]).concat([['write', '#write', '큐티 내기'], ['mine', '#person/' + encodeURIComponent(st.me.pid), '내 기록']]) : [['stats', '#week', '통계'], ['read', '#read', '큐티'], ['set', '#set', admin() ? '관리' : '내 계정']]).map(function (x) {
       return '<a href="' + x[1] + '"' + (on === x[0] ? ' aria-current="page"' : '') + '>' + ic(x[0]) + '<span>' + x[2] + '</span></a>';
     }).join('');
-    $('#barTitle').textContent = (st.main.dept ? st.main.dept + ' ' : '') + '큐티';
-    document.title = $('#barTitle').textContent + (us() ? ' 현황' : ' 관리');
+    var title = (st.main.dept ? st.main.dept + ' ' : '') + '큐티', bd = $('#barDept');
+    $('#barTitle').textContent = title; $('#barTitle').hidden = us(); bd.hidden = !us(); $('span', bd).textContent = title; bd.setAttribute('aria-label', title + ', 부서 바꾸기');      // 부서원은 여기서 부서를 바꿔요
+    document.title = title + (us() ? ' 현황' : ' 관리');
   }
   function tabs(r) {
     if (us() && st.main.show === false) return '';
@@ -186,8 +187,8 @@
   }
   function saveBtn() { return us() || !st.m.people.length ? '' : '<button type="button" class="b save" data-act="save">' + ic('save') + '저장</button>'; }
   function nobody() {
-    if (!admin()) return '<div class="hush"><p>아직 명단이 없어요.</p></div>';
-    return '<section class="first"><h2>세 가지만 하면 시작돼요</h2><ol><li><a href="#set/roster"><b>명단 넣기</b><span>' + unit() + '마다 이름을 한꺼번에 붙여 넣어요</span>' + ic('r') + '</a></li><li><a href="#set/code"><b>부서원에게 입장 코드 알려 주기</b><span>안내 글이 준비돼 있어요. 단톡방에 보내면 돼요</span>' + ic('r') + '</a></li><li><a href="#set/due"><b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a></li></ol></section>';
+    if (!admin()) return '<div class="hush"><p>아직 들어온 사람이 없어요.</p></div>';
+    return '<section class="first"><h2>입장 코드만 알려 주면 시작돼요</h2><ol><li><a href="#set/code"><b>부서원에게 입장 코드 알려 주기</b><span>부서원이 들어와 이름을 적으면 여기에 나와요</span>' + ic('r') + '</a></li><li><a href="#set/due"><b>마감 확인하기</b><span>지금은 ' + dueShort() + '이에요</span>' + ic('r') + '</a></li><li><a href="#set/roster"><b>명단 미리 넣기</b><span>안 해도 돼요. 넣어 두면 아직 안 들어온 사람도 미제출로 보여요</span>' + ic('r') + '</a></li></ol></section>';
   }
   function names(a) { return a.map(function (x) { return '<span class="nw">' + esc(x) + '</span>'; }).join(', '); }
 
@@ -321,7 +322,7 @@
       '<table class="cal"><caption class="sr">' + nm + ' 달력</caption><thead><tr>' + S.WD.map(function (w) { return '<th scope="col">' + (w === '일' ? '주일' : w) + '</th>'; }).join('') + '</tr></thead><tbody>' + cal + '</tbody></table></div>' +
       '<section class="past" style="--pen:' + pen(p.g) + '"><h2>여섯 달</h2>' + z.past.map(function (x) {
         return '<a href="' + href({ v: 'person', pid: p.id, ym: x.ym }) + '"><b>' + S.monthName(x.ym) + '</b><span class="strip">' + x.t.marks.map(function (k, j) { return mark(k, j * 5); }).join('') + '</span><em>' + (x.t.d ? x.t.n + '/' + x.t.d : x.t.got ? x.t.got + '번' : '') + '</em></a>';
-      }).join('') + '</section></div>' + (us() && p.id === st.me.pid ? '<section class="dev"><h2>이 기기</h2><p>' + esc((st.main.dept ? st.main.dept + ' ' : '') + p.g + ' ' + p.show) + ' 이름으로 내고 있어요.</p><div class="acts l"><button type="button" class="b" data-act="rename">이름 바꾸기</button><button type="button" class="b" data-act="leave">부서에서 나가기</button></div><button type="button" class="t" data-act="side" data-side="admin">관리자용으로 가기</button></section>' : '');
+      }).join('') + '</section></div>' + (us() && p.id === st.me.pid ? '<section class="dev"><h2>이 기기</h2><p>' + esc((st.main.dept ? st.main.dept + ' ' : '') + p.g + ' ' + p.show) + ' 이름으로 내고 있어요.</p><div class="acts l"><button type="button" class="b" data-act="rename">이름 바꾸기</button><button type="button" class="b" data-act="more">다른 부서 들어가기</button><button type="button" class="b" data-act="leave">부서에서 나가기</button></div><button type="button" class="t" data-act="side" data-side="admin">관리자용으로 가기</button></section>' : '');
   }
 
   /* ---------- 큐티 보기 ---------- */
@@ -394,17 +395,33 @@
     days: function (b) { weekDays(b.getAttribute('data-w')); },
     save: function () { saveSheet(); },
     side: function (b) { remember(b.getAttribute('data-side')); side(b.getAttribute('data-side')); },
-    rename: function (b) { work(b, function () { return D.names().then(function (c) { whoami(c, st.me.pid); }); }); },
-    leave: function () { ask('부서에서 나갈까요?', '이 기기에서만 나가요. 이미 낸 큐티와 기록은 그대로 있고, 입장 코드를 다시 넣으면 들어올 수 있어요.', '나가기').then(function (y) { if (y) { history.replaceState(history.state, '', location.pathname + location.search); D.leave(); toast('부서에서 나갔어요.'); } }); }
+    rename: function (b) { work(b, function () { var id = st.me.pid, bare = !Object.keys(st.m.done[id] || {}).length; return D.names().then(function (c) { whoami(c, id, false, bare); }); }); },
+    leave: function () { var o = D.depts().length > 1; ask((st.main.dept || '부서') + '에서 나갈까요?', '이 기기에서만 나가요. 이미 낸 큐티와 기록은 그대로 있고, 입장 코드를 다시 넣으면 들어올 수 있어요.' + (o ? ' 다른 부서는 그대로예요.' : ''), '나가기').then(function (y) { if (y) { clean(); D.leave(); toast('부서에서 나갔어요.'); } }); },
+    /* 부서 바꾸기(부서원) */
+    depts: function () {
+      open('내 부서', '<div class="dl">' + D.depts().map(hopBtn).join('') + '</div><div class="acts l"><button type="button" class="b" data-act="more">다른 부서 들어가기</button></div>');
+    },
+    hop: function (b) { var id = b.getAttribute('data-dept'); if (id === D.did() && st.main) { close(); return; } part(function () { clean(); main.innerHTML = '<p class="wait">불러오는 중…</p>'; D.hop(id); }); },
+    more: function () { part(function () { pinGate('', '', true); }); }
   };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && ACT[b.getAttribute('data-act')]) ACT[b.getAttribute('data-act')](b); });
   document.addEventListener('change', function (e) { if (e.target.matches('[data-jump]') && e.target.value) location.hash = e.target.value; });
+
+  function hopBtn(x) { return '<button type="button" data-act="hop" data-dept="' + esc(x.did) + '"' + (x.on ? ' aria-current="true"' : '') + '><span><b>' + esc(x.dept || '부서') + '</b><small>' + esc(x.g + ' ' + x.n) + '</small></span>' + (x.on ? '<em>지금 보는 부서</em>' : ic('r')) + '</button>'; }
+  /* 부서를 옮기면 보던 것을 비우고 첫 화면부터 */
+  function clean() { close(); Object.keys(st.box || {}).forEach(function (d) { drop(st.box[d]); }); st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; st.lit = ''; last = null; turn++; history.replaceState(null, '', location.pathname + location.search); }
+  function part(then) {
+    var left = Object.keys(st.box || {}).some(function (d) { return st.box[d].pages.length && (!didDay(d) || st.box[d].edit); });
+    if (!left) { close(); then(); return; }      // 물을 때는 창을 닫지 않고 내용만 바꿔요(닫힘 신호가 늦게 와서 새 물음이 지워져요)
+    ask('아직 안 낸 사진이 있어요', '부서를 옮기면 골라 둔 사진은 사라져요. 적던 글은 남아요.', '옮기기').then(function (y) { if (y) then(); });
+  }
 
   /* ---------- 큐티 내기(부서원) ----------
      창문(칸)이 곧 날짜 고르기예요. 고른 사진과 적던 글은 다 낼 때까지 날짜마다 들고 있어요(st.box). 글은 화면을 닫아도 남아요. */
   var MOST = 10, LESS = { edge: 1400, goal: 140 * 1024 }, DRAFT = 'qt-us-draft';
   function drafts() { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch (e) { return {}; } }
-  function draft(d, v) { var o = drafts(), k = st.me.pid + d; if (v) o[k] = v; else delete o[k]; Object.keys(o).sort().slice(0, -20).forEach(function (x) { delete o[x]; }); try { localStorage.setItem(DRAFT, JSON.stringify(o)); } catch (e) { } }
+  function draftKey(d) { return d + '/' + D.did() + '/' + st.me.pid; }
+  function draft(d, v) { var o = drafts(), k = draftKey(d); if (v) o[k] = v; else delete o[k]; Object.keys(o).sort().slice(0, -20).forEach(function (x) { delete o[x]; }); try { localStorage.setItem(DRAFT, JSON.stringify(o)); } catch (e) { } }
   function openWeeks() {
     var m = S.now(st.m), cur = S.weekStart(m.today, m.first), out = [], w = cur, i = 0;
     for (; i < 4; i++, w = S.add(w, -7)) if (!S.closed(m, w)) { var x = S.week(m, w, ''); if (x.days.length) out.unshift(x); }
@@ -428,7 +445,7 @@
   function writeOn(r) {
     var el = $('#wr'), d = r.date, b; if (!el) return;
     st.lit = '';
-    b = st.box[d] = st.box[d] || { pages: [], text: drafts()[st.me.pid + d] || '', had: null, own: undefined, edit: false };
+    b = st.box[d] = st.box[d] || { pages: [], text: drafts()[draftKey(d)] || '', had: null, own: undefined, edit: false };
     if (!didDay(d) || b.edit || b.own) { drawWrite(el, d, b); return; }
     D.own(d).then(function (o) { b.own = o; if (el.isConnected) drawWrite(el, d, b); }).catch(function (e) { if (el.isConnected) { el.innerHTML = '<p class="only">' + esc(say(e)) + '</p><button type="button" class="b" id="wa">다시 불러오기</button>'; $('#wa', el).onclick = function () { go(true); }; } });
   }
@@ -694,13 +711,13 @@
   function unitPick(v) { return '<label class="f"><span>사람을 묶는 말</span><select id="du">' + UNITS.map(function (u) { return '<option' + (u === v ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></label>'; }
   /* 부서원에게 보낼 글. 링크에 입장 코드가 들어 있어서 누르면 바로 이름 고르기부터 나와요(주소의 # 뒤라 서버로는 안 가요). */
   function guide(c) {
-    return st.main.dept + ' 큐티 제출 안내\n\n1. 아래 주소를 열고 내 이름을 골라요. 로그인은 없어요.\n' + location.href.replace(/[?#].*$/, '') + '?us#code/' + c + '\n\n2. ‘큐티 내기’에서 요일을 고르고 사진이나 PDF를 올려요. 글로 적어도 돼요.\n\n' + (st.main.show === false ? '내가 낸 기록도' : '누가 냈는지도') + ' 같은 곳에서 봐요. 코드를 넣으라고 나오면 입장 코드 ' + c + ' 를 넣어 주세요.\n\n' + dueWord() + '까지 낼 수 있어요. 큐티 내용은 다른 부서원에게 안 보여요.';
+    return st.main.dept + ' 큐티 제출 안내\n\n1. 아래 주소를 열고 내 이름을 적어요. 로그인은 없어요.\n' + location.href.replace(/[?#].*$/, '') + '?us#code/' + c + '\n\n2. ‘큐티 내기’에서 요일을 고르고 사진이나 PDF를 올려요. 글로 적어도 돼요.\n\n' + (st.main.show === false ? '내가 낸 기록도' : '누가 냈는지도') + ' 같은 곳에서 봐요. 코드를 넣으라고 나오면 입장 코드 ' + c + ' 를 넣어 주세요.\n\n' + dueWord() + '까지 낼 수 있어요. 큐티 내용은 다른 부서원에게 안 보여요.';
   }
   var PAGES = {
     roster: {
-      t: '명단', d: '이름 넣고 빼기', on: function (el) {
+      t: '명단', d: '들어온 사람 보기, 이름 넣고 빼기', on: function (el) {
         var gs = S.groups(st.m), gone = st.m.all.filter(function (p) { return p.end; });
-        el.innerHTML = '<form class="add"><label class="f"><span>' + unit() + '</span><input id="ag" maxlength="12" placeholder="예: ' + (unit() === '기수' ? '11' : unit() === '목장' ? '믿음목장' : '1') + '" list="gl" autocomplete="off"><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></label><label class="f"><span>이름</span><textarea id="an" rows="3" placeholder="여러 명은 줄을 바꾸거나 쉼표로 나눠 적어요"></textarea></label><p class="er" role="alert"></p><button class="b hot">명단에 넣기</button></form>' +
+        el.innerHTML = '<p>부서원이 입장 코드로 들어와 이름을 적으면 여기에 저절로 들어와요. 미리 넣어 두면 아직 안 들어온 사람도 미제출로 보이고, 그 사람이 같은 이름을 적으면 이어져요.</p><form class="add"><label class="f"><span>' + unit() + '</span><input id="ag" maxlength="12" placeholder="예: ' + (unit() === '기수' ? '11' : unit() === '목장' ? '믿음목장' : '1') + '" list="gl" autocomplete="off"><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></label><label class="f"><span>이름</span><textarea id="an" rows="3" placeholder="여러 명은 줄을 바꾸거나 쉼표로 나눠 적어요"></textarea></label><p class="er" role="alert"></p><button class="b hot">명단에 넣기</button></form>' +
           (st.fresh ? '<a class="nextup" href="#set/code"><b>다 넣었으면 부서원에게 입장 코드 보내기</b>' + ic('r') + '</a>' : '') +
           (gs.length ? gs.map(function (g) { var l = st.m.people.filter(function (p) { return p.g === g; }); return '<section class="rl" style="--pen:' + pen(g) + '"><h2>' + esc(g) + ' <small>' + l.length + '명</small></h2>' + l.map(function (p) { return '<button type="button" data-p="' + p.id + '"><span>' + esc(p.show) + '</span>' + (p.twin ? '<em>같은 이름이 있어요</em>' : '') + '</button>'; }).join('') + '</section>'; }).join('') : '') +
           (gone.length ? '<section class="sub"><h2>뺀 사람</h2>' + gone.map(function (p) { return '<div class="vw"><p><b>' + esc(p.label) + '</b><small>' + S.long(p.end, true) + ' 주부터 빠짐</small></p><button type="button" class="t" data-back="' + p.id + '">다시 넣기</button></div>'; }).join('') + '</section>' : '');
@@ -886,20 +903,28 @@
 
   /* ---------- 들어오기 ---------- */
   function door(html, bare) {
-    st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
+    st.main = null; st.marks = {}; st.box = {}; st.claims = null; st.me = null; st.back = null; turn++; $('#menu').hidden = true; $('#app').className = 'gate'; $('#barTitle').textContent = '큐티 제출'; $('#barTitle').hidden = false; $('#barDept').hidden = true; document.title = '큐티 제출' + (D.us ? ' 현황' : ' 관리');
     main.innerHTML = '<div class="door">' + (bare ? '' : '<div class="wins' + (D.us ? '' : ' low') + '" aria-hidden="true">' + 'ooxoooxoooooxoo'.split('').map(function (k, i) { return mark(k, i); }).join('') + '</div><nav class="sides" aria-label="누가 쓰나요">' + [['admin', '관리자용'], ['us', '부서원용']].map(function (x) { return '<button type="button" data-act="side" data-side="' + x[0] + '"' + (!!D.us === (x[0] === 'us') ? ' aria-current="page"' : '') + '>' + x[1] + '</button>'; }).join('') + '</nav>') + html + '</div>';
     window.scrollTo(0, 0);
   }
-  /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. */
-  function pinGate(note, pin) {
-    door('<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p><form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>');
+  /* 문 안쪽 화면(부서 만들기, 이름 적기, 다른 부서 들어가기)에는 맨 위 왼쪽에 '뒤로'가 있어요. 휴대폰 뒤로 가기도 같은 일을 해요. */
+  function mk() { return !!(history.state && history.state.mk); }
+  function sub(fn) { st.back = fn; $('#app').className = 'gate mkd'; if (!mk()) history.pushState({ mk: 1 }, ''); }
+  function goBack() { var f = st.back; if (!f || $('.mk .hot[disabled], .nm1 .hot[disabled]', main)) return; st.back = null; f(); }
+  $('#back').onclick = function () { if (mk()) history.back(); else goBack(); };
+  addEventListener('popstate', function () { if (!mk()) goBack(); });
+  /* 부서원용 1: 입장 코드 넣기. 여섯 자가 차면 저절로 확인해요. add = 이미 다른 부서에 들어가 있을 때 */
+  function pinGate(note, pin, add) {
+    var on = add ? [] : D.depts().filter(function (x) { return !x.on; });
+    door((add ? '<h1>다른 부서 들어가기</h1><p>그 부서 관리자에게 받은 입장 코드를 넣어요. 지금 들어간 부서는 그대로 있어요.</p>' : '<h1>우리 부서 큐티</h1><p>로그인 없이 입장 코드만 넣으면 큐티를 내고 현황도 봐요.</p>') + '<form class="pinf"><label class="pin"><span>입장 코드 6자리</span><input id="pi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="pe">' + '<i></i><i></i><i></i><i></i><i></i><i></i></label><p class="er" id="pe" role="alert">' + esc(note || '') + '</p><button class="b hot">들어가기</button></form><p class="hint">입장 코드는 부서 관리자에게 받아요. 한 번 넣으면 다음부터는 바로 열려요.</p>' + (on.length ? '<section class="sub"><h2>들어간 다른 부서</h2><div class="dl">' + on.map(hopBtn).join('') + '</div></section>' : ''), add);
+    if (add) sub(enter);
     var i = $('#pi'), er = $('#pe'), cell = $$('.pin i', main), busy = false, tried = '';
     var paint = function () { var v = i.value; cell.forEach(function (c, k) { c.textContent = v.charAt(k); c.className = k === Math.min(v.length, 5) ? 'at' : ''; }); };
     var go = function () {
       var v = i.value; if (busy) return;
       if (v.length < 6) { er.textContent = v ? '입장 코드는 6자리예요.' : '입장 코드를 넣어 주세요.'; i.focus(); return; }
       busy = true; tried = v; i.readOnly = true;
-      work($('form .hot', main), function () { return D.join(v).then(function (c) { whoami(c); }, function (e) { busy = false; i.readOnly = false; if (e.code === 'code') { i.value = ''; paint(); i.focus(); } throw e; }); }, er);
+      work($('form .hot', main), function () { return D.join(v).then(function (c) { if (c.mine) { history.replaceState(null, '', location.pathname + location.search); return D.pick({ id: c.mine }); } whoami(c, '', add); }, function (e) { busy = false; i.readOnly = false; if (e.code === 'code') { i.value = ''; paint(); i.focus(); } throw e; }); }, er);
     };
     i.oninput = function (e) {
       if (e && e.isComposing && !/[A-Za-z0-9]$/.test(i.value)) { if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(i.value)) er.textContent = '한글 자판이에요. 영어로 바꿔서 적어 주세요.'; return; }
@@ -911,28 +936,36 @@
     $('form', main).onsubmit = function (e) { e.preventDefault(); go(); };
     if (pin) { i.value = pin; paint(); go(); } else { paint(); if (matchMedia('(pointer: fine)').matches) i.focus({ preventScroll: true }); }
   }
-  /* 부서원용 2: 이름 고르기. c = {main, people:[{id,g,n}]}, now = 지금 이름(바꾸는 중이면) */
-  function whoami(c, now) {
-    var gs = [], un = c.main.unit || '기수', sel = null, sure = '';
+  /* 부서원용 2: 내 이름 적기. c = {main, people, gone}, now = 지금 이름의 번호(바꾸는 중이면), bare = 지금 이름으로 낸 것이 없으면
+     명단에 같은 이름이 있고 아무도 안 쓰면 그 사람으로 이어지고, 누가 쓰고 있으면 본인인지 물어봐요. 없으면 새로 적혀요. */
+  function whoami(c, now, add, bare) {
+    var un = c.main.unit || '기수', cur = now && c.people.filter(function (p) { return p.id === now; })[0], gs = [], was = D.depts().filter(function (x) { return x.n; }).pop();
     c.people.forEach(function (p) { if (gs.indexOf(p.g) < 0) gs.push(p.g); });
-    var fold = c.people.length > 48;
-    door('<button type="button" class="up" id="wb">' + ic('l') + '<span>' + (now ? '돌아가기' : '입장 코드 다시 넣기') + '</span></button><h1>내 이름을 골라 주세요</h1><p>' + (c.main.dept ? '<b>' + esc(c.main.dept) + '</b> 명단이에요. ' : '') + '한 번만 고르면 돼요.</p>' +
-      (c.people.length ? '<form class="names">' + gs.map(function (g, k) {
-        var l = c.people.filter(function (p) { return p.g === g; }), h = l.map(function (p) { return '<label><input type="radio" name="who" value="' + esc(p.id) + '"' + (p.id === now ? ' checked' : '') + '><span>' + esc(p.n) + '</span></label>'; }).join('');
-        return fold ? '<details' + (l.some(function (p) { return p.id === now; }) ? ' open' : '') + '><summary>' + esc(g) + ' <small>' + l.length + '명</small></summary><div>' + h + '</div></details>' : '<fieldset><legend>' + esc(g) + '</legend><div>' + h + '</div></fieldset>';
-      }).join('') + '<div class="okbar"><p class="er" role="alert"></p><button class="b hot" disabled>이름을 골라 주세요</button></div></form>' : '<div class="hush"><p>아직 명단이 없어요.<br>관리자가 이름을 넣은 뒤 다시 열어 주세요.</p></div>'), true);
-    $('#wb').onclick = function () { if (now) enter(); else pinGate(); };
-    if (!c.people.length) return;
-    var f = $('.names', main), b = $('.okbar .b', main), er = $('.okbar .er', main);
-    var set = function () { var v = ($('input:checked', f) || {}).value; sel = c.people.filter(function (p) { return p.id === v; })[0]; if (!sel) return; b.disabled = false; b.textContent = sel.n + ' 이름으로 ' + (now ? '바꾸기' : '들어가기'); er.textContent = ''; };
-    f.onchange = function () { sure = ''; set(); }; set();
+    gs.sort(function (a, b) { return (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999) || a.localeCompare(b, 'ko'); });
+    door('<h1>' + (cur ? '이름 바꾸기' : '내 이름을 적어 주세요') + '</h1><p>' + (c.main.dept ? '<b>' + esc(c.main.dept) + '</b>에서 쓸 이름이에요. ' : '') + (cur ? '전에 낸 큐티도 새 이름으로 바뀌어요.' : '관리자가 알아볼 수 있게 적어 주세요.') + '</p><form class="nm1"><label class="f"><span>이름</span><input id="wn" maxlength="20" autocomplete="name" enterkeyhint="next" value="' + esc(cur ? cur.n : was ? was.n : '') + '"></label><label class="f"><span>' + esc(un) + '</span><input id="wg" maxlength="12" autocomplete="off" enterkeyhint="go" placeholder="예: ' + (un === '기수' ? '11기' : un === '목장' ? '믿음목장' : '1' + esc(un)) + '" value="' + esc(cur ? cur.g : '') + '"></label>' +
+      (gs.length ? '<div class="gs" role="group" aria-label="' + esc(un) + ' 고르기">' + gs.slice(0, 24).map(function (g) { return '<button type="button">' + esc(g) + '</button>'; }).join('') + '</div>' : '') + '<p class="er" role="alert"></p><button class="b hot">' + (cur ? '바꾸기' : '들어가기') + '</button><section class="same" aria-live="polite" hidden></section></form>', true);
+    sub(now ? enter : function () { pinGate('', '', add); });
+    var f = $('.nm1', main), b = $('.hot', f), er = $('.er', f), nm = $('#wn'), gr = $('#wg'), same = $('.same', f), flat = function (v) { return v.normalize('NFC').replace(/\s+/g, ''); };
+    var light = function () { $$('.gs button', f).forEach(function (x) { x.setAttribute('aria-pressed', x.textContent === groupName(gr.value, un)); }); };
+    var fine = function (p) { history.replaceState(null, '', location.pathname + location.search + (cur ? location.hash : '')); return p; };
+    $$('.gs button', f).forEach(function (x) { x.onclick = function () { gr.value = x.textContent; same.hidden = true; er.textContent = ''; light(); }; }); light();
+    f.oninput = function () { same.hidden = true; er.textContent = ''; light(); };
+    if (matchMedia('(pointer: fine)').matches) nm.focus({ preventScroll: true });
     f.onsubmit = function (e) {
-      e.preventDefault(); if (!sel) return; var p = sel;
-      if (p.id === now) { enter(); return; }
+      e.preventDefault(); same.hidden = true;
+      var v = { n: nm.value.normalize('NFC').replace(/\s+/g, ' ').trim(), g: groupName(gr.value.normalize('NFC'), un), x: '' };
+      if (!v.n) { er.textContent = '이름을 적어 주세요.'; nm.focus(); return; } if (!v.g) { er.textContent = eul(un) + ' 적어 주세요.'; gr.focus(); return; }
+      if (cur && cur.n === v.n && cur.g === v.g) { fine(); enter(); return; }
+      var is = function (p) { return p.id !== now && flat(p.n) === flat(v.n); }, inG = function (p) { return p.g === v.g; }, hit = c.people.filter(is), ex = hit.filter(inG);
+      if (!ex.length && c.gone.filter(is).some(inG)) { er.textContent = '관리자가 명단에서 뺀 이름이에요. 관리자에게 물어봐 주세요.'; return; }
+      var fresh = function () { for (var k = 2, x = ''; ex.some(function (p) { return p.x === x; }); k++) x = String(k); v.x = x; return cur ? D.rename(v).then(fine) : D.add(v).then(fine); };
       work(b, function () {
-        return (sure === p.id ? Promise.resolve(false) : D.taken(p.id)).then(function (other) {
-          if (other) { sure = p.id; er.textContent = '이 이름은 다른 기기에서 이미 쓰고 있어요. 내 이름이 맞으면 한 번 더 눌러 주세요.'; return; }
-          return D.pick(p);
+        if (!hit.length) return fresh();
+        return D.taken(hit.map(function (p) { return p.id; })).then(function (t) {
+          if (!cur && ex.length === 1 && !t[ex[0].id]) return D.pick(ex[0]).then(fine);      // 관리자가 미리 넣어 둔 이름
+          same.innerHTML = '<h2>' + esc(v.n) + ' 이름이 이미 있어요</h2><p>본인이면 골라 주세요.' + (cur && !bare ? ' 전에 낸 큐티는 지금 이름에 남아요.' : '') + '</p><div class="dl">' + hit.slice(0, 6).map(function (p, i) { return '<button type="button" data-i="' + i + '"><span><b>' + esc(p.g + ' ' + p.n + (p.x ? ' (' + p.x + ')' : '')) + '</b><small>' + (t[p.id] ? '다른 기기에서 쓰고 있어요' : '아직 아무도 안 써요') + '</small></span><em>저예요</em></button>'; }).join('') + '<button type="button" data-i="-1"><span><b>이름만 같은 다른 사람이에요</b><small>' + esc(v.g + ' ' + v.n) + (ex.length ? ' (2)처럼 구분해서 적혀요' : ' 이름으로 새로 적혀요') + '</small></span>' + ic('r') + '</button></div>';
+          same.hidden = false; same.scrollIntoView({ block: 'nearest' });
+          $$('[data-i]', same).forEach(function (x) { x.onclick = function () { var i = +x.getAttribute('data-i'); work(x, function () { return i < 0 ? fresh() : D.pick(hit[i], bare).then(fine); }, er); }; });
         });
       }, er);
     };
@@ -944,10 +977,7 @@
     $('#lr').onclick = function () { var m = $('#le').value.trim(); if (!m) { $('.er', main).textContent = '이메일을 먼저 적어 주세요.'; $('#le').focus(); return; } work(this, function () { return D.reset(m).then(function () { $('.er', main).textContent = '등록된 이메일이면 비밀번호를 새로 정하는 메일이 가요. 메일함을 봐 주세요.'; }); }, $('.er', main)); };
     $('#ln').onclick = function () { makeDept(); };
   }
-  function mk() { return !!(history.state && history.state.mk); }
-  function unmake() { if ($('.mk .hot[disabled]', main)) return; st.join = null; if (st.user) D.logout(); else gate(); }
-  $('#back').onclick = function () { if (mk()) history.back(); else unmake(); };
-  addEventListener('popstate', function () { if ($('#app').classList.contains('mkd') && !mk()) unmake(); });
+  function unmake() { st.join = null; if (st.user) D.logout(); else gate(); }
   /* 부서 만들기. 처음이면 회원가입까지 한 번에, 이미 가입했으면(만들다 끊겼을 때) 부서만 */
   function makeDept(note) {
     var on = !!st.user, j = st.join || {};
@@ -955,8 +985,7 @@
       '<label class="f"><span>부서 이름</span><input id="md" maxlength="20" placeholder="예: 청년3부" value="' + esc(j.dept || '') + '" required></label>' + unitPick(j.unit || '기수') + '<label class="f"><span>내 이름</span><input id="mn" maxlength="40" autocomplete="name" value="' + esc(j.name || '') + '" required></label>' +
       (on ? '<p class="hint">' + esc(st.user.email) + ' 계정으로 만들어요.</p>' : '<label class="f"><span>이메일</span><input id="me" type="email" maxlength="120" autocomplete="username" required></label><p class="hint">비밀번호를 잊으면 이 메일로 다시 정해요.</p><label class="f"><span>비밀번호 (8자 이상)</span><input id="m1" type="password" autocomplete="new-password" required></label><label class="f"><span>비밀번호 한 번 더</span><input id="m2" type="password" autocomplete="new-password" required></label>') +
       '<p class="er" role="alert">' + esc(note || '') + '</p><button class="b hot">부서 만들기</button>' + (on ? '<button type="button" class="t" id="mb">로그아웃</button>' : '') + '</form>', true);
-    $('#app').className = 'gate mkd';      // 맨 위 왼쪽에 '뒤로'
-    if (on) $('#mb').onclick = unmake; else if (!mk()) history.pushState({ mk: 1 }, '');      // 휴대폰 뒤로 가기로도 로그인 화면으로
+    sub(unmake); if (on) $('#mb').onclick = unmake;
     $('form', main).onsubmit = function (e) {
       e.preventDefault(); var er = $('.er', main), v = function (q) { return $(q).value.trim(); }, k = { dept: v('#md'), unit: v('#du'), name: v('#mn') };
       if (!k.dept || !k.name) { er.textContent = '부서 이름과 내 이름을 적어 주세요.'; return; }
@@ -994,7 +1023,7 @@
       if (!me.changed) { $('#app').className = 'gate'; main.innerHTML = '<div class="door"><h1>새 비밀번호를 정해 주세요</h1><p>처음 받은 비밀번호는 한 번만 써요. 나만 아는 것으로 바꾸면 바로 들어가요.</p>' + pwForm(true) + '</div>'; wirePw(main, true); return; }
       st.typed = ''; if (!D.us) remember('admin');
       return D.club().then(function (c) { return c.main && c.people ? c : admin() ? D.begin(Object.assign({}, MAIN, st.join ? { dept: st.join.dept, unit: st.join.unit } : null)).then(D.club) : { main: MAIN, people: {} }; }).then(function (c) { c.main.off = c.main.off || {}; c.main.names = c.main.names || []; if (d !== D) return; st.main = c.main; st.people = c.people; st.join = null;
-        if (D.us && (!c.people[me.pid] || c.people[me.pid].e)) return D.names().then(function (l) { whoami(l); toast('명단에서 이름을 찾지 못했어요. 다시 골라 주세요.', 4600); });
+        if (D.us && (!c.people[me.pid] || c.people[me.pid].e)) return D.names().then(function (l) { whoami(l); toast('명단에서 이름을 찾지 못했어요. 다시 적어 주세요.', 4600); });
         go(); });
     }).catch(function (e) {
       if (d !== D) return;
@@ -1017,7 +1046,7 @@
     D.start(function (u) {
       if (my !== shift) return;
       st.user = u; if (st.making) return;
-      if (pin && (!u || D.code() !== pin)) { var p = pin; pin = ''; pinGate('', p); return; }
+      if (pin && (!u || D.code() !== pin)) { var p = pin, had = D.depts().filter(function (x) { return x.code === p; })[0]; pin = ''; if (had) D.hop(had.did); else pinGate('', p, !!u); return; }      // 안내 글 링크로 다른 부서에 들어온 경우
       pin = ''; if (u) enter(); else { gate(st.why); st.why = ''; }
     }).catch(function (e) { if (my !== shift) return; main.innerHTML = '<div class="hush"><p>' + esc(say(e)) + '</p><button type="button" class="b" onclick="location.reload()">다시 열기</button></div>'; });
   }

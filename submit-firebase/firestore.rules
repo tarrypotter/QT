@@ -72,11 +72,31 @@ service cloud.firestore {
 
       // 부서 이름·예배 요일(main), 명단(roster)
       match /club/{doc} {
-        allow read: if isStaff() || (isMember() && doc in ['main', 'roster']);
+        allow read: if isStaff() || (isMember() && doc in ['main', 'roster']);      // 부서원은 입장 코드를 넣은 부서마다 따로 등록돼요. 여러 부서에 들어가도 돼요
         allow create, update: if isAdmin() && doc in ['main', 'roster']
           && (doc != 'main' || (request.resource.data.get('due', 0) is int && request.resource.data.get('due', 0) >= 0 && request.resource.data.get('due', 0) <= 20160
             && request.resource.data.get('show', true) is bool))
           && (doc != 'roster' || (request.resource.data.people is map && request.resource.data.people.size() <= 500));
+        // 부서원이 들어오면서 자기 이름을 적어요. by = 이번에 적는 번호. 한 번에 한 사람 것만, 마감이나 다른 사람 이름은 못 건드려요.
+        allow update: if doc == 'roster' && isMember() && self();
+      }
+      function word(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+      function self() {
+        let a = request.resource.data.people;
+        let b = resource.data.people;
+        let id = request.resource.data.by;
+        let own = id.matches('u' + uid() + '(_[1-9])?');       // 이 기기가 만든 번호(한 휴대폰을 같이 쓰는 사람까지 열)
+        let v = a.get(id, {});
+        return request.resource.data.keys().hasOnly(['people', 'by']) && a.diff(b).affectedKeys().hasOnly([id]) && a.size() <= 500
+          && (id in a
+            ? v.keys().hasOnly(['g', 'n', 'x', 's', 'o']) && v.keys().hasAll(['g', 'n', 'x', 's', 'o']) && word(v.g, 12) && word(v.n, 20) && str(v.x, 12)
+              && (id in b
+                // 이름 고치기: 내가 만든 이름이거나, 관리자가 넣은 이름을 처음 쓴 기기일 때. 세기 시작(s)과 순서(o)는 그대로
+                ? !('e' in b[id]) && v.s == b[id].get('s', '') && v.o == b[id].get('o', 0) && (own || (member().pid == id && uid() in get(/databases/$(db)/documents/depts/$(D)/claims/$(id)).data.uids))
+                // 새 이름: 이번 주부터 세요
+                : own && day(v.s) && at(v.s) + duration.value(8, 'd') > request.time && v.o is int && v.o >= 0 && v.o <= 1000)
+            // 잘못 만든 내 이름 치우기
+            : own && id in b && !('e' in b[id]));
       }
 
       // 입장 코드. 내는 사람과 볼 사람은 읽을 수 없어요. 같은 묶음에서 pins에도 적혀야 해요(다른 부서와 겹치지 않게).
