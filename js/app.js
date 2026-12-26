@@ -2507,12 +2507,19 @@
 
   /* ================= 포커스 모드 (크게 쓰기) ================= */
   var focusKey = null;
+  var focusSrcEl = null;
   var focusClosedAt = 0;
   var focusPosMap = {};
   var focusUndoStacks = {};
   var focusLastSnap = {};
   var focusLastSnapAt = 0;
   try { focusPosMap = JSON.parse(localStorage.getItem('qtlife_focus_pos_v1') || '{}') || {}; } catch (e) { focusPosMap = {}; }
+  /* 2.3.4: 아이폰 한글 입력기에서 조합창(점선 밑줄)이 창을 닫은 뒤에도 남거나, 입력 중 글자가 튀는 것을 막아요. */
+  var focusComposing = false;     /* 한글 조합 중인지 */
+  var focusClosing = false;       /* 닫는 중인지(완료를 빠르게 두 번 눌러도 한 번만 닫아요) */
+  var focusTouched = false;       /* 창을 연 뒤 사용자가 손을 댔는지 */
+  var focusRestoreTimers = [];
+  var focusCloseTimer = null;
 
   function updateFocusUndoBtn() {
     var btn = $('#focusUndo');
@@ -2558,6 +2565,24 @@
     return window.innerWidth <= 767;
   }
 
+  function cancelFocusRestore() {
+    if (!focusRestoreTimers.length) return;
+    focusRestoreTimers.forEach(function (id) { clearTimeout(id); });
+    focusRestoreTimers = [];
+  }
+
+  /* 크게 쓰기 칸의 글을 뒤쪽 큐티 칸에 옮겨요(뒤쪽 칸 목록도 다시 늘어나요).
+     한글 조합 중에는 부르지 않아요 — 뒤쪽 화면이 흔들리면 조합창 위치가 어긋나요.
+     조합이 끝났을 때(compositionend)와 창을 닫을 때는 바로 불러서 글이 빠지지 않게 해요. */
+  function syncFocusSrc() {
+    if (!focusKey || !focusSrcEl) return;
+    var ta = $('#focusContent');
+    if (!ta) return;
+    if (focusSrcEl.value === ta.value) return;
+    focusSrcEl.value = ta.value;
+    try { focusSrcEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+  }
+
   function openFocus(key, root) {
     var dlg = $('#focusDialog');
     var ta = $('#focusContent');
@@ -2566,11 +2591,19 @@
     var meta = null;
     FIELDS.forEach(function (f) { if (f.key === key) meta = f; });
     if (!meta) return;
+    /* 앞서 연 창에서 예약해 둔 커서 복원·닫기가 남아 있으면 취소해요. */
+    cancelFocusRestore();
+    if (focusCloseTimer) { clearTimeout(focusCloseTimer); focusCloseTimer = null; }
+    focusClosing = false;
+    focusComposing = false;
+    focusTouched = false;
     focusKey = key;
+    focusSrcEl = src;
     var title = $('#focusTitle');
     if (title) title.textContent = meta.label + ' 작성';
     ta.setAttribute('placeholder', meta.ph || '');
     ta.value = src.value || '';
+    var startVal = ta.value;
     var uk = focusPosKey(key);
     focusLastSnap[uk] = { val: ta.value, pos: ta.value.length };
     focusLastSnapAt = Date.now();
@@ -2584,13 +2617,23 @@
     var posScroll = saved && typeof saved.scroll === 'number' ? saved.scroll : 0;
     if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
     /* 탭 직후 바로 키보드가 올라오도록, 사용자 동작 흐름 안에서 바로 focus */
-    syncFocusViewport();
-    try { ta.focus(); } catch (e) {}
+    syncFocusViewport(true);
+    try {
+      if (document.activeElement !== ta) ta.focus();
+      ta.setSelectionRange(posStart, posEnd);
+    } catch (e) {}
+    /* 키보드가 올라오며 칸 높이가 바뀐 뒤, 저장해 둔 자리로 스크롤만 맞춰요.
+       사용자가 이미 입력을 시작했거나 글자가 바뀌었으면 focus·커서를 다시 건드리지 않아요
+       (한글을 조합하는 도중에 커서를 옮기면 글자가 튀고 조합창이 어긋나요). */
     function restoreCursor() {
+      if (focusClosing || focusTouched) return;
       syncFocusViewport();
       try {
-        ta.focus();
-        ta.setSelectionRange(posStart, posEnd);
+        if (ta.value !== startVal) return;
+        if (document.activeElement !== ta) {
+          ta.focus();
+          ta.setSelectionRange(posStart, posEnd);
+        }
         if (saved) {
           ta.scrollTop = posScroll;
           /* 키보드로 높이가 줄어들었을 때 맨 끝 근처면 마지막 줄이 보이게 맞춤 */
@@ -2602,54 +2645,123 @@
         }
       } catch (e) {}
     }
-    setTimeout(restoreCursor, 60);
-    setTimeout(restoreCursor, 260);
+    focusRestoreTimers = [setTimeout(restoreCursor, 60), setTimeout(restoreCursor, 260)];
   }
 
-  var focusW = 0, focusPart = 1;
-  function syncFocusViewport() {
+  var focusW = 0, focusCh = 0, focusPart = 1;
+  var focusVV = { h: 0, top: 0 };
+  var focusSyncQueued = false;
+
+  function applyFocusViewport() {
     var dlg = $('#focusDialog');
     if (!dlg || !dlg.open) return;
     var vv = window.visualViewport;
     if (!vv) return;
     var ta = $('#focusContent');
-    var h = ta ? ta.clientHeight : 0;
-    dlg.style.height = Math.round(vv.height) + 'px';
-    dlg.style.maxHeight = Math.round(vv.height) + 'px';
-    dlg.style.top = Math.round(vv.offsetTop || 0) + 'px';
-    if (!ta || (focusW === ta.clientWidth && h === ta.clientHeight)) return;
-    var turned = focusW && focusW !== ta.clientWidth;
-    focusW = ta.clientWidth;
+    var h = Math.round(vv.height);
+    var top = Math.round(vv.offsetTop || 0);
+    var hs = h + 'px', ts = top + 'px';
+    if (dlg.style.height !== hs) dlg.style.height = hs;
+    if (dlg.style.maxHeight !== hs) dlg.style.maxHeight = hs;
+    if (dlg.style.top !== ts) dlg.style.top = ts;
+    if (!ta) return;
+    var cw = ta.clientWidth, ch = ta.clientHeight;
+    if (focusW === cw && focusCh === ch) return;
+    var turned = focusW && focusW !== cw;
+    focusW = cw;
+    focusCh = ch;
+    /* 한글 조합 중이거나 닫는 중에는 입력칸을 강제로 스크롤하지 않아요. */
+    if (focusComposing || focusClosing) return;
     if (ta.selectionStart >= ta.value.length - 20) ta.scrollTop = ta.scrollHeight;
     else if (turned) ta.scrollTop = focusPart * (ta.scrollHeight - ta.clientHeight);
   }
 
-  function closeFocus() {
-    saveFocusPos();
-    focusW = 0;
-    var closingKey = focusKey;
+  /* 아이폰 키보드가 올라오고 내려갈 때 visualViewport가 여러 번 바뀌어요.
+     1px 이하 미세 변화는 버리고, requestAnimationFrame 한 번에 묶어서 창 크기를 맞춰요. */
+  function syncFocusViewport(immediate) {
     var dlg = $('#focusDialog');
+    if (!dlg || !dlg.open) return;
+    if (focusClosing) return;   /* 닫는 동안에는 창 크기를 그대로 둬요(키보드가 내려가며 화면이 흔들리지 않게) */
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var h = Math.round(vv.height), top = Math.round(vv.offsetTop || 0);
+    if (!immediate && Math.abs(h - focusVV.h) <= 1 && Math.abs(top - focusVV.top) <= 1) return;
+    focusVV.h = h;
+    focusVV.top = top;
+    if (immediate) { applyFocusViewport(); return; }
+    if (focusSyncQueued) return;
+    focusSyncQueued = true;
+    requestAnimationFrame(function () {
+      focusSyncQueued = false;
+      applyFocusViewport();
+    });
+  }
+
+  function finishFocusClose() {
+    var dlg = $('#focusDialog');
+    var ta = $('#focusContent');
+    var closingKey = focusKey;
+    var closingSrc = focusSrcEl;
+    if (ta && document.activeElement === ta) { try { ta.blur(); } catch (e) {} }
+    syncFocusSrc();
+    saveFocusPos();
     if (dlg) {
       dlg.style.height = '';
       dlg.style.maxHeight = '';
       dlg.style.top = '';
+      if (dlg.open) { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } }
+      else dlg.removeAttribute('open');
     }
-    if (dlg && dlg.open) dlg.close();
-    else if (dlg) dlg.removeAttribute('open');
     focusKey = null;
+    focusSrcEl = null;
+    focusClosing = false;
+    focusComposing = false;
+    focusW = 0;
+    focusCh = 0;
+    focusVV.h = 0;
+    focusVV.top = 0;
     focusClosedAt = Date.now();
-    try { var ta = $('#focusContent'); if (ta) ta.blur(); } catch (e) {}
-    /* 멀티노트처럼 크게쓰기 닫을 때 방금 적던 항목 위치로 분할 화면 스크롤 복원 */
-    if (closingKey) {
+    /* 멀티노트처럼 크게쓰기 닫을 때 방금 적던 항목 위치로 분할 화면 스크롤 복원
+       (2.3.4: 항목칸은 <section>이라 예전 '.field' 찾기는 늘 빈 값이었어요) */
+    if (closingKey && closingSrc && closingSrc.isConnected) {
       requestAnimationFrame(function () {
         var panel = $('#notePanel');
-        var src = $('[data-field="' + closingKey + '"]');
-        var sec = src && src.closest ? src.closest('.field') : null;
-        if (panel && sec) {
+        var sec = closingSrc.closest ? closingSrc.closest('.note-form section') : null;
+        if (panel && sec && panel.contains(sec)) {
           panel.scrollTop += sec.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
         }
       });
     }
+  }
+
+  function closeFocus() {
+    var dlg = $('#focusDialog');
+    var ta = $('#focusContent');
+    if (!dlg || !(dlg.open || dlg.hasAttribute('open')) || focusClosing) return;
+    focusClosing = true;
+    cancelFocusRestore();
+    if (focusCloseTimer) { clearTimeout(focusCloseTimer); focusCloseTimer = null; }
+    /* 1) 창을 닫기 전에 먼저 포커스를 풀어요.
+       아이폰은 한글 조합(점선 밑줄)이 남은 채 창을 닫으면 조합창이 화면 위에 그대로 떠요. */
+    if (ta && document.activeElement === ta) { try { ta.blur(); } catch (e) {} }
+    syncFocusSrc();
+    saveFocusPos();
+    var waited = 0;
+    (function step() {
+      /* 한글 조합이 끝나기를 잠깐 기다렸다가(blur와 함께 보통 바로 끝나요) 두 프레임 뒤에 창을 닫아요. */
+      if (focusComposing && waited < 240) {
+        waited += 16;
+        focusCloseTimer = setTimeout(step, 16);
+        return;
+      }
+      focusCloseTimer = setTimeout(function () {
+        focusCloseTimer = null;
+        if (!focusClosing) return;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { if (focusClosing) finishFocusClose(); });
+        });
+      }, 0);
+    })();
   }
 
   function wireFocus() {
@@ -2657,28 +2769,54 @@
     var ta = $('#focusContent');
     if (!dlg || !ta) return;
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncFocusViewport);
-      window.visualViewport.addEventListener('scroll', syncFocusViewport);
+      window.visualViewport.addEventListener('resize', function () { syncFocusViewport(); });
+      window.visualViewport.addEventListener('scroll', function () { syncFocusViewport(); });
     }
-    ta.addEventListener('input', function () {
+    /* 사용자가 글을 쓰기 시작하면 늦게 오는 커서 복원(60·260ms)을 멈춰요. */
+    function onUserStart() {
+      focusTouched = true;
+      cancelFocusRestore();
+    }
+    ['keydown', 'beforeinput', 'input'].forEach(function (ev) {
+      ta.addEventListener(ev, onUserStart, true);
+    });
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+      ta.addEventListener(ev, onUserStart, { capture: true, passive: true });
+    });
+    ta.addEventListener('compositionstart', function () {
+      focusComposing = true;
+      focusTouched = true;
+      cancelFocusRestore();
+    });
+    ta.addEventListener('compositionend', function () {
+      focusComposing = false;
+      /* 조합이 끝난 한 덩어리를 되돌리기 기준으로 삼고(조합 중 중간 글자는 쌓지 않아요),
+         뒤쪽 칸에 바로 반영해요(글이 빠지지 않게). */
+      snapshotFocusUndo();
+      syncFocusSrc();
+      saveFocusPos();
+    });
+    function snapshotFocusUndo() {
+      if (!focusKey) return;
+      var uk = focusPosKey(focusKey);
+      var prev = focusLastSnap[uk];
+      var now = Date.now();
+      if (prev && prev.val !== ta.value && (now - focusLastSnapAt > 450 || Math.abs(ta.value.length - prev.val.length) >= 4)) {
+        pushFocusUndo(prev.val, prev.pos);
+        focusLastSnap[uk] = { val: ta.value, pos: typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length };
+        focusLastSnapAt = now;
+      }
+    }
+    ta.addEventListener('input', function (e) {
       var count = $('#focusCount');
       if (count) count.textContent = (ta.value.length).toLocaleString('ko-KR') + '자';
-      if (focusKey) {
-        var uk = focusPosKey(focusKey);
-        var prev = focusLastSnap[uk];
-        var now = Date.now();
-        if (prev && prev.val !== ta.value && (now - focusLastSnapAt > 450 || Math.abs(ta.value.length - prev.val.length) >= 4)) {
-          pushFocusUndo(prev.val, prev.pos);
-          focusLastSnap[uk] = { val: ta.value, pos: typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length };
-          focusLastSnapAt = now;
-        }
-      }
+      var composing = focusComposing || !!(e && e.isComposing);
+      /* 한글을 조합하는 동안의 중간 글자(ㅇ→아→안)는 되돌리기에 쌓지 않아요. */
+      if (!composing) snapshotFocusUndo();
       saveFocusPos();
       if (!focusKey) return;
-      var src = $('[data-field="' + focusKey + '"]');
-      if (!src) return;
-      src.value = ta.value;
-      try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      if (composing) return;
+      syncFocusSrc();
     });
     ['keyup', 'mouseup', 'touchend', 'scroll'].forEach(function (ev) {
       ta.addEventListener(ev, saveFocusPos, { passive: true });
@@ -2703,14 +2841,31 @@
           ta.setSelectionRange(p, p);
         } catch (e) {}
         saveFocusPos();
-        var src = $('[data-field="' + focusKey + '"]');
-        if (src) {
-          src.value = ta.value;
-          try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-        }
+        syncFocusSrc();
       });
     }
-    dlg.addEventListener('close', function () { saveFocusPos(); focusKey = null; focusClosedAt = Date.now(); });
+    /* Esc·뒤로가기로 창이 바로 닫히면 한글 조합이 남아요. '완료'와 같은 길로 닫아요. */
+    dlg.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeFocus();
+    });
+    dlg.addEventListener('close', function () {
+      cancelFocusRestore();
+      if (focusCloseTimer) { clearTimeout(focusCloseTimer); focusCloseTimer = null; }
+      if (!focusKey) return;   /* 완료 단추로 닫을 때는 finishFocusClose가 이미 정리했어요 */
+      if (ta && document.activeElement === ta) { try { ta.blur(); } catch (e) {} }
+      syncFocusSrc();
+      saveFocusPos();
+      focusKey = null;
+      focusSrcEl = null;
+      focusClosing = false;
+      focusComposing = false;
+      focusW = 0;
+      focusCh = 0;
+      focusVV.h = 0;
+      focusVV.top = 0;
+      focusClosedAt = Date.now();
+    });
     $$('[data-focus-done]', dlg).forEach(function (b) { b.addEventListener('click', closeFocus); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) closeFocus(); });
   }
@@ -2749,7 +2904,7 @@
         '<div class="field-row"><div><div class="label">다른 교회 앱</div><div class="desc">이 개발자가 만든 다른 세종월드교회 앱 모아보기</div></div>' +
         '<a class="btn quiet small" href="https://tarrypotter.github.io/sejong/" target="_blank" rel="noopener">보러 가기 ↗</a></div>' +
         '<h3>업데이트 내역</h3>' +
-        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 2.3.3)</summary><ul class="cl-list"><li><b>2.3.3</b> <span class="cl-date">2026.12.26</span><ul><li>태블릿을 세로로 들거나 접는 폰을 펼쳤을 때 스크립트 칸이 더 넓게 시작해요. 비율을 직접 고른 적이 있으면 그대로예요</li><li>조금 오래된 브라우저에서도 설교 화면이 새 브라우저와 똑같은 모양으로 보여요</li></ul></li><li><b>2.3.2</b> <span class="cl-date">2026.12.26</span><ul><li>조금 오래된 태블릿에서 음성 설교 그림에 제목과 구절이 안 보이던 것을 고쳤어요</li></ul></li><li><b>2.3.0</b> <span class="cl-date">2026.12.25</span><ul><li>위쪽 메뉴를 누르면 앱 모음처럼 살짝 눌리고 금색 밑줄이 옮겨 가요. ‘설교’와 ‘나의 큐티’는 옆으로 부드럽게 넘어가고, 예배 고르기도 고른 칸이 미끄러져요</li></ul></li><li><b>2.2.0</b> <span class="cl-date">2026.12.25</span><ul><li>위쪽 메뉴에 잠깐 있던 ‘제출’을 뺐어요. 큐티노트는 전처럼 내 기기에만 저장되는 큐티 앱이에요</li></ul></li><li><b>1.13.2</b> <span class="cl-date">2026.12.25</span><ul><li>설정의 기록 백업에서 필요 없는 안내 한 줄을 뺐어요</li></ul></li><li><b>1.10.0</b> <span class="cl-date">2026.12.25</span><ul><li>앱 이름이 ‘큐티노트’로 간단해졌어요. 이제 교회 큐티 앱은 큐티노트 하나예요</li><li>설교 목록과 스크립트를 큐티노트가 직접 보관해요. 새 설교 알림도 이 목록을 보고 와요</li><li>11월 음성 설교 3편(구하라 · 맹렬히 타는 풀무불 · 시험을 이겨라)에도 스크립트가 보여요</li></ul></li><li><b>1.9.0</b> <span class="cl-date">2026.12.25</span><ul><li>음성 설교 재생기의 ♫ 칸을 유튜브 영상처럼 접고 펼칠 수 있어요. 접어도 소리는 그대로 나오고 스크립트·큐티 칸이 넓어져요</li></ul></li><li><b>1.8.9</b> <span class="cl-date">2026.12.25</span><ul><li>뒤로 가기가 화면 왼쪽 위로 왔어요. 설교나 큐티를 보다가 누르면 바로 앞 화면으로 가요. 휴대폰의 뒤로 가기도 똑같이 움직이고, 쓰던 큐티는 저장돼요</li><li>앱 모음에서 열었을 때 왼쪽 가장자리에 있던 손잡이 대신, 첫 화면 왼쪽 위에 ‘앱 모음’이 보여요</li></ul></li><li><b>1.8.8</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일이 아직 없어 스크립트로만 올린 설교는 안내에서 ‘클로바노트에서 듣기’로 바로 갈 수 있어요. 새 창에서 들으면서 큐티를 적어 보세요</li></ul></li><li><b>1.8.7</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일 없이 스크립트만 먼저 올린 설교를 재생기 없이 깔끔하게 볼 수 있어요. 왜 음성이 없는지 안내가 함께 보여요</li></ul></li><li><b>1.8.6</b> <span class="cl-date">2026.12.24</span><ul><li>예전 ‘TW HUB’ 링크로 열었을 때 닫기 버튼이 없는 주소로 가던 것을 고쳤어요. 이제 세종월드교회 앱 모음으로 가요</li></ul></li><li><b>1.8.5</b> <span class="cl-date">2026.12.24</span><ul><li>앱 모음에서 열었을 때 보이는 ‘앱 모음’ 손잡이를 처음부터 가늘게 보여 줘요. 큐티 칸 글자를 가리지 않아요</li></ul></li><li><b>1.8.3</b> <span class="cl-date">2026.12.24</span><ul><li>앱을 켤 때 뜨는 첫 화면이 더 매끄럽게 이어져요. 한 번 켤 때 한 번만 뜨고, 화면이 준비되면 바로 넘어가요</li></ul></li><li><b>1.8.2</b> <span class="cl-date">2026.12.24</span><ul><li>세종월드교회 앱 모음에서 큐티노트를 열면 왼쪽 아래에 ‘앱 모음’ 손잡이가 생겨요. 누르면 앱 모음으로 바로 돌아가요. 쓰던 큐티는 저장된 뒤에 넘어가요</li><li>큐티노트를 따로 열 때는 보이지 않아요</li></ul></li><li><b>1.8.1</b> <span class="cl-date">2026.12.24</span><ul><li>나의 큐티에서 제목 글자를 눌러야만 열리던 것을 고쳤어요. 이제 날짜·내용·빈 곳 어디를 눌러도 바로 열려요</li><li>‘저장’과 ‘삭제’ 단추는 전과 똑같아요</li></ul></li><li><b>1.8.0</b> <span class="cl-date">2026.12.24</span><ul><li>큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 누르면 쓴 큐티가 파일이 아닌 글로 카톡·문자 같은 곳에 바로 보내져요. 적지 않은 칸은 빠져요</li><li>공유 창이 없는 브라우저에서는 글이 복사돼요. 보낼 곳에 붙여넣으면 돼요</li><li>PDF·Word·이미지·옵시디언·구글 문서는 전처럼 ‘저장 · 공유’에 있어요</li></ul></li><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
+        '<details class="changelog"><summary>버전별로 바뀐 점 보기 (지금 2.3.4)</summary><ul class="cl-list"><li><b>2.3.4</b> <span class="cl-date">2026.12.26</span><ul><li>아이폰에서 ‘크게 쓰기’로 한글을 적을 때 글자가 튀거나, ‘완료’를 눌러 닫은 뒤에도 입력기 조합창(파란 점선 밑줄)이 남던 것을 고쳤어요</li><li>‘크게 쓰기’를 닫으면 방금 적던 항목이 화면 위쪽에 오게 맞춰요</li></ul></li><li><b>2.3.3</b> <span class="cl-date">2026.12.26</span><ul><li>태블릿을 세로로 들거나 접는 폰을 펼쳤을 때 스크립트 칸이 더 넓게 시작해요. 비율을 직접 고른 적이 있으면 그대로예요</li><li>조금 오래된 브라우저에서도 설교 화면이 새 브라우저와 똑같은 모양으로 보여요</li></ul></li><li><b>2.3.2</b> <span class="cl-date">2026.12.26</span><ul><li>조금 오래된 태블릿에서 음성 설교 그림에 제목과 구절이 안 보이던 것을 고쳤어요</li></ul></li><li><b>2.3.0</b> <span class="cl-date">2026.12.25</span><ul><li>위쪽 메뉴를 누르면 앱 모음처럼 살짝 눌리고 금색 밑줄이 옮겨 가요. ‘설교’와 ‘나의 큐티’는 옆으로 부드럽게 넘어가고, 예배 고르기도 고른 칸이 미끄러져요</li></ul></li><li><b>2.2.0</b> <span class="cl-date">2026.12.25</span><ul><li>위쪽 메뉴에 잠깐 있던 ‘제출’을 뺐어요. 큐티노트는 전처럼 내 기기에만 저장되는 큐티 앱이에요</li></ul></li><li><b>1.13.2</b> <span class="cl-date">2026.12.25</span><ul><li>설정의 기록 백업에서 필요 없는 안내 한 줄을 뺐어요</li></ul></li><li><b>1.10.0</b> <span class="cl-date">2026.12.25</span><ul><li>앱 이름이 ‘큐티노트’로 간단해졌어요. 이제 교회 큐티 앱은 큐티노트 하나예요</li><li>설교 목록과 스크립트를 큐티노트가 직접 보관해요. 새 설교 알림도 이 목록을 보고 와요</li><li>11월 음성 설교 3편(구하라 · 맹렬히 타는 풀무불 · 시험을 이겨라)에도 스크립트가 보여요</li></ul></li><li><b>1.9.0</b> <span class="cl-date">2026.12.25</span><ul><li>음성 설교 재생기의 ♫ 칸을 유튜브 영상처럼 접고 펼칠 수 있어요. 접어도 소리는 그대로 나오고 스크립트·큐티 칸이 넓어져요</li></ul></li><li><b>1.8.9</b> <span class="cl-date">2026.12.25</span><ul><li>뒤로 가기가 화면 왼쪽 위로 왔어요. 설교나 큐티를 보다가 누르면 바로 앞 화면으로 가요. 휴대폰의 뒤로 가기도 똑같이 움직이고, 쓰던 큐티는 저장돼요</li><li>앱 모음에서 열었을 때 왼쪽 가장자리에 있던 손잡이 대신, 첫 화면 왼쪽 위에 ‘앱 모음’이 보여요</li></ul></li><li><b>1.8.8</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일이 아직 없어 스크립트로만 올린 설교는 안내에서 ‘클로바노트에서 듣기’로 바로 갈 수 있어요. 새 창에서 들으면서 큐티를 적어 보세요</li></ul></li><li><b>1.8.7</b> <span class="cl-date">2026.12.24</span><ul><li>음성 파일 없이 스크립트만 먼저 올린 설교를 재생기 없이 깔끔하게 볼 수 있어요. 왜 음성이 없는지 안내가 함께 보여요</li></ul></li><li><b>1.8.6</b> <span class="cl-date">2026.12.24</span><ul><li>예전 ‘TW HUB’ 링크로 열었을 때 닫기 버튼이 없는 주소로 가던 것을 고쳤어요. 이제 세종월드교회 앱 모음으로 가요</li></ul></li><li><b>1.8.5</b> <span class="cl-date">2026.12.24</span><ul><li>앱 모음에서 열었을 때 보이는 ‘앱 모음’ 손잡이를 처음부터 가늘게 보여 줘요. 큐티 칸 글자를 가리지 않아요</li></ul></li><li><b>1.8.3</b> <span class="cl-date">2026.12.24</span><ul><li>앱을 켤 때 뜨는 첫 화면이 더 매끄럽게 이어져요. 한 번 켤 때 한 번만 뜨고, 화면이 준비되면 바로 넘어가요</li></ul></li><li><b>1.8.2</b> <span class="cl-date">2026.12.24</span><ul><li>세종월드교회 앱 모음에서 큐티노트를 열면 왼쪽 아래에 ‘앱 모음’ 손잡이가 생겨요. 누르면 앱 모음으로 바로 돌아가요. 쓰던 큐티는 저장된 뒤에 넘어가요</li><li>큐티노트를 따로 열 때는 보이지 않아요</li></ul></li><li><b>1.8.1</b> <span class="cl-date">2026.12.24</span><ul><li>나의 큐티에서 제목 글자를 눌러야만 열리던 것을 고쳤어요. 이제 날짜·내용·빈 곳 어디를 눌러도 바로 열려요</li><li>‘저장’과 ‘삭제’ 단추는 전과 똑같아요</li></ul></li><li><b>1.8.0</b> <span class="cl-date">2026.12.24</span><ul><li>큐티 화면 위에 ‘공유’ 버튼이 생겼어요. 누르면 쓴 큐티가 파일이 아닌 글로 카톡·문자 같은 곳에 바로 보내져요. 적지 않은 칸은 빠져요</li><li>공유 창이 없는 브라우저에서는 글이 복사돼요. 보낼 곳에 붙여넣으면 돼요</li><li>PDF·Word·이미지·옵시디언·구글 문서는 전처럼 ‘저장 · 공유’에 있어요</li></ul></li><li><b>1.7.0</b> <span class="cl-date">2026.12.24</span><ul><li>화면을 더 차분하고 고급스럽게 다듬었어요. 기능은 그대로예요</li><li>큐티 쓰는 칸이 줄 노트 모양이 됐고, 글자가 조금 커졌어요</li><li>설교 목록은 상자 대신 가는 줄로 나누고, 제목은 명조 글꼴로 보여요. 날짜는 그림 위가 아니라 제목 위에 있어요</li><li>재생 막대가 길어져서 원하는 곳으로 옮기기 쉬워요</li><li>PC에서 큐티 제목 줄이 왼쪽으로 어긋나 있던 것, 어두운 화면에서 공유 단추 글자가 흐리던 것을 고쳤어요</li></ul></li><li><b>1.6.0</b> <span class="cl-date">2026.12.24</span><ul><li>어떤 화면에도 맞게 바뀌어요: 접는 폰(접었을 때·펼쳤을 때), 태블릿, 화면 나누기, 눕힌 휴대폰, PC</li><li>설교와 큐티가 화면 모양에 따라 위아래 또는 좌우로 놓여요. 낮은 화면에서는 영상 옆에 제목이 와서 스크립트가 더 많이 보여요</li><li>큐티를 쓰다가 휴대폰을 돌리거나 펼쳐도 쓰던 글, 보던 자리, 설교 재생이 그대로 이어져요</li><li>‘큐티 크게’로 스크립트를 접는 기능을 좌우 화면에서도 쓸 수 있어요</li><li>PC에서 창을 좁혔다가 넓히면 입력칸에 바로 글이 안 써지던 것을 고쳤어요</li></ul></li><li><b>1.5.1</b> <span class="cl-date">2026.12.24</span><ul><li>설정의 ‘다른 교회 앱’을 누르면 404가 뜨던 것을 고쳤어요. 이제 세종월드교회 앱 모음이 바로 열려요</li></ul></li><li><b>1.5.0</b> <span class="cl-date">2026.12.23</span><ul><li>화면을 더 차분하게 다듬었어요: 한글이 또렷한 글꼴(Pretendard)로 바뀌고, 단어 중간에서 줄이 끊기지 않아요</li><li>공지·알림·저장 창의 이모지를 같은 모양의 선 아이콘으로 바꿨어요</li><li>카드 테두리 대신 바탕색 차이로 칸을 나눠 더 깔끔해요</li><li>휴대폰에서 예배 고르기(전체·수요·목요·금요·토요·주일)가 한 줄에 다 보여요</li><li>영어 작은 제목(MY QUIET TIME 등)을 뺐어요. 기능은 그대로예요</li></ul></li><li><b>1.4.2</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지의 코드 보관함 안내를 ‘PC에서 쓰다가 휴대폰으로 이어 쓰기’ 순서로 쉽게 바꿨어요</li></ul></li><li><b>1.4.1</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지에 ‘코드 보관함’ 사용법을 넣었어요. 공지의 버튼을 누르면 설정의 코드 보관함으로 바로 가요</li></ul></li><li><b>1.4.0</b> <span class="cl-date">2026.12.23</span><ul><li>🔑 코드 보관함: 설정에서 ‘코드 만들기’를 누르면 QT-로 시작하는 코드가 나와요. 다른 휴대폰·브라우저에서 이 코드를 넣으면 지금까지 쓴 큐티가 한 번에 들어와요. 로그인은 필요 없어요</li><li>코드를 넣은 기기에서는 큐티를 고치거나 지우면 몇 초 뒤 보관함에도 저절로 맞춰져요. JSON 백업·옵시디언 보내기는 그대로 있어요</li><li>앱을 켤 때 ‘새벽 하늘’ 첫 화면이 잠깐 떠요</li><li>인터넷이 끊기면 화면 아래에 알려 줘요. 설교 목록을 불러오는 동안에는 카드 모양 뼈대가 보여요</li><li>새 버전으로 바뀌면 무엇이 바뀌었는지 한 번 알려 줘요</li></ul></li><li><b>1.3.23</b> <span class="cl-date">2026.12.23</span><ul><li>홈 공지 맨 위에 ‘예배 안내 · 교회 유튜브 함께해 주세요’를 넣었어요. 주일·수요·금요 예배는 유튜브 영상, 목요·토요 예배는 음성 설교로 함께 올라온다는 안내와 교회 유튜브 좋아요·구독·알림 설정 부탁을 담았어요</li></ul></li><li><b>1.3.22</b> <span class="cl-date">2026.12.18</span><ul><li>설정 → 앱에 ‘다른 교회 앱’을 넣었어요. 이 개발자가 만든 다른 세종월드교회 앱(카페 주문·실 예약·말씀 암송·3층 3D 체험)을 모아 둔 곳으로 가요</li></ul></li><li><b>1.3.21</b> <span class="cl-date">2026.12.17</span><ul><li>큐티 쓰는 화면을 열어 둔 채 JSON을 불러오면, 열려 있던 예전 글이 불러온 기록을 다시 덮던 것 고침. 이제 어느 화면에서 불러와도 돼요</li></ul></li><li><b>1.3.20</b> <span class="cl-date">2026.12.17</span><ul><li>JSON 불러오기(병합)가 이미 있던 기록을 고친 것도 알려 줘요. 전에는 새 기록만 세어서 내용이 바뀌어도 ‘0개’로 보였어요</li><li>같은 기록은 더 최근에 고친 쪽을 남겨요 (예전 백업이 새 글을 덮지 않아요)</li></ul></li><li><b>1.3.19</b> <span class="cl-date">2026.12.11</span><ul><li>설교 목록을 멀티노트처럼 12편씩 쪽(1, 2, 3 …)으로 나눠 보여요. 검색·예배·기간을 고르면 1쪽부터 다시 보여요</li></ul></li><li><b>1.3.18</b> <span class="cl-date">2026.12.11</span><ul><li>왼쪽 위 작은 로고도 파란 교회 그림으로 바꿨어요</li></ul></li><li><b>1.3.17</b> <span class="cl-date">2026.12.11</span><ul><li>❄️ 화면에 눈이 살살 내려요 (1월 6일까지). 설정에서 끌 수 있어요</li></ul></li><li><b>1.3.16</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘을 세종월드교회를 그린 파란 크리스마스 그림으로 바꿨어요 (지붕에 눈, 화환, 트리)</li><li>음성 설교 그림에 예배 이름·제목·본문·설교자가 들어가요 (유튜브 설교 그림처럼)</li></ul></li><li><b>1.3.15</b> <span class="cl-date">2026.12.11</span><ul><li>🎄 앱 아이콘이 눈 내리는 파란 크리스마스 아이콘으로 바뀌었어요. 처음 들어오면 한 번 알려 드려요 (안드로이드는 저절로, 아이폰은 백업 후 홈 화면에 다시 추가하면 바뀌어요)</li></ul></li><li><b>1.3.14</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교도 멀티노트가 맞춘 ‘단어별 진짜 시간’을 받아 와서, 파란 강조가 목소리에 딱 맞게 따라가요</li><li>음성 설교 스크립트가 1분짜리 긴 문단 대신 문장 크기 줄로 보여요 (12월 10일 ‘깨어있으라’부터)</li></ul></li><li><b>1.3.13</b> <span class="cl-date">2026.12.11</span><ul><li>음성 설교의 파란 단어 강조가 목소리를 더 잘 따라가요: 단어 개수 대신 글자 수로 시간을 나눠요(멀티노트와 같게). 단어를 누르면 바로 그 단어부터 강조돼요</li></ul></li><li><b>1.3.12</b> <span class="cl-date">2026.12.11</span><ul><li>1.3.11에서 넣은 ‘앱을 열 때 휴대폰 알림’을 뺐어요. 새 설교 알림이 두 번 뜰 수 있었어요. 새 설교 알림은 전처럼 앱을 닫아 둬도 한 번 와요</li></ul></li><li><b>1.3.10</b> <span class="cl-date">2026.12.11</span><ul><li>재생 따라가기를 멀티노트처럼 더 잘 따라가요: 긴 문장도 말하는 단어를 따라 내려가고, 따라가기를 다시 켜면 바로 지금 문장으로 가요</li><li>스크립트를 손으로 넘겨 꺼진 따라가기는 다음에 설교를 열면 다시 켜져 있어요</li></ul></li><li><b>1.3.9</b> <span class="cl-date">2026.12.10</span><ul><li>설정의 ‘이전 로컬 앱(v5.5)’과 ‘이전 버전 기록 가져오기’를 내렸어요. 이미 가져온 큐티는 그대로 있어요</li></ul></li><li><b>1.3.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 쓰는 화면을 깔끔하게: ‘오늘, 말씀에 머무르다’, ‘말씀을 듣는 순간의 마음을…’, 각 칸 아래 안내 문구를 뺐어요</li></ul></li><li><b>1.3.7</b> <span class="cl-date">2026.12.10</span><ul><li>옵시디언 보내기: 긴 큐티도 내용이 그대로 새 노트에 들어가요 (전에는 파일 이름만 들어가던 것 고침)</li><li>PDF·Word·이미지에 설교 제목이 두 번 나오던 것 고침: ‘설교자 · 이름’만 보여요</li></ul></li><li><b>1.3.6</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면 공지사항을 다시 보여 줘요. 제목은 ‘큐티노트 사용 안내’로 바꿨어요</li><li>홈 화면의 ‘말씀을 듣고, 오늘을 기록합니다’ 문구를 뺐어요</li></ul></li><li><b>1.3.5</b> <span class="cl-date">2026.12.10</span><ul><li>PDF·Word·이미지에서 ‘한 줄의 큐티가, 오늘의 삶을 바꿉니다’ 문구와 ‘이어서’ 표시를 뺐어요</li></ul></li><li><b>1.3.4</b> <span class="cl-date">2026.12.10</span><ul><li>설교 목록에 유튜브 영상 그림, 음성 설교는 ‘새벽 하늘’ 그림</li><li>저장 · 공유에 ‘다른 앱으로’ 추가: 옵시디언 · 구글 문서로 보내기</li><li>‘바로 공유’ 버튼 글자가 안 보이던 문제 고침</li></ul></li><li><b>1.3.3</b> <span class="cl-date">2026.12.10</span><ul><li>홈 화면의 공지사항을 내렸어요 (홈 화면 추가 안내는 설정 → 안내 보기에 있어요)</li></ul></li><li><b>1.3.2</b> <span class="cl-date">2026.12.10</span><ul><li>처음 들어오면 이름을 물어봐요. 저장·공유한 PDF·Word·이미지에 ‘작성 · 이름’이 들어가요 (설정 → 내 이름에서 바꾸기)</li><li>이미지 저장·공유를 PDF처럼 쪽마다 여러 장으로 나눠 보기 편하게</li><li>저장·공유한 파일에서 ‘큐티노트 ver2’ 문구를 뺐어요</li></ul></li><li><b>1.3.1</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 입력칸이 글만큼 저절로 늘어나요. 입력칸 안에서 따로 스크롤되지 않아 휴대폰에서 큐티 칸이 매끄럽게 내려가요</li></ul></li><li><b>1.3.0</b> <span class="cl-date">2026.12.10</span><ul><li>새 옷 ‘새벽 하늘’: 남색 머리띠와 금색 포인트, 둥근 버튼으로 바뀌었어요 (기능은 그대로예요)</li><li>멀티노트와 기능·설교·백업은 같고, 겉모습만 서로 달라요</li></ul></li><li><b>1.2.10</b> <span class="cl-date">2026.12.10</span><ul><li>멀티노트(ver1) JSON 백업도 불러올 수 있어요 (여기서 저장한 백업은 멀티노트에서도 불러와져요)</li><li>멀티노트에 새로 올라온 설교도 이 앱 목록에 함께 보여요</li><li>나의 큐티로 바로 들어오면 ‘제목 없는 큐티’로 보이던 것 고침</li><li>설정에 업데이트 내역 추가</li></ul></li><li><b>1.2.9</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 따라가기에서 이전 문장 단어 강조가 남던 것 고침</li></ul></li><li><b>1.2.8</b> <span class="cl-date">2026.12.10</span><ul><li>큐티 제목을 비워 두면 설교 제목으로 보여요</li><li>저장·공유 창을 저장 / 공유 두 줄로 나눔</li><li>크게 쓰기에 되돌리기 버튼</li></ul></li><li><b>1.2.7</b> <span class="cl-date">2026.12.10</span><ul><li>설교를 열기만 해서는 빈 큐티가 생기지 않아요</li><li>휴대폰 스크립트 칸을 넓힘</li><li>공지는 처음에 접혀 있어요</li></ul></li><li><b>1.2.6</b> <span class="cl-date">2026.12.10</span><ul><li>스크립트 위치·큐티 접기·크게 쓰기 위치를 기억해요</li></ul></li><li><b>1.2.5</b> <span class="cl-date">2026.12.10</span><ul><li>아이폰 키보드가 입력칸을 가리던 것 고침</li></ul></li><li><b>1.2.4</b> <span class="cl-date">2026.12.10</span><ul><li>새 버전이 나오면 자동으로 바뀌어요</li><li>다크 모드에서 자막을 누르면 하얀 칸이 남던 것 고침</li><li>아이폰 휴대폰 알림이 열리지 않던 것 고침</li></ul></li><li><b>1.2.1~1.2.3</b> <span class="cl-date">2026.12.10</span><ul><li>음성 설교 단어별 자막(말하는 단어를 따라 강조)</li><li>휴대폰 알림(새 설교) 켜기·테스트</li></ul></li><li><b>1.2.0</b> <span class="cl-date">2026.12.10</span><ul><li>🔔 알림과 새 설교 알림함</li><li>접고 펴는 공지사항</li><li>크게 쓰기(포커스 모드)</li><li>나의 큐티 달력, 화면 비율 3:7·5:5, 글자 크기 도구</li></ul></li><li><b>1.1.x</b> <span class="cl-date">2026.12.10</span><ul><li>영상·큐티노트 접기와 비율 조절</li><li>홈에서 예배별로 고르기</li><li>다크 모드 글자색 정리</li></ul></li><li><b>1.0</b> <span class="cl-date">2026.12.10</span><ul><li>큐티노트 ver2 첫 공개: 로그인 없이 이 기기에 저장</li><li>PDF·Word·이미지로 저장·공유, JSON 백업</li><li>이전 QT 앱(v5.5) 기록 가져오기</li></ul></li></ul></details>' +
         (vault ? '<p class="export-note">큐티는 이 브라우저와 코드 보관함에 함께 있어요. 코드를 잃어버리면 찾을 수 없으니 적어 두세요.</p>'
           : '<p class="export-note">기록은 이 브라우저에만 있어요. 브라우저 기록 삭제·기기 변경 전에는 JSON 백업이나 코드 보관함을 써 주세요.</p>'),
 
