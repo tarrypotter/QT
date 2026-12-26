@@ -1785,3 +1785,17 @@ body.dark .toast { background: #2b3651; }
 body.dark .service-filter .fx-s { background: #2b3651; }
 .service-filter.fx .service-chip[aria-pressed="true"], body.dark .service-filter.fx .service-chip[aria-pressed="true"] { background: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .main-nav a, .main-nav .nav-btn, .service-chip { transition: none; } }
+
+/* ===== 2.3.2 예전 태블릿 브라우저: 음성 설교 그림 =====
+   cqw(칸 폭에 맞춘 글자 크기)를 모르는 브라우저에서는 그림 속 글자가 본문 크기로 커져 구절이 밀려났어요.
+   그림 안쪽 폭(폭 - 양옆 여백 18px)의 1/100을 --u로 직접 적어 같은 크기로 보이게 해요. .thumb 폭을 바꾸면 여기도 같이 바꿔요. */
+@supports not (font-size: 1cqw) {
+  .thumb.audio-card { --u: 1.1px; }
+  @media (max-width: 767px) { .thumb.audio-card { --u: .98px; } }
+  @media (max-width: 345px) { .thumb.audio-card { --u: .74px; } }
+  .ac-svc { font-size: calc(var(--u) * 7.6); }
+  .ac-mic { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+  .ac-title { font-size: calc(var(--u) * 12.5); margin-top: calc(var(--u) * 3); }
+  .ac-passage { font-size: calc(var(--u) * 7); }
+  .ac-speaker { font-size: calc(var(--u) * 7); margin-top: calc(var(--u) * .6); }
+}
