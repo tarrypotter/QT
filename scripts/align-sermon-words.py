@@ -34,20 +34,29 @@ def fetch_segments(video_id):
     return json.loads(path.read_text(encoding='utf-8'))['segments']
 
 
+SLICE_SECONDS = 600  # 긴 음성은 10분씩 끊어 인식한다. 30분 넘게 한 번에 돌리면 VAD 상태가 무너져 뒤쪽 말소리를 놓치는 일이 있다(2026-12-26).
+
+
 def recognise(audio, model_name, cache):
     if cache.exists():
         print('음성인식 캐시 사용:', cache, flush=True)
         return json.loads(cache.read_text())
     from faster_whisper import WhisperModel
+    from faster_whisper.audio import decode_audio
     print(f'음성인식 시작 (모델 {model_name}) — 설교 길이에 따라 수 분 걸립니다.', flush=True)
     model = WhisperModel(model_name, device='cpu', compute_type='int8')
-    segs, info = model.transcribe(str(audio), language='ko', word_timestamps=True,
-                                  vad_filter=True, beam_size=5, condition_on_previous_text=False)
+    samples = decode_audio(str(audio), sampling_rate=16000)
+    total = len(samples) / 16000
+    step = SLICE_SECONDS * 16000
     words, t0 = [], time.time()
-    for s in segs:
-        for w in s.words or []:
-            words.append([round(w.start, 3), round(w.end, 3), w.word])
-        print(f'\r  {s.end/60:5.1f}분 / {info.duration/60:.1f}분', end='', flush=True)
+    for start in range(0, len(samples), step):  # 조각마다 VAD를 새로 시작하고, 시각은 조각 시작만큼 더한다
+        offset = start / 16000
+        segs, info = model.transcribe(samples[start:start + step], language='ko', word_timestamps=True,
+                                      vad_filter=True, beam_size=5, condition_on_previous_text=False)
+        for s in segs:
+            for w in s.words or []:
+                words.append([round(w.start + offset, 3), round(w.end + offset, 3), w.word])
+            print(f'\r  {(s.end + offset)/60:5.1f}분 / {total/60:.1f}분', end='', flush=True)
     print(f'\n  단어 {len(words)}개, {time.time()-t0:.0f}초', flush=True)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(words, ensure_ascii=False))
