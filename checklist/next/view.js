@@ -10,7 +10,7 @@ function who(x,cls,html,label){return x.id?'<button type="button" class="'+cls+'
 
 /* 맨 위에 드리운 끈. 사람 하나가 끈 하나 */
 function drape(p,ids){var gs=Q.groups(p),many=gs.length>1,lab=many&&gs.length<(p.length<13?6:9);
-  return'<div class="dr'+(lab?' lab':'')+(p.length>40?' thin':'')+'" role="group" aria-label="사람마다 끈 하나, 길수록 많이 냈어요">'+gs.map(function(g){var a=p.filter(function(x){return x.g===g}).sort(function(x,y){return y.v-x.v}),v=a.reduce(function(s,x){return s+x.v},0)/a.length;
+  return'<div class="dr'+(lab?' lb':'')+(p.length>40?' thin':'')+'" role="group" aria-label="사람마다 끈 하나, 길수록 많이 냈어요">'+gs.map(function(g){var a=p.filter(function(x){return x.g===g}).sort(function(x,y){return y.v-x.v}),v=a.reduce(function(s,x){return s+x.v},0)/a.length;
     return'<div style="'+dy(g)+';flex-grow:'+a.length+'"><p>'+a.map(function(x){return'<button type="button" data-who="'+x.id+'" aria-label="'+esc(x.n+' '+(x.r||0)+'%')+'"><i style="height:'+Math.max(5,x.v*100)+'%"></i></button>'}).join('')+'</p>'+(lab?'<b>'+esc(T.gname(g))+'<small>'+Math.round(v*100)+'%</small></b>':'')+'</div>'}).join('')+'</div>'}
 
 function cols(s){var n=s.c.length,on=-1,vs=s.c.filter(function(c){return c.v!==null}).map(function(c){return c.v}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),sp=Math.max(hi-lo,.12),Y=function(v){return 8+(v-lo)/sp*84},path='',pen=0;s.c.forEach(function(c,i){if(c.on)on=i});if(on<0)s.c.forEach(function(c,i){if(c.v!==null&&c.v===hi&&hi>0)on=i});
