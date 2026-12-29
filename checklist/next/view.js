@@ -3,6 +3,8 @@
 'use strict';
 var Q=window.QC,T=window.QT,P=window.QS.pen;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+/* 숫자와 토씨가 다른 줄로 갈라지지 않게 */
+function tie(s){return esc(s).replace(/([%\d])(?=[가-힣])/g,'$1\u2060')}
 /* 기수 색: css의 --d0…--d7, 기수 없는 사람은 --dx */
 function dy(g){var i=P.di(g);return'--c:var(--d'+(i<0?'x':i)+');--o:var(--o'+(i<0?'x':i)+')'}
 function delta(d){return d===null||d===undefined||!d?'':'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'</i>'}
@@ -26,7 +28,7 @@ function units(s){return'<div class="units">'+s.b.map(function(b){return'<button
 
 function diff(s){return'<div class="diffs">'+s.r.map(function(r){var a=Math.min(r.a,r.b),w=Math.abs(r.b-r.a);return'<button type="button" class="df'+(r.b<r.a?' dn':'')+'" style="'+dy(r.g)+'" data-who="'+r.id+'" aria-label="'+esc(r.l+' '+r.a+'%에서 '+r.b+'%')+'"><b>'+esc(r.l)+'</b><span><i class="t" style="left:'+a+'%;width:'+w+'%"></i><i class="o" style="left:'+r.a+'%"></i><i class="p" style="left:'+r.b+'%"></i></span><em>'+(r.b>r.a?'+':'−')+w+'</em></button>'}).join('')+(s.more?'<p class="more">그리고 '+s.more+'명 더</p>':'')+'</div>'}
 
-function says(s){return'<div class="says">'+s.i.map(function(x){var h='<span>'+esc(x.t)+'</span>',st=x.g!==undefined?' style="'+dy(x.g)+'"':'';return x.who?'<button type="button"'+st+' data-who="'+x.who+'">'+h+'</button>':x.k?'<button type="button" data-k2="'+x.k+'">'+h+'</button>':'<div>'+h+'</div>'}).join('')+'</div>'}
+function says(s){return'<div class="says">'+s.i.map(function(x){var h='<span>'+tie(x.t)+'</span>',st=x.g!==undefined?' style="'+dy(x.g)+'"':'';return x.who?'<button type="button"'+st+' data-who="'+x.who+'">'+h+'</button>':x.k?'<button type="button" data-k2="'+x.k+'">'+h+'</button>':'<div>'+h+'</div>'}).join('')+'</div>'}
 function care(s){return'<div class="care">'+s.r.slice(0,8).map(function(r){return'<button type="button" data-who="'+r.id+'"><b>'+esc(r.l)+(r.g?'<small>'+esc(r.g)+'</small>':'')+'</b><span>'+esc(r.s)+'</span></button>'}).join('')+(s.r.length>8?'<p class="more">그리고 '+(s.r.length-8)+'명 더</p>':'')+'<p class="priv">공유하는 그림에는 나오지 않아요.</p></div>'}
 
 function lines(s){var n=s.cols.length,all=[];s.s.forEach(function(x){x.v.forEach(function(v){if(v!==null)all.push(v)})});var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all),sp=Math.max(hi-lo,.12),Y=function(v){return 96-(v-lo)/sp*92};
@@ -34,8 +36,8 @@ function lines(s){var n=s.cols.length,all=[];s.s.forEach(function(x){x.v.forEach
   return'<div class="lns"><div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+s.s.map(function(x){var d='',pen=0;x.v.forEach(function(v,i){if(v===null){pen=0;return}d+=(pen?'L':'M')+(n<2?50:i/(n-1)*100).toFixed(2)+' '+Y(v).toFixed(2);pen=1});return'<path class="'+(x.avg?'avg':'')+'" style="'+(x.avg?'':dy(x.g))+'" d="'+d+'"/>'}).join('')+'</svg><p>'+s.cols.map(function(c,i){return'<small'+((n-1-i)%(n>8?3:n>5?2:1)?' class="odd"':'')+'>'+esc(c)+'</small>'}).join('')+'</p></div><ul>'+end.map(function(e){var x=s.s[e.i];return'<li class="'+(x.avg?'avg':'')+'" style="top:'+e.y.toFixed(1)+'%;'+(x.avg?'':dy(x.g))+'">'+esc(x.l)+' <b>'+(e.v===null?'':Math.round(e.v*100)+'%')+'</b></li>'}).join('')+'</ul></div>'}
 
 function shade(v,num){return v<=0?.07:num?Math.max(.12,Math.pow(Math.max(0,Math.min(1,(v-.3)/.66)),1.6)):.16+v*.84}
-function cell(v,num,txt,tip,g){var a=shade(v,num);return'<button type="button" class="h'+(a>.6?' dk':'')+'" style="--a:'+a.toFixed(2)+'" data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'">'+(txt===null?'':'<span>'+txt+'</span>')+'</button>'}
-function heat(s){var n=s.cols.length;return'<div class="heat'+(s.num?' num':'')+(n>8?' many':'')+'"><div class="hr hh"><span></span>'+s.cols.map(function(c,i){return'<small'+((n-1-i)%2?' class="odd"':'')+'>'+esc(c)+'</small>'}).join('')+'</div>'+s.rows.map(function(r){var t=r.id?' data-who="'+r.id+'"':r.go?' data-go="'+r.go+'"':'';return'<div class="hr" style="'+(r.g!==undefined?dy(r.g):'')+'"><'+(t?'button type="button"'+t:'span')+' class="hn">'+esc(r.l)+'</'+(t?'button':'span')+'>'+r.c.map(function(c){return c?cell(s.num?c.r/100:c.v,s.num,s.num?c.r:null,c.tip):'<span class="hx"></span>'}).join('')+'</div>'}).join('')+'</div>'+(s.num?'':'<div class="key"><small>안 냄</small><i style="--a:.07"></i><i style="--a:.4"></i><i style="--a:.7"></i><i style="--a:1"></i><small>모두 냄</small></div>')}
+function cell(v,num,txt,tip,g){var a=shade(v,num);return'<button type="button" class="h'+(a>.68?' dk':'')+'" style="--a:'+a.toFixed(2)+'" data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'">'+(txt===null?'':'<span>'+txt+'</span>')+'</button>'}
+function heat(s){var n=s.cols.length;return'<div class="heat'+(s.num?' num':'')+(n>8?' many':'')+'"><div class="hr hh"><span></span>'+s.cols.map(function(c,i){return'<small'+((n-1-i)%2?' class="odd"':'')+'>'+esc(c)+'</small>'}).join('')+'</div>'+s.rows.map(function(r){var t=r.id?' data-who="'+r.id+'"':r.go?' data-go="'+r.go+'"':'';return'<div class="hr" style="'+(r.g!==undefined?dy(r.g):'--c:var(--dx);--o:var(--ox)')+'"><'+(t?'button type="button"'+t:'span')+' class="hn">'+esc(r.l)+'</'+(t?'button':'span')+'>'+r.c.map(function(c){return c?cell(s.num?c.r/100:c.v,s.num,s.num?c.r:null,c.tip):'<span class="hx"></span>'}).join('')+'</div>'}).join('')+'</div>'+(s.num?'':'<div class="key"><small>안 냄</small><i style="--a:.07"></i><i style="--a:.4"></i><i style="--a:.7"></i><i style="--a:1"></i><small>모두 냄</small></div>')}
 
 /* 요일과 주. 이어서 낸 날은 끈으로 이어져요 */
 function strip(s,cls,fn){return'<div class="cal '+cls+'"><div class="cl"><small></small>'+s.rows.map(function(r){return'<small'+(r.l==='주일'?' class="sun"':'')+'>'+r.l+'</small>'}).join('')+'</div><div class="cb"><div class="cr">'+s.cols.map(function(x){return'<small>'+x+'</small>'}).join('')+'</div>'+s.rows.map(function(r){return'<div class="cr">'+r.c.map(function(x,i){return x?fn(x,r.c[i-1],r.c[i+1]):'<i class="hx"></i>'}).join('')+'</div>'}).join('')+'</div></div>'}
@@ -46,9 +48,9 @@ function cal(c,g){return'<section class="blk s-cal" style="'+dy(g)+'"><h2>낸 �
 function facts(s){return'<div class="recs">'+s.r.map(function(r){return'<div><span>'+esc(r.l)+'</span><b>'+esc(r.r)+'</b><small>'+esc(r.s)+'</small></div>'}).join('')+'</div>'}
 function names(s){return'<p class="nms">'+(s.p?s.p.map(function(p,i){return'<span style="'+dy(p.g)+'">'+esc(s.n[i])+'</span>'}):s.n.map(function(n){return'<span>'+esc(n)+'</span>'})).join('')+'</p>'}
 var F={cols:cols,rows:rows,units:units,diff:diff,says:says,care:care,lines:lines,heat:heat,dots:dots,facts:facts,names:names};
-function sec(s){return'<section class="blk s-'+s.type+'"><h2>'+esc(s.say||s.t)+'</h2>'+(s.say?'<p class="cap">'+esc(s.t)+'</p>':'')+F[s.type](s)+'</section>'}
+function sec(s){return'<section class="blk s-'+s.type+'"><h2>'+tie(s.say||s.t)+'</h2>'+(s.say?'<p class="cap">'+esc(s.t)+'</p>':'')+F[s.type](s)+'</section>'}
 /* 제목과 답 먼저 */
-function hero(m,nav){return(m.ppl&&m.ppl.length>1?drape(m.ppl):'')+'<div class="hero">'+(nav||'')+'<div class="big">'+(nav?'':'<strong>'+esc(m.title||m.n||'')+'</strong>')+'<b>'+(m.rate===null?0:m.rate)+'<small>%</small></b></div><p class="lead">'+lead(m)+'</p></div>'}
+function hero(m,nav){return(m.ppl&&m.ppl.length>1?drape(m.ppl):'')+'<div class="hero">'+(nav||'')+'<div class="big">'+(nav?'':'<strong>'+esc(m.title||m.n||'')+'</strong>')+'<b>'+(m.rate===null?0:m.rate)+'<small>%</small></b></div><p class="lead">'+lead(m).replace(/([%\d])(?=[가-힣])/g,'$1\u2060')+'</p></div>'}
 function lead(m){var a=[];if(m.max)a.push(m.hit===m.max?T.num(m.max)+'편을 빠짐없이 냈어요.':T.num(m.max)+'편 가운데 '+T.num(m.hit)+'편을 냈어요.');if(m.diff)a.push(esc(m.diff)+'.');if(m.full&&m.ppl&&m.hit<m.max)a.push('모두 낸 사람은 '+m.full+'명이에요.');
   if(m.now!==undefined&&typeof m.now==='number'){if(m.now>1)a.push('지금 '+m.now+'주째 이어서 내고 있어요.');if(m.best>1&&m.best>m.now)a.push('가장 길게는 '+m.best+'주를 이어서 냈어요.');if(m.fw)a.push('모두 낸 주는 '+m.fw+'주예요.')}return a.join(' ')}
 T.sec=sec;T.hero=hero;T.cal=cal;T.drape=drape;T.dy=dy;T.shade=shade;
