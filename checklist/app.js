@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.2.2',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.3.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -38,8 +38,8 @@ function back(){history.back()}
 
 /* ---------- 창 ---------- */
 function sheet(o){var was=document.activeElement,fresh=!pop;if(!fresh&&pop.off)pop.off();
-  layer.innerHTML='<section class="pop'+(o.tall?' tall':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(o.title)+'"><header><h2>'+esc(o.title)+'</h2><button type="button" class="icon" data-x aria-label="닫기">'+ic('x')+'</button></header><div class="in">'+o.body+'</div>'+(o.foot?'<footer>'+o.foot+'</footer>':'')+'</section>';
-  pop={off:o.off,was:fresh?was:pop.was};layer.classList.add('on');$('[data-x]',layer).onclick=function(){shut()};
+  layer.innerHTML='<section class="pop'+(o.tall?' tall':'')+(o.wide?' wd':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(o.title)+'"><header>'+(o.back?'<button type="button" class="icon bk" data-bk aria-label="뒤로">'+ic('back')+'</button>':'')+'<h2>'+esc(o.title)+'</h2><button type="button" class="icon" data-x aria-label="닫기">'+ic('x')+'</button></header><div class="in">'+o.body+'</div>'+(o.foot?'<footer>'+o.foot+'</footer>':'')+'</section>';
+  pop={off:o.off,was:fresh?was:pop.was};layer.classList.add('on');$('[data-x]',layer).onclick=function(){shut()};if(o.back)$('[data-bk]',layer).onclick=o.back;
   if(fresh){var s=st();history.pushState({qc:1,tab:s.tab,wk:s.wk,d:s.d+1,pop:1},'');void layer.offsetWidth;layer.classList.add('in')}
   $('#app').setAttribute('aria-hidden','true');fitKb();
   if(o.on)o.on($('.pop',layer));var f=$('[data-focus]',layer);if(f)f.focus();else $('[data-x]',layer).focus({preventScroll:true})}
@@ -58,8 +58,8 @@ function ask(title,text,yes,fn,red){sheet({title:title,body:text?'<p>'+text+'</p
 /* ---------- 그리기 ---------- */
 function render(){$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===view.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view.tab==='people')people();else if(view.tab==='stat')stat();else if(view.tab==='past'&&!view.wk)past();else check();action()}
-function action(){if(view.tab==='stat'){var m=sm;act.hidden=!m||!m.sec||!!m.open||!!m.none;act.className='hot';act.textContent='공유';return}var w=now();if(!w||(!w.people.length)){act.hidden=true;return}act.hidden=false;act.className=w.closed?'hot':'';act.textContent=w.closed?'공유':'마감'}
-act.onclick=function(){if(view.tab==='stat'){if(sm&&sm.sec)share(null,T.src(sm));return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
+function action(){if(view.tab==='stat'){act.hidden=!T.counted(S).length;act.className='hot';act.textContent='공유';return}var w=now();if(!w||(!w.people.length)){act.hidden=true;return}act.hidden=false;act.className=w.closed?'hot':'';act.textContent=w.closed?'공유':'마감'}
+act.onclick=function(){if(view.tab==='stat'){var k=sv.k,o={n:sv.n,on:{}};if(sm&&sm.key)o[{week:'w',month:'m',year:'y'}[k]]=sm.key;o.on[k==='person'?'rank':k==='week'&&sm&&sm.open?'table':k]=1;picker(o);return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
 function title(t){return(t||S).dept||(t||B.teams.length>1?'이름 없는 팀':'QT Check List')}
 function topbar(bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
@@ -159,20 +159,52 @@ function names(w,f){return Q.order(w.people).filter(function(m){return f(Q.got(w
 function closing(w){var t=Q.stats(w),n=w.ser.length,no=names(w,function(k){return!k}),pt=names(w,function(k){return k&&k<n});
   sheet({title:'이번 주를 마감할까요?',body:'<div class="nums" style="margin-top:4px"><div class="a">모두 냄<b>'+t.all+'</b></div><div>일부<b>'+t.part+'</b></div><div>안 냄<b>'+t.none+'</b></div></div>'+bar(t)+(no.length?'<p class="who"><b>안 냄</b>'+esc(no.join(', '))+'</p>':'')+(pt.length?'<p class="who"><b>일부 냄</b>'+esc(pt.join(', '))+'</p>':''),
     foot:'<button type="button" class="btn soft" data-n>더 체크하기</button><button type="button" class="btn hot" data-y>마감하기</button>',on:function(p){$('[data-n]',p).onclick=function(){shut()};$('[data-y]',p).onclick=function(){shut(function(){w.closed=Date.now();save();render();share(w)})}}})}
-function share(w,src){var F=src||window.QS,kind='png',files={},urls=[],dead=false,p;
-  function mk(k){return files[k]||(files[k]=F[k==='png'?'png':'doc'](w,S.dept).then(function(r){try{r.file=new File([r.blob],r.name,{type:r.type})}catch(e){}r.urls=r.shots.map(function(b){var u=URL.createObjectURL(b);urls.push(u);return u});r.url=URL.createObjectURL(r.blob);urls.push(r.url);return files[k].r=r},function(e){files[k]=null;throw e}))}
-  function can(r){try{return!!(r.file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[r.file]}))}catch(e){return false}}
+/* 체크 화면에서는 지난번에 고른 것을 그대로 골라 둬요 */
+function share(w){var on={},a=[];try{a=JSON.parse(localStorage.getItem('qtcheck-share'))||[]}catch(e){}a.forEach(function(x){on[x]=1});picker({w:w.id,m:T.month(w),y:T.year(w),n:12,on:on,keep:1})}
+var TOP=60;
+/* 고른 것을 순서대로. 한 사람 기록은 고른 뒤에 만들어요 */
+function chosen(z,o){var a=[];z.forEach(function(s){s.items.concat(s.people||[]).forEach(function(t){if(!o.on[t.id])return;if(t.who&&!t.m)t.m=T.personCard(S,t.who);if(t.w)a.push({w:t.w});else t.m.forEach(function(m){a.push({m:m})})})});return a}
+function picker(o){var z=T.cards(S,o),p,dead=0,run=0;if(!z.length)return;
+  if(!chosen(z,o).length)o.on.table=1;
+  function tile(t){return'<button type="button" class="pt" data-i="'+esc(t.id)+'" aria-pressed="'+!!o.on[t.id]+'"><span class="pv"><i class="ck">'+TICK+'</i>'+(t.m&&t.m.length>1?'<em>'+t.m.length+'장</em>':'')+'</span><b>'+esc(t.l)+'</b></button>'}
+  function part(s){return'<section class="ps" data-s="'+s.k+'"><div class="ph"><h3>'+esc(s.t)+'</h3><button type="button" class="icon" data-mv="prev" aria-label="'+esc(s.t)+' 앞으로"'+(s.prev===null||s.prev===undefined?' disabled':'')+'>'+ic('back')+'</button><b>'+esc(s.v)+'</b><button type="button" class="icon" data-mv="next" aria-label="'+esc(s.t)+' 다음으로"'+(s.next===null||s.next===undefined?' disabled':'')+'>'+ic('next')+'</button></div><div class="pg">'+s.items.map(tile).join('')+'</div>'+
+    (s.people?'<h4>한 사람씩 따로</h4><div class="pp"><button type="button" class="chip" data-all aria-pressed="'+s.people.every(function(t){return o.on[t.id]})+'">모두</button>'+s.people.map(function(t){return'<button type="button" class="chip" data-i="'+t.id+'" aria-pressed="'+!!o.on[t.id]+'">'+esc(t.l)+'</button>'}).join('')+'</div>':'')+'</section>'}
+  function count(){var n=chosen(z,o).length,b=$('[data-y]',p);b.disabled=!n;b.textContent=n?n+'장 만들기':'넣을 것을 골라 주세요'}
+  /* 작은 그림은 화면이 멈추지 않게 한 장씩 */
+  function thumbs(){var me=++run,q=[];z.forEach(function(s){s.items.forEach(function(t){q.push(t)})});window.QS.fonts().then(function next(){if(dead||me!==run)return;var t=q.shift();if(!t)return;var v=$$('.pt',p).filter(function(b){return b.dataset.i===t.id})[0];
+      if(v&&!$('canvas',v)){var c=t.w?window.QS.image(t.w,S.dept,.42):T.image(t.m[0],S.dept,.42);c.setAttribute('aria-hidden','true');if(t.m&&t.m[0].k==='star')v.classList.add('hotp');$('.pv',v).appendChild(c)}setTimeout(next,0)})}
+  function flip(id,v){if(v)o.on[id]=1;else delete o.on[id]}
+  sheet({title:'공유할 것 고르기',tall:1,wide:1,body:'<div class="pk">'+z.map(part).join('')+'</div>',foot:'<button type="button" class="btn hot" data-y></button>',off:function(){dead=1},on:function(el){p=el;count();thumbs();$('.in',p).scrollTop=o.top||0;
+    p.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+      if(d.i){flip(d.i,!o.on[d.i]);if(o.on[d.i]&&chosen(z,o).length>TOP){flip(d.i,0);toast('한 번에 '+TOP+'장까지 만들 수 있어요.');return}b.setAttribute('aria-pressed',!!o.on[d.i]);var al=$('[data-all]',p);if(al)al.setAttribute('aria-pressed',$$('.pp [data-i]',p).every(function(x){return o.on[x.dataset.i]}));count()}
+      else if(d.all!==undefined){var all=$$('.pp [data-i]',p),to=!all.every(function(x){return o.on[x.dataset.i]});all.forEach(function(x){flip(x.dataset.i,to)});if(to&&chosen(z,o).length>TOP){all.forEach(function(x){flip(x.dataset.i,0)});to=false;toast('한 번에 '+TOP+'장까지 만들 수 있어요. 나누어 골라 주세요.')}all.concat(b).forEach(function(x){x.setAttribute('aria-pressed',to)});count()}
+      else if(d.mv){var k=b.closest('.ps').dataset.s,s=z.filter(function(x){return x.k===k})[0];o[k==='n2'?'n':k]=s[d.mv];z=T.cards(S,o);
+        z.forEach(function(x){var old=$('[data-s="'+x.k+'"]',p);if(x.k!==k&&!(x.k[0]==='n'&&k[0]==='n'))return;var t=document.createElement('div');t.innerHTML=part(x);old.parentNode.replaceChild(t.firstChild,old)});count();thumbs();
+        var f=$('[data-s="'+k+'"] [data-mv="'+d.mv+'"]',p);if(f.disabled)f=$('[data-s="'+k+'"] [data-mv]:not(:disabled)',p);if(f)f.focus({preventScroll:true})}
+      else if(d.y!==undefined){o.top=$('.in',p).scrollTop;if(o.keep&&!DEMO){var ids=[];z.forEach(function(x){x.items.forEach(function(t){if(o.on[t.id])ids.push(t.id)})});try{localStorage.setItem('qtcheck-share',JSON.stringify(ids))}catch(x){}}maker(chosen(z,o),function(){picker(o)})}})}})}
+/* 고른 장을 그리는 방법과 파일 이름 */
+function plan(list){var n=list.length,q=n>30?.6:n>8?.75:1;return list.map(function(x,i){var r;if(x.w)r=window.QS.sheet(x.w,S.dept,q);else r={name:T.base(x.m,S.dept),png:function(){return T.image(x.m,S.dept,2*q)},pdf:[function(){return T.page(x.m,S.dept,q)}]};if(n>1)r.name=r.name.replace('QT-Check-List_','QT-Check-List_'+('0'+(i+1)).slice(-2)+'_')+(x.w?'_체크표':'');return r})}
+var LOT=10;/* 안드로이드는 한 번에 파일 10개까지만 공유돼요 */
+function maker(list,bk){var kind='png',got={},urls=[],dead=false,lot=0,p,jobs=plan(list),many=jobs.length>1,one=jobs[0].name,dep=S.dept;
+  function link(b){var u=URL.createObjectURL(b);urls.push(u);return u}
+  function mk(k){if(got[k])return got[k];function step(i,n){if(dead)return false;if(n>1&&kind===k){var t=$('.shot p',p);if(t)t.textContent='만드는 중이에요 '+(i+1)+'/'+n}}
+    return got[k]=(k==='png'?window.QS.pngs(jobs,step):window.QS.book(jobs,many?'QT-Check-List_'+(dep?T.clean(dep)+'_':'')+'모음_'+Q.iso(new Date()):one,(dep?dep+' ':'')+'QT Check List',step)).then(function(r){r.files.forEach(function(f){try{f.file=new File([f.blob],f.name,{type:f.type})}catch(e){}f.url=link(f.blob)});r.urls=k==='png'?r.files.map(function(f){return f.url}):r.shots.map(link);return got[k].r=r},function(e){got[k]=null;throw e})}
+  function part(r){return r.files.slice(lot*LOT,lot*LOT+LOT)}
+  function can(r){try{var a=part(r).map(function(f){return f.file});return!!(a.every(Boolean)&&navigator.canShare&&navigator.share&&navigator.canShare({files:a}))}catch(e){return false}}
+  function word(r){var n=part(r).length,l=Math.ceil(r.files.length/LOT);return(kind==='pdf'?'PDF':'이미지'+(many?' '+n+'장':''))+' 공유'+(l>1?' ('+(lot+1)+'/'+l+')':'')}
   function paint(){var k=kind,box=$('.shot',p),s=$('[data-share]',p),d=$('[data-save]',p);$$('.seg button',p).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k===k)});
-    var r=files[k]&&files[k].r;if(!r){box.innerHTML='<p>만드는 중이에요</p>';s.disabled=d.disabled=true;mk(k).then(function(){if(!dead&&kind===k)paint()},function(){if(!dead&&kind===k)box.innerHTML='<p>만들지 못했어요. 창을 닫고 다시 눌러 주세요.</p>'});return}
-    box.innerHTML=r.urls.map(function(u,i){return'<img src="'+u+'" alt="'+(k==='png'?'공유할 이미지':'PDF '+(i+1)+'쪽')+'">'}).join('');d.disabled=false;s.disabled=false;s.hidden=!can(r);s.style.display=s.hidden?'none':'';d.className='btn '+(s.hidden?'hot':'soft slim');d.innerHTML=ic('save')+(s.hidden?(k==='png'?'이미지 저장':'PDF 저장'):'저장');s.innerHTML=ic('share')+(k==='png'?'이미지 공유':'PDF 공유')}
-  function keep(r){var a=document.createElement('a');a.href=r.url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();toast((r.type==='image/png'?'이미지':'PDF')+'를 저장했어요.')}
-  sheet({title:'공유하기',tall:1,body:'<div class="seg" role="group" aria-label="모양"><button type="button" data-k="png">이미지</button><button type="button" data-k="pdf">PDF</button></div><div class="shot"></div>',foot:'<button type="button" class="btn soft slim" data-save disabled>'+ic('save')+'저장</button><button type="button" class="btn hot" data-share disabled>'+ic('share')+'공유</button>',
+    var r=got[k]&&got[k].r;if(!r){box.className='shot';box.innerHTML='<p>만드는 중이에요</p>';s.disabled=d.disabled=true;mk(k).then(function(){if(!dead&&kind===k)paint()},function(){if(!dead&&kind===k)box.innerHTML='<p>만들지 못했어요. 창을 닫고 다시 눌러 주세요.</p>'});return}
+    box.className='shot'+(r.urls.length>1?' set':'');box.innerHTML=r.urls.map(function(u,i){return'<img src="'+u+'" loading="lazy" decoding="async" alt="'+(k==='png'?'공유할 이미지'+(many?' '+(i+1):''):'PDF '+(i+1)+'쪽')+'">'}).join('');foot(r)}
+  function foot(r){var s=$('[data-share]',p),d=$('[data-save]',p),ok=can(r),k=kind;d.disabled=s.disabled=false;s.hidden=!ok;s.style.display=ok?'':'none';/* 아이폰은 여러 장을 한 번에 내려받지 못해요. 공유 창의 '이미지 저장'을 써요 */var no=ok&&IOS&&r.files.length>1;d.style.display=no?'none':'';
+    d.className='btn '+(ok?'soft slim':'hot');d.innerHTML=ic('save')+(ok?'저장':k==='png'?'이미지 '+(many?jobs.length+'장 ':'')+'저장':'PDF 저장');s.innerHTML=ic('share')+word(r)}
+  function keep(r){r.files.forEach(function(f,i){setTimeout(function(){var a=document.createElement('a');a.href=f.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*350)});toast(r.files[0].type==='image/png'?(many?'이미지 '+r.files.length+'장을':'이미지를')+' 저장했어요.':'PDF를 저장했어요.')}
+  sheet({title:'공유하기',tall:1,wide:many,back:bk,body:'<div class="seg" role="group" aria-label="모양"><button type="button" data-k="png">이미지</button><button type="button" data-k="pdf">PDF</button></div><div class="shot"></div>',foot:'<button type="button" class="btn soft slim" data-save disabled>'+ic('save')+'저장</button><button type="button" class="btn hot" data-share disabled>'+ic('share')+'공유</button>',
     off:function(){dead=true;setTimeout(function(){urls.forEach(function(u){URL.revokeObjectURL(u)})},60000)},
-    on:function(el){p=el;$$('.seg button',p).forEach(function(b){b.onclick=function(){kind=b.dataset.k;paint();$('.in',p).scrollTop=0}});
-      $('[data-save]',p).onclick=function(){var r=files[kind]&&files[kind].r;if(r)keep(r)};
+    on:function(el){p=el;$$('.seg button',p).forEach(function(b){b.onclick=function(){kind=b.dataset.k;lot=0;paint();$('.in',p).scrollTop=0}});
+      $('[data-save]',p).onclick=function(){var r=got[kind]&&got[kind].r;if(r)keep(r)};
       /* 공유 창은 누른 그 순간에만 열려서, 파일은 미리 만들어 둬요 */
-      $('[data-share]',p).onclick=function(){var r=files[kind]&&files[kind].r;if(!r)return;navigator.share({files:[r.file]}).catch(function(e){if(e&&e.name==='AbortError')return;toast('공유 창을 열지 못했어요.','저장',function(){keep(r)})})};
-      paint();if(files.png)files.png.then(function(){if(!dead)mk('pdf').catch(function(){})},function(){})}})}
+      $('[data-share]',p).onclick=function(){var r=got[kind]&&got[kind].r;if(!r)return;navigator.share({files:part(r).map(function(f){return f.file})}).then(function(){if(!dead&&r.files.length>LOT){lot=(lot+1)%Math.ceil(r.files.length/LOT);foot(r)}},function(e){if(e&&e.name==='AbortError')return;toast('공유 창을 열지 못했어요.','저장',function(){keep(r)})})};
+      paint();if(!many&&got.png)got.png.then(function(){if(!dead)mk('pdf').catch(function(){})},function(){})}})}
 
 /* ---------- 지난 주 ---------- */
 function past(){var a=S.weeks.slice().sort(function(x,y){return x.ser[0].d<y.ser[0].d?1:-1}),yr=new Date().getFullYear();
@@ -196,7 +228,7 @@ main.addEventListener('click',function(e){if(view.tab!=='stat')return;var b=e.ta
   else if(d.col){if(d.jump){sv.k='month';sv.m=d.col}else{sv[sv.k==='week'?'w':'m']=d.col;top=false}}
   else if(d.go){sv.k='week';sv.w=d.go}else if(d.who){record(d.who);return}else if(d.tip){toast(d.tip);return}else return;
   if(top&&!d.mv&&!d.n&&!d.o)main.scrollTop=0;stat();var a=d.mv?$('[data-mv="'+d.mv+'"]:not(:disabled)',main):d.k?$('[data-k="'+d.k+'"]',main):d.col&&!d.jump?$('[data-col="'+d.col+'"]',main):null;if(a)a.focus({preventScroll:true})});
-function record(id){var p=T.person(S,id);sheet({title:p.n+(p.g?' · '+p.g:''),tall:!p.none,body:p.none?'<p class="note">한 주를 마감하면 여기에 기록이 쌓여요.</p>':'<div class="stat in1">'+T.hero(p)+T.cal(p.cal)+p.sec.map(T.sec).join('')+'</div>',on:function(e){var c=$('.cb',e);if(c)c.scrollLeft=c.scrollWidth}})}
+function record(id){var p=T.person(S,id);sheet({title:p.n+(p.g?' · '+p.g:''),tall:!p.none,body:p.none?'<p class="note">한 주를 마감하면 여기에 기록이 쌓여요.</p>':'<div class="stat in1">'+T.hero(p)+T.cal(p.cal)+p.sec.map(T.sec).join('')+'</div>',foot:p.none?'':'<button type="button" class="btn hot" data-y>'+ic('share')+'기록 공유</button>',on:function(e){var c=$('.cb',e);if(c)c.scrollLeft=c.scrollWidth;var y=$('[data-y]',e);if(y)y.onclick=function(){maker(T.personCard(S,id).map(function(m){return{m:m}}),function(){record(id)})}}})}
 
 /* ---------- 구성원: 바꾸면 아직 마감 안 한 주에도 바로 반영 ---------- */
 function put(list){list.forEach(function(x){var m={id:Q.id(),n:x.n,g:x.g||''};S.members.push(m);open().forEach(function(w){w.people.push({id:m.id,n:m.n,g:m.g})})});save()}

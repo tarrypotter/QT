@@ -10,7 +10,7 @@ function fit(c,t,max,w,s){if(width(c,t,w,s)<=max)return t;while(t.length>1&&widt
 function rr(c,x,y,w,h,a,b,d,e){/* 모서리 넷: 왼위 오위 오아래 왼아래 */
   c.beginPath();c.moveTo(x+a,y);c.lineTo(x+w-b,y);c.arcTo(x+w,y,x+w,y+b,b);c.lineTo(x+w,y+h-d);c.arcTo(x+w,y+h,x+w-d,y+h,d);c.lineTo(x+e,y+h);c.arcTo(x,y+h,x,y+h-e,e);c.lineTo(x,y+a);c.arcTo(x,y,x+a,y,a);c.closePath()}
 function tick(c,x,y,s,col){c.strokeStyle=col;c.lineWidth=s*.17;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(x-s*.34,y+s*.03);c.lineTo(x-s*.09,y+s*.27);c.lineTo(x+s*.36,y-s*.25);c.stroke()}
-function mark(c,x,y,s){var u=s/64;[[8,9,48,1],[8,25.5,31,1],[43,25.5,13,0],[8,42,13,0],[25,42,31,1]].forEach(function(r){c.fillStyle=r[3]?C.full:'#ffb494';rr(c,x+r[0]*u,y+r[1]*u,r[2]*u,13*u,4.5*u,4.5*u,4.5*u,4.5*u);c.fill()})}
+function mark(c,x,y,s,a,b){var u=s/64;[[8,9,48,1],[8,25.5,31,1],[43,25.5,13,0],[8,42,13,0],[25,42,31,1]].forEach(function(r){c.fillStyle=r[3]?a||C.full:b||'#ffb494';rr(c,x+r[0]*u,y+r[1]*u,r[2]*u,13*u,4.5*u,4.5*u,4.5*u,4.5*u);c.fill()})}
 
 /* 줄 묶기: 조가 있으면 조 이름도 한 줄 */
 function rows(w){var o=[],g=null,any=w.people.some(function(m){return m.g});
@@ -60,13 +60,14 @@ function plan(c,w){var hd=Q.heads(w),n=hd.length,ls=rows(w),two=ls.length>16,W=t
   return{W:W,P:P,cg:cg,cols:cols,cw:cw,rh:rh,hd:hd,most:most,o:{ts:ts,nw:nw,cap:150}}}
 function make(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function image(w,dept,scale){var p=plan(make(8,8).getContext('2d'),w),y0=92,HH=470,k=1,H=Math.ceil(y0+330+56+80+p.most*p.rh+40+92);
-  scale=scale||Math.min(2,Math.sqrt(15e6/(p.W*H)));var cv=make(Math.round(p.W*scale),Math.round(H*scale)),c=cv.getContext('2d');c.scale(cv.width/p.W,cv.height/H);
+  scale=Math.min(scale||2,Math.sqrt(15e6/(p.W*H)));var cv=make(Math.round(p.W*scale),Math.round(H*scale)),c=cv.getContext('2d');c.scale(cv.width/p.W,cv.height/H);
   c.fillStyle='#fff';c.fillRect(0,0,p.W,H);var y=head(c,w,dept,p.P,y0,p.W-p.P*2,k)+56,b=0;
   p.cols.forEach(function(a,i){b=Math.max(b,table(c,w,a,p.hd,p.P+(p.cw+p.cg)*i,y,p.cw,p.rh,p.o))});
   foot(c,w,p.P,y+b+30,p.W-p.P*2,1);return cv}
 
 /* A4 세로. 60명까지 한 쪽, 넘으면 다음 쪽 */
-function pages(w,dept,scale){var W=1240,H=1754,P=84,m=make(8,8).getContext('2d'),hd=Q.heads(w),n=hd.length,ls=rows(w),two=ls.length>30,per=two?64:32,out=[],pn=Math.ceil(ls.length/per)||1,parts=split(ls,pn);
+function count(w){return Math.max(1,Math.ceil(rows(w).length/64))}
+function pages(w,dept,scale){var W=1240,H=1754,P=84,m=make(8,8).getContext('2d'),hd=Q.heads(w),n=hd.length,ls=rows(w),two=ls.length>30,out=[],pn=count(w),parts=split(ls,pn);
   scale=scale||2;
   parts.forEach(function(list,pi){var cv=make(W*scale,H*scale),c=cv.getContext('2d');c.scale(scale,scale);c.fillStyle='#fff';c.fillRect(0,0,W,H);
     var y=head(c,w,dept,P,112,W-P*2,.92)+50,fy=H-104,cg=56,cols=two?split(list,2):[list],most=Math.max.apply(null,cols.map(function(a){return a.length})),cw=(W-P*2-(two?cg:0))/(two?2:1);
@@ -95,11 +96,12 @@ function pdf(jpgs,title){var enc=new TextEncoder(),parts=[],len=0,off=[],n=jpgs.
 function fonts(){var f=document.fonts;if(!f||!f.load)return Promise.resolve();
   return Promise.race([Promise.all([500,600,700,800].map(function(w){return f.load(w+' 40px "SUIT Variable"','가A1')})),new Promise(function(r){setTimeout(r,4000)})]).catch(function(){})}
 function base(w,dept){return'QT-Check-List_'+(dept?dept.replace(/[\\\/:*?"<>|\s]+/g,'')+'_':'')+Q.range(w).replace(/\s/g,'').replace('–','-')}
-function asPng(cv,name){return blob(cv,'image/png').then(function(b){cv.width=cv.height=1;return{blob:b,name:name+'.png',type:'image/png',shots:[b]}})}
-function asPdf(cvs,name,title){var js=[],shots=[];
-  return cvs.reduce(function(p,cv){return p.then(function(){return blob(cv,'image/jpeg',.94)}).then(function(b){shots.push(b);var W=cv.width,H=cv.height;cv.width=cv.height=1;return buf(b).then(function(a){js.push({b:new Uint8Array(a),w:W,h:H})})})},Promise.resolve())
-  .then(function(){return{blob:pdf(js,title),name:name+'.pdf',type:'application/pdf',shots:shots}})}
-function png(w,dept){return fonts().then(function(){return asPng(image(w,dept),base(w,dept))})}
-function doc(w,dept){return fonts().then(function(){return asPdf(pages(w,dept),base(w,dept),(dept?dept+' ':'')+'QT Check List '+Q.range(w))})}
-window.QS={image:image,pages:pages,pdf:pdf,png:png,doc:doc,rows:rows,split:split,fonts:fonts,asPng:asPng,asPdf:asPdf,pen:{C:C,text:text,width:width,fit:fit,rr:rr,mark:mark,make:make}};
+/* 여러 장을 차례로. list는 {name,png(),pdf:[쪽 그리기]}, step(몇 번째,모두)이 false면 그만둬요 */
+function each(a,step,fn){return a.reduce(function(p,x,i){return p.then(function(){if(step&&step(i,a.length)===false)throw new Error('그만둠');return new Promise(function(r){setTimeout(r,0)})}).then(function(){return fn(x)})},Promise.resolve())}
+function pngs(list,step){var o=[];return fonts().then(function(){return each(list,step,function(x){var cv=x.png();return blob(cv,'image/png').then(function(b){cv.width=cv.height=1;o.push({blob:b,name:x.name+'.png',type:'image/png'})})})}).then(function(){return{files:o,shots:o.map(function(f){return f.blob})}})}
+function book(list,name,title,step){var js=[],shots=[],p=[];list.forEach(function(x){p=p.concat(x.pdf)});
+  return fonts().then(function(){return each(p,step,function(f){var cv=f(),W=cv.width,H=cv.height;return blob(cv,'image/jpeg',.94).then(function(b){cv.width=cv.height=1;shots.push(b);return buf(b)}).then(function(a){js.push({b:new Uint8Array(a),w:W,h:H})})})}).then(function(){return{files:[{blob:pdf(js,title),name:name+'.pdf',type:'application/pdf'}],shots:shots}})}
+/* 체크표 한 장 */
+function sheet(w,dept,z){var ps=null,a=[];for(var i=0;i<count(w);i++)a.push(function(i){return function(){ps=ps||pages(w,dept,2*(z||1));return ps[i]}}(i));return{name:base(w,dept),png:function(){return image(w,dept,2*(z||1))},pdf:a}}
+window.QS={image:image,pages:pages,pdf:pdf,rows:rows,split:split,fonts:fonts,pngs:pngs,book:book,sheet:sheet,pen:{C:C,text:text,width:width,fit:fit,rr:rr,mark:mark,make:make}};
 })();
