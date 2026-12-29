@@ -108,14 +108,14 @@ h1{font-size:32px;line-height:1.25;letter-spacing:-.01em}
 .c svg{position:absolute;left:50%;top:50%;width:27px;height:27px;margin:-14px 0 0 -13px;opacity:0;transform:scale(.3) rotate(-14deg);transition:transform .26s var(--ease),opacity .1s;color:var(--ink);max-width:96%;stroke:none}
 .c.on i{opacity:0}
 .c.on svg{opacity:1;transform:none}
-.full .c.on i{opacity:1;left:-1px;right:-1px;top:9px;bottom:9px;width:auto;height:auto;margin:0;border:0;border-radius:0;background:var(--c);animation:lay .3s var(--ease)}
-.full .c.on:first-child i{left:0}.full .c.on:last-child i{right:0;-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%)}
+.full .cs{position:relative}.full .cs::before{content:"";position:absolute;left:0;right:0;top:9px;bottom:9px;background:var(--c);animation:lay .3s var(--ease);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%)}
+.two .full .cs::before{display:none}.two .full .c.on i{opacity:1;left:0;right:-1px;top:6px;bottom:6px;width:auto;height:auto;margin:0;border:0;border-radius:0;background:var(--c)}
 .full .c.on svg{color:var(--o);width:23px;height:23px;margin:-12px 0 0 -11px}.full .c.on:last-child svg{margin-left:-15px}
 @keyframes lay{from{opacity:.2}}
 .lock .c,.lock .rw .nm{cursor:default}.lock .c:not(.on) i{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border:0;border-radius:50%;background:var(--box);opacity:.7}
 .c:focus-visible{outline-offset:-3px}
 .tb.s7{--nw:66px}.tb.s7 .rw .nm{font-size:15px;padding-right:4px}.tb.s7 .hd b{font-size:13px}.tb.s7 .hd small{font-size:11px}.tb.s7 .hd em{font-size:13px}.tb.s7 .c i{width:19px;height:19px;margin:-9.5px 0 0 -9.5px;max-width:80%}.tb.s7.tb .c svg{width:21px;height:21px;margin:-11px 0 0 -10px}
-.tb.s7 .full .c.on i{width:auto;height:auto;margin:0;max-width:none}.tb.s7.tb .full .c.on:last-child svg{margin-left:-13px}.lock .tb.s7 .c:not(.on) i{width:4px;height:4px;margin:-2px 0 0 -2px}
+.two.tb.s7 .full .c.on i{width:auto;height:auto;margin:0;max-width:none}.tb.s7.tb .full .c.on:last-child svg{margin-left:-13px}.lock .tb.s7 .c:not(.on) i{width:4px;height:4px;margin:-2px 0 0 -2px}
 .end{margin:28px auto 0;max-width:560px;display:flex;gap:10px;flex-wrap:wrap}
 .end .btn{flex:1}
 
