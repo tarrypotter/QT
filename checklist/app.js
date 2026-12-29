@@ -70,7 +70,7 @@ function check(){var w=now();
       :'<h1>누구의 큐티를<br>체크할까요?</h1><p>구성원 이름부터 적어 주세요. 이 기기에만 저장돼요.</p><button type="button" class="btn hot block" data-people>구성원 적기</button><button type="button" class="btn soft block" style="margin-top:10px" data-load>백업 불러오기</button>'+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가해 주세요.</b> 사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 아래의 공유 단추에서 ‘홈 화면에 추가’를 누르면 돼요.</p>':''))+'</div></div>';
     on('[data-new]',function(){setup()});on('[data-people]',function(){go('people')});on('[data-load]',restore);bind();return}
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
-  if(w.people.length>1&&(gs.length>1||w.people.length>8)){chips='<div class="chips" role="group" aria-label="골라 보기">'+chip('','전체')+(gs.length>1?gs.map(function(g){return chip('g'+g,g||'그 밖')}).join(''):'')+chip('!','덜 낸 사람')+'</div>'}
+  if(w.people.length>1&&(gs.length>1||w.people.length>8)){chips='<div class="chips" role="group" aria-label="골라 보기">'+chip('','전체')+chip('!','덜 낸 사람')+(gs.length>1?gs.map(function(g){return chip('g'+g,g||'그 밖')}).join(''):'')+'</div>'}
   main.innerHTML='<div class="wide">'+topbar(S.dept||'QT Check List',old)+
     '<div class="week"><h1><button type="button" class="weekbtn" data-wk>'+esc(Q.range(w,true))+ic('down')+'</button></h1>'+(w.closed?'<span class="tag">마감</span>':'')+'</div>'+
     '<div id="sum"></div>'+chips+'<div class="sheet'+(w.closed?' lock':'')+'" id="grid"></div>'+
