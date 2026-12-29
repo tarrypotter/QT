@@ -1,14 +1,17 @@
 /* QT Check List — 자료와 계산. 화면은 app.js, 공유하는 그림과 PDF는 sheet.js */
 (function(){
 'use strict';
-var KEY='qtcheck-v1',MAX=10,DAYS=['주일','월','화','수','목','금','토'];
+var KEY='qtcheck-v2',OLD='qtcheck-v1',MAX=10,DAYS=['주일','월','화','수','목','금','토'];
 var coll;try{coll=new Intl.Collator('ko',{numeric:true})}catch(e){coll={compare:function(a,b){return a<b?-1:a>b?1:0}}}
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function pad(n){return(n<10?'0':'')+n}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function day(s){var a=String(s).split('-');return new Date(+a[0],a[1]-1,+a[2])}
 function add(s,n){var d=day(s);d.setDate(d.getDate()+n);return iso(d)}
-function blank(){return{v:1,dept:'',members:[],weeks:[],backupAt:0}}
+/* 팀 하나와, 팀들을 묶은 책. 구성원과 주는 팀마다 따로예요 */
+function blank(name){return{id:id(),dept:name||'',members:[],weeks:[]}}
+function book(teams,cur){teams=teams&&teams.length?teams:[blank()];return{v:2,cur:cur||teams[0].id,teams:teams,backupAt:0}}
+function current(b){return b.teams.filter(function(t){return t.id===b.cur})[0]||b.teams[0]}
 
 /* 설교 주는 수요일에 시작해서 다음 화요일까지로 봐요 */
 function weekStart(d){d=d||new Date();var s=iso(d);return add(s,-((d.getDay()+4)%7))}
@@ -47,10 +50,15 @@ function parse(text,g){var out=[],cur=g||'';String(text).split(/[\n,，、;\t]+/
 
 /* 불러온 백업이 맞는 모양인지 보고, 모르는 값은 버려요 */
 function str(x,n){return typeof x==='string'?x.slice(0,n):''}
-function clean(o){if(!o||typeof o!=='object'||!Array.isArray(o.members)||!Array.isArray(o.weeks))return null;
-  var OK=/^[\w-]{1,40}$/,D=/^\d{4}-\d\d-\d\d$/;
+var OK={test:function(x){return typeof x==="string"&&/^[\w-]{1,40}$/.test(x)}};
+function clean(o){if(!o||typeof o!=='object')return null;var a=[],seen={},b;
+  /* 팀이 하나뿐이던 때(1.1까지)의 저장과 백업은 팀 하나로 읽어요 */
+  (Array.isArray(o.teams)?o.teams.slice(0,60):[o]).forEach(function(t){var r=team(t);if(!r)return;if(seen[r.id])r.id=id();seen[r.id]=1;a.push(r)});if(!a.length)return null;
+  b=book(a,seen[o.cur]?o.cur:null);b.backupAt=+o.backupAt||0;return b}
+function team(o){if(!o||typeof o!=='object'||!Array.isArray(o.members)||!Array.isArray(o.weeks))return null;
+  var D=/^\d{4}-\d\d-\d\d$/;
   function ppl(a){var seen={};return(Array.isArray(a)?a:[]).filter(function(m){return m&&OK.test(m.id)&&str(m.n,20).trim()&&!seen[m.id]&&(seen[m.id]=1)}).map(function(m){return{id:m.id,n:str(m.n,20).trim(),g:str(m.g,10).trim()}})}
-  var r=blank();r.dept=str(o.dept,20);r.backupAt=+o.backupAt||0;r.members=ppl(o.members);
+  var r=blank(str(o.dept,20));if(OK.test(o.id))r.id=o.id;r.members=ppl(o.members);
   o.weeks.forEach(function(w){if(!w||!OK.test(w.id)||!Array.isArray(w.ser))return;
     var ser=w.ser.filter(function(s){return s&&OK.test(s.id)&&D.test(s.d)&&!isNaN(day(s.d))}).slice(0,MAX).map(function(s){return{id:s.id,d:s.d,t:str(s.t,8)}});if(!ser.length)return;
     var p=ppl(w.people),on={},ids=ser.map(function(s){return s.id});
@@ -61,18 +69,22 @@ function clean(o){if(!o||typeof o!=='object'||!Array.isArray(o.members)||!Array.
 function idb(mode,fn){return new Promise(function(ok){try{var q=indexedDB.open('qtcheck',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onerror=function(){ok(null)};
   q.onsuccess=function(){try{var db=q.result,t=db.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=function(){ok(r&&r.result);db.close()};t.onerror=t.onabort=function(){ok(null);db.close()}}catch(e){ok(null)}}}catch(e){ok(null)}})}
 function save(S){var s=JSON.stringify(S),ok=true;try{localStorage.setItem(KEY,s)}catch(e){ok=false}idb('readwrite',function(o){return o.put(s,KEY)});return ok}
-function load(){var s=null;try{s=localStorage.getItem(KEY)}catch(e){}
-  if(s){try{var c=clean(JSON.parse(s));if(c)return Promise.resolve(c)}catch(e){}}
-  return idb('readonly',function(o){return o.get(KEY)}).then(function(t){try{return(t&&clean(JSON.parse(t)))||blank()}catch(e){return blank()}})}
+function read(t){try{return t?clean(JSON.parse(t)):null}catch(e){return null}}
+function here(k){try{return read(localStorage.getItem(k))}catch(e){return null}}
+function kept(k){return idb('readonly',function(o){return o.get(k)}).then(read)}
+/* 새 저장이 없으면 팀이 하나뿐이던 때의 저장을 읽어요. 그건 지우기 전까지 그대로 둬요 */
+function load(){var c=here(KEY);if(c)return Promise.resolve(c);
+  return kept(KEY).then(function(b){return b||here(OLD)||kept(OLD)}).then(function(b){return b||book()})}
+function forget(){try{localStorage.removeItem(OLD)}catch(e){}idb('readwrite',function(o){return o.delete(OLD)})}
 
 /* 예시(?demo=30&s=5&w=40): 지어낸 이름, 저장 안 함. w는 몇 주치인지 */
 function demo(n,s,closed,ago){var F='강고권김나남노도류마문박배백서손송신안양오우유윤이임장전정조차최하한허홍황',A=['가온','나래','다온','라온','마루','바다','새봄','아라','자람','하늘','한결','보람','이슬','누리','단비','솔','은별','슬기','미르','여울'];
-  var S=blank();S.dept='예시부';for(var i=0;i<n;i++)S.members.push({id:'d'+i,n:F[(i*7)%F.length]+A[(i*3+(i/20|0))%A.length],g:n>8?(10+(i*4/n|0))+'기':''});
+  var S=blank('예시부');for(var i=0;i<n;i++)S.members.push({id:'d'+i,n:F[(i*7)%F.length]+A[(i*3+(i/20|0))%A.length],g:n>8?(10+(i*4/n|0))+'기':''});
   function mk(back,seed,c){if(back>2)return far(back,c);var w={id:'w'+back,ser:preset(s,add(weekStart(),-7*back)),people:S.members.slice(),on:{},closed:c};
     w.people.forEach(function(m,i){var r=(i*37+seed*11)%10;w.ser.forEach(function(x,j){if(r<5||(r<9&&((i*5+j*3+seed)%4)))set(w,m.id,x.id,true)})});return w}
   function far(back,c){var w={id:'w'+back,ser:preset(back%9===4?Math.max(1,s-1):s,add(weekStart(),-7*back)),people:S.members.slice(),on:{},closed:c};
     w.people.forEach(function(m,i){var h=Math.abs(Math.sin(i*12.9+1)*43758)%1,q=i%6===0?1:.35+h*.6-back/200+(i*4/n|0)*.03;w.ser.forEach(function(x,j){if(Math.abs(Math.sin(i*78.2+back*37.7+j*11.3)*9973)%1<q)set(w,m.id,x.id,true)})});return w}
   S.weeks=[];for(var b=(ago||3)-1;b>2;b--)S.weeks.push(mk(b,0,Date.now()-b*6048e5));S.weeks.push(mk(2,1,Date.now()-12096e5),mk(1,2,Date.now()-6048e5),mk(0,3,closed?Date.now():0));return S}
 
-window.QC={MAX:MAX,DAYS:DAYS,id:id,iso:iso,day:day,add:add,blank:blank,weekStart:weekStart,preset:preset,follow:follow,sortSer:sortSer,heads:heads,range:range,order:order,groups:groups,got:got,has:has,set:set,stats:stats,parse:parse,clean:clean,save:save,load:load,demo:demo,KEY:KEY,idb:idb};
+window.QC={MAX:MAX,DAYS:DAYS,id:id,iso:iso,day:day,add:add,blank:blank,book:book,current:current,forget:forget,weekStart:weekStart,preset:preset,follow:follow,sortSer:sortSer,heads:heads,range:range,order:order,groups:groups,got:got,has:has,set:set,stats:stats,parse:parse,clean:clean,save:save,load:load,demo:demo,KEY:KEY,idb:idb};
 })();

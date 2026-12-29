@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.1.4',Q=window.QC,T=window.QT,S=null,DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.2.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -10,7 +10,7 @@ function ic(n){return'<svg viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>
 var TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#tick"/></svg>';
 
 /* 저장 */
-function save(){if(DEMO)return;if(!Q.save(S))toast('이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.')}
+function save(){if(DEMO)return;if(!Q.save(B))toast('이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.')}
 function last(){return S.weeks[S.weeks.length-1]||null}
 function week(id){return S.weeks.filter(function(w){return w.id===id})[0]||null}
 function now(){return view.tab==='past'&&view.wk?week(view.wk):view.tab==='check'?last():null}
@@ -60,18 +60,19 @@ function render(){$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===vi
   if(view.tab==='people')people();else if(view.tab==='stat')stat();else if(view.tab==='past'&&!view.wk)past();else check();action()}
 function action(){if(view.tab==='stat'){var m=sm;act.hidden=!m||!m.sec||!!m.open||!!m.none;act.className='hot';act.textContent='공유';return}var w=now();if(!w||(!w.people.length)){act.hidden=true;return}act.hidden=false;act.className=w.closed?'hot':'';act.textContent=w.closed?'공유':'마감'}
 act.onclick=function(){if(view.tab==='stat'){if(sm&&sm.sec)share(null,T.src(sm));return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
-function topbar(label,bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<span class="dept">'+esc(label)+'</span><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
+function title(t){t=t||S;return t.dept||(B.teams.length>1?'이름 없는 팀':'QT Check List')}
+function topbar(bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),HOME=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 
 function check(){var w=now();
-  if(!w){var has=S.members.length;main.innerHTML='<div class="wrap">'+topbar(S.dept||'QT Check List')+'<div class="hello"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg>'+
+  if(!w){var has=S.members.length;main.innerHTML='<div class="wrap">'+topbar()+'<div class="hello"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg>'+
     (has?'<h1>이번 주 설교를<br>정해 주세요</h1><p>구성원 '+has+'명이 준비됐어요.</p><button type="button" class="btn hot block" data-new>설교 갯수 정하기</button>'
-      :'<h1>누구의 큐티를<br>체크할까요?</h1><p>구성원 이름부터 적어 주세요. 이 기기에만 저장돼요.</p><button type="button" class="btn hot block" data-people>구성원 적기</button><button type="button" class="btn soft block" style="margin-top:10px" data-load>백업 불러오기</button>'+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가해 주세요.</b> 사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 아래의 공유 단추에서 ‘홈 화면에 추가’를 누르면 돼요.</p>':''))+'</div></div>';
+      :'<h1>누구의 큐티를<br>체크할까요?</h1><p>구성원 이름부터 적어 주세요. 이 기기에만 저장돼요.</p><button type="button" class="btn hot block" data-people>구성원 적기</button>'+(B.teams.length>1?'':'<button type="button" class="btn soft block" style="margin-top:10px" data-load>백업 불러오기</button>')+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가해 주세요.</b> 사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 아래의 공유 단추에서 ‘홈 화면에 추가’를 누르면 돼요.</p>':''))+'</div></div>';
     on('[data-new]',function(){setup()});on('[data-people]',function(){go('people')});on('[data-load]',restore);bind();return}
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
   if(w.people.length>1&&(gs.length>1||w.people.length>8)){chips='<div class="chips" role="group" aria-label="골라 보기">'+chip('','전체')+chip('!','덜 낸 사람')+(gs.length>1?gs.map(function(g){return chip('g'+g,g||'그 밖')}).join(''):'')+'</div>'}
-  main.innerHTML='<div class="wide">'+topbar(S.dept||'QT Check List',old)+
+  main.innerHTML='<div class="wide">'+topbar(old)+
     '<div class="week"><h1><button type="button" class="weekbtn" data-wk>'+esc(Q.range(w,true))+ic('down')+'</button></h1>'+(w.closed?'<span class="tag">마감</span>':'')+'</div>'+
     '<div id="sum"></div>'+chips+'<div class="sheet'+(w.closed?' lock':'')+'" id="grid"></div>'+
     (w.closed&&!old?'<div class="end"><button type="button" class="btn soft" data-next>다음 주 시작</button></div>':'')+'</div>';
@@ -104,7 +105,7 @@ main.addEventListener('click',function(e){var c=e.target.closest('.c,.nm,.hd but
   if(c.classList.contains('c')){var pid=r.dataset.p,sid=c.dataset.c;Q.set(w,pid,sid,!Q.has(w,pid,sid));row(w,r);counts(w);save();try{if(navigator.vibrate)navigator.vibrate(8)}catch(x){}}
   else if(r)person(w,r.dataset.p);else if(c.dataset.s)sermon(w,c.dataset.s)});
 function on(s,f){var e=$(s,main);if(e)e.onclick=f}
-function bind(){on('[data-set]',settings);on('[data-back]',back)}
+function bind(){on('[data-set]',settings);on('[data-tm]',teams);on('[data-back]',back)}
 var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){var w=now(),g=$('#grid');if(w&&g&&gcols){var o=gw,c=columns(w,pick(w).length);if(c!==gcols||(w.ser.length>6&&gw!==o))grid(w)}},120)});
 
 /* 여러 칸을 한 번에 바꾸고, 되돌리기를 줘요 */
@@ -175,11 +176,11 @@ function share(w,src){var F=src||window.QS,kind='png',files={},urls=[],dead=fals
 
 /* ---------- 지난 주 ---------- */
 function past(){var a=S.weeks.slice().sort(function(x,y){return x.ser[0].d<y.ser[0].d?1:-1}),yr=new Date().getFullYear();
-  main.innerHTML='<div class="wrap">'+topbar(S.dept||'QT Check List')+'<h1>지난 주</h1>'+(a.length?'<div class="list">'+a.map(function(w){var t=Q.stats(w),y=Q.day(w.ser[0].d).getFullYear();return'<button type="button" class="li" data-w="'+w.id+'"><span><b>'+(y!==yr?y+'년 ':'')+esc(Q.range(w,true))+'</b><small>'+(w.closed?t.n+'명 중 '+t.all+'명 모두 냄':'체크하는 중')+'</small></span>'+bar(t)+ic('next')+'</button>'}).join('')+'</div>':'<p class="note" style="margin-top:14px">아직 체크한 주가 없어요.</p>')+'</div>';
+  main.innerHTML='<div class="wrap">'+topbar()+'<h1>지난 주</h1>'+(a.length?'<div class="list">'+a.map(function(w){var t=Q.stats(w),y=Q.day(w.ser[0].d).getFullYear();return'<button type="button" class="li" data-w="'+w.id+'"><span><b>'+(y!==yr?y+'년 ':'')+esc(Q.range(w,true))+'</b><small>'+(w.closed?t.n+'명 중 '+t.all+'명 모두 냄':'체크하는 중')+'</small></span>'+bar(t)+ic('next')+'</button>'}).join('')+'</div>':'<p class="note" style="margin-top:14px">아직 체크한 주가 없어요.</p>')+'</div>';
   bind();$$('[data-w]',main).forEach(function(b){b.onclick=function(){if(last()&&b.dataset.w===last().id)go('check');else go('past',b.dataset.w)}})}
 
 /* ---------- 통계 ---------- */
-var sv={k:'week',w:null,m:null,y:null,n:12,sort:'top'},sm=null;
+var sv,sm;function sv0(){sv={k:'week',w:null,m:null,y:null,n:12,sort:'top'};sm=null}sv0();
 function stat(){var k=sv.k,wd=T.word(S),done=T.counted(S),h='',m=null,keep=main.scrollTop;
   m=k==='week'?T.week(S,sv.w||(done.length?done[done.length-1].id:null)):k==='month'?T.period(S,'month',sv.m):k==='year'?T.period(S,'year',sv.y):k==='group'?T.group(S,sv.n):T.persons(S,sv.n,sv.sort);sm=m;
   var spans='<div class="chips" role="group" aria-label="기간">'+[[4,'최근 4주'],[12,'최근 12주'],[0,'전체']].map(function(a){return'<button type="button" class="chip" data-n="'+a[0]+'" aria-pressed="'+(sv.n===a[0])+'">'+a[1]+'</button>'}).join('')+(k==='person'?'<i class="gap"></i>'+[['top','많이 낸 순'],['name','이름 순']].map(function(a){return'<button type="button" class="chip" data-o="'+a[0]+'" aria-pressed="'+(sv.sort===a[0])+'">'+a[1]+'</button>'}).join(''):'')+'</div>';
@@ -187,7 +188,7 @@ function stat(){var k=sv.k,wd=T.word(S),done=T.counted(S),h='',m=null,keep=main.
   else if(k==='person')h=spans+'<div class="list who">'+m.p.map(function(p){return'<button type="button" class="li p" data-who="'+p.id+'"><span><b>'+esc(p.n)+'</b>'+(p.g?'<small>'+esc(p.g)+'</small>':'')+'</span><span class="strip" aria-hidden="true">'+p.c.map(function(c){return'<i class="'+(c?'h'+T.lv(c.v):'hx')+'"></i>'}).join('')+'</span><em>'+p.r+'%</em></button>'}).join('')+'</div>';
   else if(m.none)h=spans+'<p class="note empty">구성원에서 '+wd+'를 나누면 '+wd+'끼리 비교해 볼 수 있어요.</p>';
   else h=(k==='group'?spans:'')+T.hero(m,k==='group'?'':'<div class="per"><button type="button" class="icon" data-mv="prev" aria-label="앞으로"'+(m.prev?'':' disabled')+'>'+ic('back')+'</button><b>'+esc(m.title)+'</b><button type="button" class="icon" data-mv="next" aria-label="다음으로"'+(m.next?'':' disabled')+'>'+ic('next')+'</button></div>')+'<div class="secs">'+m.sec.map(T.sec).join('')+'</div>';
-  main.innerHTML='<div class="stat">'+topbar(S.dept||'QT Check List')+'<h1>통계</h1><div class="seg" role="group" aria-label="통계 종류">'+[['week','주간'],['month','월간'],['year','연간'],['group',wd],['person','개인']].map(function(a){return'<button type="button" data-k="'+a[0]+'" aria-pressed="'+(k===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'+h+'</div>';
+  main.innerHTML='<div class="stat">'+topbar()+'<h1>통계</h1><div class="seg" role="group" aria-label="통계 종류">'+[['week','주간'],['month','월간'],['year','연간'],['group',wd],['person','개인']].map(function(a){return'<button type="button" data-k="'+a[0]+'" aria-pressed="'+(k===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'+h+'</div>';
   bind();main.scrollTop=keep;action()}
 main.addEventListener('click',function(e){if(view.tab!=='stat')return;var b=e.target.closest('button');if(!b)return;var d=b.dataset,top=true;
   if(d.k)sv.k=d.k;else if(d.n)sv.n=+d.n;else if(d.o)sv.sort=d.o;
@@ -200,7 +201,7 @@ function record(id){var p=T.person(S,id);sheet({title:p.n+(p.g?' · '+p.g:''),ta
 /* ---------- 구성원: 바꾸면 아직 마감 안 한 주에도 바로 반영 ---------- */
 function put(list){list.forEach(function(x){var m={id:Q.id(),n:x.n,g:x.g||''};S.members.push(m);open().forEach(function(w){w.people.push({id:m.id,n:m.n,g:m.g})})});save()}
 function people(){var gs=Q.groups(S.members),cur=null,any=S.members.some(function(m){return m.g});
-  main.innerHTML='<div class="wrap">'+topbar(S.dept||'QT Check List')+'<h1>구성원'+(S.members.length?' '+S.members.length+'명':'')+'</h1><form class="adder"><input type="text" id="nm" maxlength="20" placeholder="이름" aria-label="이름" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" class="btn">넣기</button></form>'+
+  main.innerHTML='<div class="wrap">'+topbar()+'<h1>구성원'+(S.members.length?' '+S.members.length+'명':'')+'</h1><form class="adder"><input type="text" id="nm" maxlength="20" placeholder="이름" aria-label="이름" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" class="btn">넣기</button></form>'+
     '<div class="chips" role="group" aria-label="넣을 조">'+(any?gs.filter(Boolean).map(function(g){return'<button type="button" class="chip" data-g="'+esc(g)+'" aria-pressed="'+(lastG===g)+'">'+esc(g)+'</button>'}).join(''):'')+'<button type="button" class="chip" data-g2>+ 조 만들기</button><button type="button" class="chip" data-many>여러 명 한 번에</button></div>'+
     '<div class="list" style="margin-top:6px">'+Q.order(S.members).map(function(m){var h='';if(any&&m.g!==cur){cur=m.g;h='<div class="gp">'+esc(m.g||'그 밖')+'</div>'}return h+'<button type="button" class="li p" data-m="'+m.id+'"><span><b>'+esc(m.n)+'</b></span>'+ic('next')+'</button>'}).join('')+'</div>'+
     (S.members.length&&!last()?'<div class="end"><button type="button" class="btn hot" data-go>이번 주 체크 시작</button></div>':'')+'</div>';
@@ -221,31 +222,47 @@ function member(m){if(!m)return;var gs=Q.groups(S.members).filter(Boolean),live=
     $('[data-y]',p).onclick=function(){var n=$('#mn').value.replace(/\s+/g,' ').trim(),g=$('#mg').value.trim();if(!n){$('#mn').focus();return}shut(function(){S.members.concat.apply(S.members,open().map(function(w){return w.people})).forEach(function(x){if(x.id===m.id){x.n=n;x.g=g}});save();render()})};
     var d=$('[data-d]',p);if(d)d.onclick=function(){shut(function(){var was=JSON.stringify([S.members,S.weeks]);S.members=S.members.filter(function(x){return x.id!==m.id});open().forEach(function(w){w.people=w.people.filter(function(x){return x.id!==m.id});delete w.on[m.id]});save();render();toast(m.n+' 뺐어요. 마감한 주에는 남아 있어요.','되돌리기',function(){var o=JSON.parse(was);S.members=o[0];S.weeks=o[1];save();render()})})}}})}
 
+/* ---------- 팀: 구성원, 체크, 통계가 팀마다 따로 ---------- */
+function use(t,msg){S=t;B.cur=t.id;flt='';lastG='';sv0();hush();save();if(view.wk)go('check');else{render();main.scrollTop=0}if(msg)toast(msg)}
+function state(t){var w=t.weeks[t.weeks.length-1],n=t.members.length;return(n?'구성원 '+n+'명':'구성원 없음')+(w?w.closed?' · 마감함':' · 체크하는 중':'')}
+function teams(){sheet({title:'팀',body:'<div class="list tms">'+B.teams.map(function(t){var on=t===S;return'<div class="tm"><button type="button" class="li" data-u="'+t.id+'"'+(on?' aria-current="true"':'')+'><span><b>'+esc(title(t))+'</b><small>'+state(t)+'</small></span>'+(on?ic('check'):'')+'</button><button type="button" class="icon" data-e="'+t.id+'" aria-label="'+esc(title(t))+' 고치기">'+ic('edit')+'</button></div>'}).join('')+'</div>',
+  foot:'<button type="button" class="btn hot" data-y>'+ic('plus')+'팀 만들기</button>',on:function(p){function of(id){return B.teams.filter(function(t){return t.id===id})[0]}
+    $$('[data-u]',p).forEach(function(b){b.onclick=function(){var t=of(b.dataset.u);shut(function(){if(t!==S)use(t)})}});
+    $$('[data-e]',p).forEach(function(b){b.onclick=function(){editTeam(of(b.dataset.e))}});
+    $('[data-y]',p).onclick=function(){editTeam()}}})}
+function editTeam(t){sheet({title:t?'팀 고치기':'팀 만들기',body:'<label class="lab" for="tn2">팀 이름</label><input type="text" id="tn2" maxlength="20" value="'+esc(t?t.dept:'')+'" placeholder="공유하는 표에 나와요" data-focus autocomplete="off">'+(t?'':'<p class="note">구성원, 체크, 통계는 팀마다 따로예요. 맨 위 팀 이름을 누르면 언제든 바꿀 수 있어요.</p>'),
+  foot:(t&&B.teams.length>1?'<button type="button" class="btn red slim" data-d>지우기</button>':'')+'<button type="button" class="btn hot" data-y>'+(t?'저장':'만들기')+'</button>',on:function(p){var i=$('#tn2',p);
+    function ok(){var v=i.value.replace(/\s+/g,' ').trim();if(!v){i.focus();return}
+      shut(function(){if(t){t.dept=v;save();render()}else{t=Q.blank(v);B.teams.push(t);use(t);if(!view.wk&&view.tab!=='people')go('check')}})}
+    $('[data-y]',p).onclick=ok;i.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)ok()};
+    var d=$('[data-d]',p);if(d)d.onclick=function(){shut(function(){ask('이 팀을 지울까요?',esc(title(t))+'의 구성원 '+t.members.length+'명과 '+t.weeks.length+'주의 체크가 모두 사라져요.','지우기',function(){var n=B.teams.indexOf(t),was=S;B.teams.splice(n,1);Q.forget();use(t===S?B.teams[Math.max(0,n-1)]:S);toast(title(t)+' 지웠어요.','되돌리기',function(){B.teams.splice(n,0,t);use(was)})},1)})}}})}
+
 /* ---------- 설정 ---------- */
 function theme(){try{return localStorage.getItem('qtcheck-theme')||''}catch(e){return''}}
 function paintTheme(){var t=theme(),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');var c=getComputedStyle(r).getPropertyValue('--bg').trim();if(c)$('meta[name=theme-color]').content=c}
-function settings(){var bk=S.backupAt?new Date(S.backupAt):null;sheet({title:'설정',body:'<label class="lab" for="dp">부서 이름</label><input type="text" id="dp" maxlength="20" value="'+esc(S.dept)+'" placeholder="공유하는 표에 나와요" autocomplete="off"><span class="lab">화면</span><div class="seg" role="group" aria-label="화면">'+[['','기기 따라'],['light','밝게'],['dark','어둡게']].map(function(a){return'<button type="button" data-t="'+a[0]+'" aria-pressed="'+(theme()===a[0])+'">'+a[1]+'</button>'}).join('')+'</div><span class="lab">백업</span><button type="button" class="act" data-b>'+ic('save')+'<span>백업 파일 만들기</span><small>'+(bk?(bk.getMonth()+1)+'.'+bk.getDate()+'에 만듦':'')+'</small></button><button type="button" class="act" data-r>'+ic('file')+'<span>백업 불러오기</span></button><button type="button" class="act red" data-z>'+ic('trash')+'<span>모두 지우기</span></button><p class="note">이름과 체크는 이 기기에만 저장돼요. 휴대폰을 바꾸기 전에 백업 파일을 만들어 두세요.</p><p class="note">QT Check List '+VER+'</p>',
-  off:function(){var v=$('#dp')?$('#dp').value.trim():S.dept;if(v!==S.dept){S.dept=v;save()}setTimeout(function(){var e=$('.dept',main);if(e)e.textContent=S.dept||'QT Check List'},0)},on:function(p){
+function settings(){var bk=B.backupAt?new Date(B.backupAt):null,many=B.teams.length>1;sheet({title:'설정',body:'<label class="lab" for="dp">팀 이름</label><input type="text" id="dp" maxlength="20" value="'+esc(S.dept)+'" placeholder="공유하는 표에 나와요" autocomplete="off"><span class="lab">화면</span><div class="seg" role="group" aria-label="화면">'+[['','기기 따라'],['light','밝게'],['dark','어둡게']].map(function(a){return'<button type="button" data-t="'+a[0]+'" aria-pressed="'+(theme()===a[0])+'">'+a[1]+'</button>'}).join('')+'</div><span class="lab">백업</span><button type="button" class="act" data-b>'+ic('save')+'<span>'+(many?'모든 팀 ':'')+'백업 파일 만들기</span><small>'+(bk?(bk.getMonth()+1)+'.'+bk.getDate()+'에 만듦':'')+'</small></button><button type="button" class="act" data-r>'+ic('file')+'<span>백업 불러오기</span></button><button type="button" class="act red" data-z>'+ic('trash')+'<span>모두 지우기</span></button><p class="note">이름과 체크는 이 기기에만 저장돼요. 휴대폰을 바꾸기 전에 백업 파일을 만들어 두세요.</p><p class="note">QT Check List '+VER+'</p>',
+  off:function(){var v=$('#dp')?$('#dp').value.trim():S.dept;if(v!==S.dept){S.dept=v;save()}setTimeout(function(){var e=$('.dept span',main);if(e)e.textContent=title()},0)},on:function(p){
   $$('[data-t]',p).forEach(function(b){b.onclick=function(){try{b.dataset.t?localStorage.setItem('qtcheck-theme',b.dataset.t):localStorage.removeItem('qtcheck-theme')}catch(e){}paintTheme();$$('[data-t]',p).forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
-  $('[data-b]',p).onclick=function(){S.dept=$('#dp').value.trim();S.backupAt=Date.now();save();var o=JSON.parse(JSON.stringify(S));o.app='qt-check-list';var name='QT-Check-List_백업_'+Q.iso(new Date())+'.json',b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),f=null;try{f=new File([b],name,{type:'application/json'})}catch(e){}
+  $('[data-b]',p).onclick=function(){S.dept=$('#dp').value.trim();B.backupAt=Date.now();save();var o=JSON.parse(JSON.stringify(B));o.app='qt-check-list';var name='QT-Check-List_백업_'+Q.iso(new Date())+'.json',b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),f=null;try{f=new File([b],name,{type:'application/json'})}catch(e){}
     function dl(){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);toast('백업 파일을 저장했어요.')}
     var ok=false;try{ok=IOS&&f&&navigator.canShare&&navigator.canShare({files:[f]})}catch(e){}
     if(ok)navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=='AbortError')dl()});else dl()};
   $('[data-r]',p).onclick=function(){restore()};
-  $('[data-z]',p).onclick=function(){shut(function(){ask('모두 지울까요?','구성원과 지난 주까지 모두 사라져요. 되돌릴 수 없어요.','모두 지우기',function(){S=Q.blank();save();lastG='';if(view.tab!=='check')go('check');else render();toast('모두 지웠어요.')},1)})}}})}
+  $('[data-z]',p).onclick=function(){shut(function(){ask('모두 지울까요?',(many?'팀 '+B.teams.length+'개의 ':'')+'구성원과 지난 주까지 모두 사라져요. 되돌릴 수 없어요.','모두 지우기',function(){B=Q.book();Q.forget();use(Q.current(B));if(view.tab!=='check')go('check');toast('모두 지웠어요.')},1)})}}})}
 function restore(){var i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.style.display='none';document.body.appendChild(i);i.onchange=function(){var f=i.files&&i.files[0];i.remove();if(!f)return;var r=new FileReader();r.onload=function(){var o=null;try{o=Q.clean(JSON.parse(r.result))}catch(e){}
   if(!o){toast('이 앱의 백업 파일이 아니에요.');return}
-  function put(){S=o;save();lastG='';render();toast('불러왔어요.')}
-  shut(function(){if(S.members.length||S.weeks.length)ask('백업으로 바꿀까요?','백업에는 구성원 '+o.members.length+'명, '+o.weeks.length+'주가 있어요. 지금 이 기기의 내용은 사라져요.','바꾸기',put,1);else put()})};r.readAsText(f)};i.click()}
+  function put(){B=o;use(Q.current(B),'불러왔어요.')}
+  function sum(b){var n=b.teams.length,m=0,k=0;b.teams.forEach(function(t){m+=t.members.length;k+=t.weeks.length});return(n>1?'팀 '+n+'개, ':'')+'구성원 '+m+'명, '+k+'주'}
+  shut(function(){if(B.teams.length>1||S.members.length||S.weeks.length)ask('백업으로 바꿀까요?','백업에는 '+sum(o)+'가 있어요. 지금 이 기기의 내용('+sum(B)+')은 사라져요.','바꾸기',put,1);else put()})};r.readAsText(f)};i.click()}
 
 /* ---------- 시작 ---------- */
 $$('[data-tab]',nav).forEach(function(b){b.onclick=function(){hush();go(b.dataset.tab)}});
 var u=new URLSearchParams(location.search),dn=parseInt(u.get('demo'),10);
-function boot(s){S=s;var k=st();if(!history.state||!history.state.qc||history.state.pop)history.replaceState({qc:1,tab:'check',wk:null,d:0},'');k=st();view={tab:k.tab,wk:k.wk&&week(k.wk)?k.wk:null};paintTheme();render()}
-if(u.has('demo')){DEMO=1;boot(Q.demo(Math.max(1,Math.min(200,dn||30)),Math.max(1,Math.min(10,parseInt(u.get('s'),10)||5)),u.has('closed'),Math.min(120,parseInt(u.get('w'),10)||3)))}
-else Q.load().then(function(s){boot(s);if(s.members.length&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})});
+function boot(b){B=b;S=Q.current(b);var k=st();if(!history.state||!history.state.qc||history.state.pop)history.replaceState({qc:1,tab:'check',wk:null,d:0},'');k=st();view={tab:k.tab,wk:k.wk&&week(k.wk)?k.wk:null};paintTheme();render()}
+if(u.has('demo')){DEMO=1;var tn=Math.max(1,Math.min(12,parseInt(u.get('t'),10)||1)),ts=[];for(var ti=0;ti<tn;ti++){var de=Q.demo(Math.max(1,Math.min(200,(dn||30)-ti*3)),Math.max(1,Math.min(10,parseInt(u.get('s'),10)||5)),ti?ti%2:u.has('closed'),Math.min(120,parseInt(u.get('w'),10)||3));if(ti)de.dept='예시 '+(ti+1)+'팀';ts.push(de)}boot(Q.book(ts))}
+else Q.load().then(function(b){boot(b);if(S.members.length&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})});
 /* 다른 창에서 바꾼 것 */
-window.addEventListener('storage',function(e){if(DEMO||e.key!==Q.KEY||!e.newValue||pop)return;try{var c=Q.clean(JSON.parse(e.newValue));if(c){S=c;render()}}catch(x){}});
+window.addEventListener('storage',function(e){if(DEMO||e.key!==Q.KEY||!e.newValue||pop)return;try{var c=Q.clean(JSON.parse(e.newValue)),was=S.id;if(c){B=c;S=c.teams.filter(function(t){return t.id===was})[0]||Q.current(c);B.cur=S.id;hush();render()}}catch(x){}});
 if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme)}catch(e){}
 if('serviceWorker'in navigator&&!DEMO)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(r.active)r.active.postMessage('fill')}).catch(function(){})});
 })();

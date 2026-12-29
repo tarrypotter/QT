@@ -42,7 +42,7 @@ main>div{padding-top:12px}
 
 /* 위쪽: 부서, 주, 숫자 */
 .top{display:flex;align-items:center;min-height:44px;gap:4px}
-.top .dept{flex:1;min-width:0;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .dept{flex:0 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:3px;font-weight:700;color:var(--sub)}.top .dept span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .dept svg{width:17px;height:17px;flex:none}.top .dept:active{opacity:.55}.top .icon:last-child{margin-left:auto}
 .top .icon:last-child{margin-right:-10px}.top .back{margin-left:-12px}
 h1{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .week{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -220,7 +220,7 @@ button.r:active{opacity:.6}
  #nav{flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:8px 8px calc(8px + var(--sb));width:84px}
  .tabs{flex-direction:column;flex:none;width:100%;gap:2px;margin:0}#act{margin:auto 0 0;padding:0;width:100%;min-height:42px;height:42px;font-size:14.5px}
  #toast{bottom:calc(14px + var(--sb))}
- .wide{padding-top:4px!important}.wide .top{float:right;min-height:44px}.wide .top .dept{display:none}.wide .top .back{margin:0}.wide h1{font-size:22px;line-height:44px}.wide .week{display:inline-flex}.wide #sum{display:inline-block;margin-left:18px}.wide .nums{margin:0;gap:14px}.wide .nums b{font-size:20px}.wide .bar{display:none}.wide .chips{margin-top:2px;clear:both}.wide .sheet{margin-top:2px}
+ .wide{padding-top:4px!important}.wide .top{float:right;min-height:44px}.wide .top .dept{max-width:170px}.wide .top .back{margin:0}.wide h1{font-size:22px;line-height:44px}.wide .week{display:inline-flex}.wide #sum{display:inline-block;margin-left:18px}.wide .nums{margin:0;gap:14px}.wide .nums b{font-size:20px}.wide .bar{display:none}.wide .chips{margin-top:2px;clear:both}.wide .sheet{margin-top:2px}
 }
 /* 태블릿, 접는 폰 안쪽, PC */
 @media(min-width:760px) and (min-height:481px){
@@ -252,3 +252,4 @@ button.r:active{opacity:.6}
 @media(max-width:559px){.num.many .hr>:first-child{flex-basis:52px}.num.many .hr button:not(.hn){font-size:10.5px;letter-spacing:-.02em}}
 @media(max-width:379px){.num.many .hr button:not(.hn){font-size:9.5px;letter-spacing:-.04em}}
 .hr button.h2:not(.hn){color:var(--mid-ink)}
+.tm{display:flex;align-items:center;border-bottom:1px solid var(--line)}.tm:last-child{border:0}.tm .li{flex:1;min-width:0;border:0;min-height:66px;padding:11px 0}.tm .li b,.tm .li small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tm .li small{display:block}.tm .li[aria-current]>svg{color:var(--accent);width:22px;height:22px}.tm .icon{flex:none;margin-right:-10px;color:var(--sub)}
