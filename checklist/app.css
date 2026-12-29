@@ -1,4 +1,5 @@
 @font-face{font-family:"SUIT Variable";src:url(./suit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"QT Serif";src:url(./hahmlet.woff2) format("woff2");font-weight:500;font-display:swap}
 :root{--bg:#fff;--card:#fff;--ink:#17181a;--sub:#6a6f75;--line:#e8eaed;--soft:#f3f4f6;--empty:#eef0f2;--press:#e3e6e9;--part:#ffd3bd;--mid:#ff9a6b;--mid-ink:#17181a;--part-ink:#b23c08;--full:#ff5c1a;--full-ink:#fff;--accent:#d03f07;--btn:#17181a;--btn-ink:#fff;--shade:rgba(15,16,18,.42);--shadow:0 12px 40px rgba(15,16,18,.18);
  --st:0px;--sb:0px;--sl:0px;--sr:0px;--ease:cubic-bezier(.2,.8,.2,1);color-scheme:light}
 @supports(padding:env(safe-area-inset-top)){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right)}}
@@ -259,7 +260,7 @@ button.r:active{opacity:.6}
 .ps+.ps{margin-top:26px}.ph{display:flex;align-items:center;margin-bottom:8px}.ph h3{flex:1;font-size:18px;font-weight:800;min-width:0;white-space:nowrap}.ph b{font-size:15px;font-weight:700;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.ph .icon{width:40px}.ph .icon svg{width:20px;height:20px}.ph .icon:last-child{margin-right:-10px}
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 11px}@media(max-width:339px){.pg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pt{text-align:left;min-width:0;border-radius:14px}.pt b{display:block;font-size:14.5px;font-weight:600;color:var(--sub);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pv{display:block;position:relative;width:100%;padding-bottom:116%;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line);transition:box-shadow .15s,transform .15s var(--ease)}.hotp .pv{background:#ff5c1a}
+.pv{display:block;position:relative;width:100%;padding-bottom:116%;border-radius:14px;overflow:hidden;background:#f4f6f5;box-shadow:0 0 0 1px var(--line);transition:box-shadow .15s,transform .15s var(--ease)}
 .pv canvas{position:absolute;left:0;top:0;width:100%;height:auto;display:block;animation:pv .2s}@keyframes pv{from{opacity:0}}
 .pt:active .pv{transform:scale(.97)}
 .ck{position:absolute;z-index:1;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 0 0 1.5px #b9bec4;color:transparent;display:flex;align-items:center;justify-content:center}.ck svg{width:20px;height:20px}

@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.3.1',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.4.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -172,7 +172,7 @@ function picker(o){var z=T.cards(S,o),p,dead=0,run=0;if(!z.length)return;
   function count(){var n=chosen(z,o).length,b=$('[data-y]',p);b.disabled=!n;b.textContent=n?n+'장 만들기':'넣을 것을 골라 주세요'}
   /* 작은 그림은 화면이 멈추지 않게 한 장씩 */
   function thumbs(){var me=++run,q=[];z.forEach(function(s){s.items.forEach(function(t){q.push(t)})});window.QS.fonts().then(function next(){if(dead||me!==run)return;var t=q.shift();if(!t)return;var v=$$('.pt',p).filter(function(b){return b.dataset.i===t.id})[0];
-      if(v&&!$('canvas',v)){var c=t.w?window.QS.image(t.w,S.dept,.42):T.image(t.m[0],S.dept,.42);c.setAttribute('aria-hidden','true');if(t.m&&t.m[0].k==='star')v.classList.add('hotp');$('.pv',v).appendChild(c)}setTimeout(next,0)})}
+      if(v&&!$('canvas',v)){var c=t.w?window.QS.image(t.w,S.dept,.42):T.image(t.m[0],S.dept,.42);c.setAttribute('aria-hidden','true');if(t.m)$('.pv',v).style.background=T.ground(t.m[0]);$('.pv',v).appendChild(c)}setTimeout(next,0)})}
   function flip(id,v){if(v)o.on[id]=1;else delete o.on[id]}
   sheet({title:'공유할 것 고르기',tall:1,wide:1,body:'<div class="pk">'+z.map(part).join('')+'</div>',foot:'<button type="button" class="btn hot" data-y></button>',off:function(){dead=1},on:function(el){p=el;count();thumbs();$('.in',p).scrollTop=o.top||0;
     p.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
