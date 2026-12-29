@@ -65,12 +65,14 @@ function load(){var s=null;try{s=localStorage.getItem(KEY)}catch(e){}
   if(s){try{var c=clean(JSON.parse(s));if(c)return Promise.resolve(c)}catch(e){}}
   return idb('readonly',function(o){return o.get(KEY)}).then(function(t){try{return(t&&clean(JSON.parse(t)))||blank()}catch(e){return blank()}})}
 
-/* 예시(?demo=30&s=5): 지어낸 이름, 저장 안 함 */
-function demo(n,s,closed){var F='강고권김나남노도류마문박배백서손송신안양오우유윤이임장전정조차최하한허홍황',A=['가온','나래','다온','라온','마루','바다','새봄','아라','자람','하늘','한결','보람','이슬','누리','단비','솔','은별','슬기','미르','여울'];
+/* 예시(?demo=30&s=5&w=40): 지어낸 이름, 저장 안 함. w는 몇 주치인지 */
+function demo(n,s,closed,ago){var F='강고권김나남노도류마문박배백서손송신안양오우유윤이임장전정조차최하한허홍황',A=['가온','나래','다온','라온','마루','바다','새봄','아라','자람','하늘','한결','보람','이슬','누리','단비','솔','은별','슬기','미르','여울'];
   var S=blank();S.dept='예시부';for(var i=0;i<n;i++)S.members.push({id:'d'+i,n:F[(i*7)%F.length]+A[(i*3+(i/20|0))%A.length],g:n>8?(10+(i*4/n|0))+'기':''});
-  function mk(back,seed,c){var w={id:'w'+back,ser:preset(s,add(weekStart(),-7*back)),people:S.members.slice(),on:{},closed:c};
+  function mk(back,seed,c){if(back>2)return far(back,c);var w={id:'w'+back,ser:preset(s,add(weekStart(),-7*back)),people:S.members.slice(),on:{},closed:c};
     w.people.forEach(function(m,i){var r=(i*37+seed*11)%10;w.ser.forEach(function(x,j){if(r<5||(r<9&&((i*5+j*3+seed)%4)))set(w,m.id,x.id,true)})});return w}
-  S.weeks=[mk(2,1,Date.now()-12096e5),mk(1,2,Date.now()-6048e5),mk(0,3,closed?Date.now():0)];return S}
+  function far(back,c){var w={id:'w'+back,ser:preset(back%9===4?Math.max(1,s-1):s,add(weekStart(),-7*back)),people:S.members.slice(),on:{},closed:c};
+    w.people.forEach(function(m,i){var h=Math.abs(Math.sin(i*12.9+1)*43758)%1,q=i%6===0?1:.35+h*.6-back/200+(i*4/n|0)*.03;w.ser.forEach(function(x,j){if(Math.abs(Math.sin(i*78.2+back*37.7+j*11.3)*9973)%1<q)set(w,m.id,x.id,true)})});return w}
+  S.weeks=[];for(var b=(ago||3)-1;b>2;b--)S.weeks.push(mk(b,0,Date.now()-b*6048e5));S.weeks.push(mk(2,1,Date.now()-12096e5),mk(1,2,Date.now()-6048e5),mk(0,3,closed?Date.now():0));return S}
 
 window.QC={MAX:MAX,DAYS:DAYS,id:id,iso:iso,day:day,add:add,blank:blank,weekStart:weekStart,preset:preset,follow:follow,sortSer:sortSer,heads:heads,range:range,order:order,groups:groups,got:got,has:has,set:set,stats:stats,parse:parse,clean:clean,save:save,load:load,demo:demo,KEY:KEY,idb:idb};
 })();

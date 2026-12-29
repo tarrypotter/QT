@@ -95,9 +95,11 @@ function pdf(jpgs,title){var enc=new TextEncoder(),parts=[],len=0,off=[],n=jpgs.
 function fonts(){var f=document.fonts;if(!f||!f.load)return Promise.resolve();
   return Promise.race([Promise.all([500,600,700,800].map(function(w){return f.load(w+' 40px "SUIT Variable"','가A1')})),new Promise(function(r){setTimeout(r,4000)})]).catch(function(){})}
 function base(w,dept){return'QT-Check-List_'+(dept?dept.replace(/[\\\/:*?"<>|\s]+/g,'')+'_':'')+Q.range(w).replace(/\s/g,'').replace('–','-')}
-function png(w,dept){return fonts().then(function(){var cv=image(w,dept);return blob(cv,'image/png').then(function(b){cv.width=cv.height=1;return{blob:b,name:base(w,dept)+'.png',type:'image/png',shots:[b]}})})}
-function doc(w,dept){return fonts().then(function(){var cvs=pages(w,dept),js=[],shots=[];
+function asPng(cv,name){return blob(cv,'image/png').then(function(b){cv.width=cv.height=1;return{blob:b,name:name+'.png',type:'image/png',shots:[b]}})}
+function asPdf(cvs,name,title){var js=[],shots=[];
   return cvs.reduce(function(p,cv){return p.then(function(){return blob(cv,'image/jpeg',.94)}).then(function(b){shots.push(b);var W=cv.width,H=cv.height;cv.width=cv.height=1;return buf(b).then(function(a){js.push({b:new Uint8Array(a),w:W,h:H})})})},Promise.resolve())
-  .then(function(){return{blob:pdf(js,(dept?dept+' ':'')+'QT Check List '+Q.range(w)),name:base(w,dept)+'.pdf',type:'application/pdf',shots:shots}})})}
-window.QS={image:image,pages:pages,pdf:pdf,png:png,doc:doc,rows:rows,split:split};
+  .then(function(){return{blob:pdf(js,title),name:name+'.pdf',type:'application/pdf',shots:shots}})}
+function png(w,dept){return fonts().then(function(){return asPng(image(w,dept),base(w,dept))})}
+function doc(w,dept){return fonts().then(function(){return asPdf(pages(w,dept),base(w,dept),(dept?dept+' ':'')+'QT Check List '+Q.range(w))})}
+window.QS={image:image,pages:pages,pdf:pdf,png:png,doc:doc,rows:rows,split:split,fonts:fonts,asPng:asPng,asPdf:asPdf,pen:{C:C,text:text,width:width,fit:fit,rr:rr,mark:mark,make:make}};
 })();

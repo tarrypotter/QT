@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preload" href="./suit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./app.css?v=1.0.4">
+<link rel="stylesheet" href="./app.css?v=1.1.0">
 <script>
 try{var t=localStorage.getItem('qtcheck-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}
 </script>
@@ -28,6 +28,7 @@ try{var t=localStorage.getItem('qtcheck-theme');if(t==='light'||t==='dark')docum
     <div class="tabs">
       <button type="button" data-tab="check"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h6M4 17h6M13.5 15.5l2.5 2.5 4.5-5.5"/></svg><span>체크</span></button>
       <button type="button" data-tab="past"><svg viewBox="0 0 24 24"><path d="M5 6.5h14v13H5zM5 10.5h14M9 4v4M15 4v4"/></svg><span>지난 주</span></button>
+      <button type="button" data-tab="stat"><svg viewBox="0 0 24 24"><path d="M6 19.5v-6M12 19.5V5M18 19.5v-9"/></svg><span>통계</span></button>
       <button type="button" data-tab="people"><svg viewBox="0 0 24 24"><path d="M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 19.5c.6-3.4 3.4-5 7-5s6.4 1.6 7 5"/></svg><span>구성원</span></button>
     </div>
     <button type="button" id="act" hidden></button>
@@ -41,8 +42,9 @@ try{var t=localStorage.getItem('qtcheck-theme');if(t==='light'||t==='dark')docum
   <symbol id="tick" viewBox="0 0 24 24"><path d="M6 12.6l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <noscript>자바스크립트를 켜야 쓸 수 있어요.</noscript>
-<script src="./core.js?v=1.0.4"></script>
-<script src="./sheet.js?v=1.0.4"></script>
-<script src="./app.js?v=1.0.4"></script>
+<script src="./core.js?v=1.1.0"></script>
+<script src="./sheet.js?v=1.1.0"></script>
+<script src="./stats.js?v=1.1.0"></script>
+<script src="./app.js?v=1.1.0"></script>
 </body>
 </html>
