@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.0.1',Q=window.QC,S=null,DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.0.2',Q=window.QC,S=null,DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -117,7 +117,7 @@ function person(w,pid){var m=w.people.filter(function(x){return x.id===pid})[0];
 function sermon(w,sid){var h=Q.heads(w).filter(function(x){return x.id===sid})[0],p=pick(w),who=flt?'보이는 '+p.length+'명':'모두';menu(h.name+' '+h.date,[
   ['check',who+' 체크',function(){bulk(w,function(){p.forEach(function(m){Q.set(w,m.id,sid,true)})},h.name+' '+p.length+'명 체크했어요.')}],
   ['erase',who+' 체크 지우기',function(){bulk(w,function(){p.forEach(function(m){Q.set(w,m.id,sid,false)})},h.name+' 체크를 지웠어요.')}],
-  ['cal','날짜·이름 바꾸기',function(){setup(w)}]])}
+  ['cal','날짜·제목 바꾸기',function(){setup(w)}]])}
 function weekMenu(w){var a=[];if(w.closed)a.push(['open','다시 열기',function(){reopen(w)}]);else a.push(['cal','설교 갯수·날짜 바꾸기',function(){setup(w)}]);
   if(w===last()&&S.members.length)a.push(['next','다음 주 시작',function(){setup(null,w)}]);
   a.push(['trash','이 주 지우기',function(){ask('이 주를 지울까요?',esc(Q.range(w,true))+'의 체크가 모두 사라져요.','지우기',function(){var i=S.weeks.indexOf(w);S.weeks.splice(i,1);save();if(view.wk)back();else render();toast('지웠어요.','되돌리기',function(){S.weeks.splice(i,0,w);save();render()})},1)},1]);menu(Q.range(w,true),a)}
@@ -131,9 +131,9 @@ function setup(w,prev){var isNew=!w,base,ser,touched=!isNew;
   sheet({title:isNew?(prev?'다음 주 설교':'이번 주 설교'):'설교 바꾸기',body:'<div class="wk"><button type="button" class="icon" data-m="-1" aria-label="앞 주" style="margin-left:-10px">'+ic('back')+'</button><b></b><button type="button" class="icon" data-m="1" aria-label="다음 주" style="margin-right:-10px">'+ic('next')+'</button></div><div class="step"><button type="button" data-n="-1" aria-label="줄이기">'+ic('minus')+'</button><b aria-live="polite"></b><button type="button" data-n="1" aria-label="늘리기">'+ic('plus')+'</button></div><div class="sers" style="margin-top:12px"></div>',
     foot:'<button type="button" class="btn hot" data-ok>'+(isNew?'체크 시작':'바꾸기')+'</button>',on:function(p){
     function draw(){Q.sortSer(ser);$('.wk b',p).textContent=Q.range({ser:ser},true);$('.step b',p).innerHTML=ser.length+'<small>개</small>';$('[data-n="-1"]',p).disabled=ser.length<2;$('[data-n="1"]',p).disabled=ser.length>=Q.MAX;
-      $('.sers',p).innerHTML=ser.map(function(s,i){var d=Q.DAYS[Q.day(s.d).getDay()];return'<div class="ser" data-i="'+i+'"><span class="d'+(d==='주일'?' sun':'')+'">'+d+'</span><input type="date" value="'+s.d+'" aria-label="'+(i+1)+'번째 설교 날짜" required><input type="text" maxlength="8" value="'+esc(s.t)+'" placeholder="이름 (선택)" aria-label="'+(i+1)+'번째 설교 이름"><button type="button" class="icon" data-rm aria-label="'+(i+1)+'번째 설교 빼기"'+(ser.length<2?' disabled':'')+'>'+ic('x')+'</button></div>'}).join('')}
+      $('.sers',p).innerHTML=ser.map(function(s,i){var d=Q.DAYS[Q.day(s.d).getDay()];return'<div class="ser" data-i="'+i+'"><span class="d'+(d==='주일'?' sun':'')+'">'+d+'</span><span class="dt"><b>'+(+s.d.slice(5,7))+'월 '+(+s.d.slice(8))+'일</b><input type="date" value="'+s.d+'" aria-label="'+(i+1)+'번째 설교 날짜" required></span><input type="text" maxlength="8" value="'+esc(s.t)+'" placeholder="제목" aria-label="'+(i+1)+'번째 설교 제목 (안 적어도 됨)"><button type="button" class="icon" data-rm aria-label="'+(i+1)+'번째 설교 빼기"'+(ser.length<2?' disabled':'')+'>'+ic('x')+'</button></div>'}).join('')}
     draw();
-    p.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    p.addEventListener('click',function(e){if(e.target.type==='date'&&e.target.showPicker){try{e.target.showPicker()}catch(x){}return}var b=e.target.closest('button');if(!b)return;
       if(b.dataset.m){ser.forEach(function(s){s.d=Q.add(s.d,7*b.dataset.m)});draw()}
       else if(b.dataset.n){var n=ser.length+ +b.dataset.n;if(n<1||n>Q.MAX)return;
         if(!touched)ser=Q.preset(n,start());
