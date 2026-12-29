@@ -79,6 +79,8 @@ h1{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .rw{display:flex;height:50px}
 .rw .nm{width:var(--nw);flex:none;text-align:left;font-size:16.5px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;border-radius:8px}
 .rw.any .nm{color:var(--ink);font-weight:700}
+.cs{flex:1;min-width:0;display:flex}
+.two .cs{flex-wrap:wrap}.two .cs>*{flex:0 0 var(--k);height:42px}.two .hd .cs>*{height:auto}.two .rw{height:92px;padding-bottom:8px}.two .rw .nm{height:84px}
 .c{flex:1;min-width:0;position:relative}
 .c i{position:absolute;top:4px;bottom:4px;left:2.5px;right:2.5px;border-radius:12px;background:var(--empty);transition:background-color .18s,left .22s var(--ease),right .22s var(--ease),border-radius .22s var(--ease)}
 .c:active i{background:var(--press)}
@@ -169,6 +171,7 @@ input:focus,textarea:focus{border-color:var(--ink);outline:0}
  #nav{flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:8px 8px calc(8px + var(--sb));width:84px}
  .tabs{flex-direction:column;flex:none;width:100%;gap:2px}#act{margin:auto 0 0;padding:0;width:100%;min-height:42px;height:42px;font-size:14.5px}
  #toast{bottom:calc(14px + var(--sb))}
+ .wide{padding-top:4px!important}.wide .top{float:right;min-height:44px}.wide .top .dept{display:none}.wide .top .back{margin:0}.wide h1{font-size:22px;line-height:44px}.wide .week{display:inline-flex}.wide #sum{display:inline-block;margin-left:18px}.wide .nums{margin:0;gap:14px}.wide .nums b{font-size:20px}.wide .bar{display:none}.wide .chips{margin-top:2px;clear:both}.wide .sheet{margin-top:2px}
 }
 /* 태블릿, 접는 폰 안쪽, PC */
 @media(min-width:760px) and (min-height:481px){

@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.0.0',Q=window.QC,S=null,DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.0.1',Q=window.QC,S=null,DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -82,19 +82,21 @@ function sum(w){var t=Q.stats(w),e=$('#sum');if(!e)return;var n=e.firstChild;
   if(n){var b=$$('.nums b',e);b[0].textContent=t.all;b[1].textContent=t.part;b[2].textContent=t.none;var i=$$('.bar i',e);i[0].style.flexGrow=t.all;i[1].style.flexGrow=t.part;i[2].style.flexGrow=t.none;return}
   e.innerHTML='<div class="nums"><div class="a">모두 냄<b>'+t.all+'</b></div><div>일부<b>'+t.part+'</b></div><div>안 냄<b>'+t.none+'</b></div></div>'+bar(t)}
 
-var gcols=0;
+var gcols=0,gw=0,half=0;
 function columns(w,n){var W=main.clientWidth,cs=getComputedStyle(main);W-=parseFloat(cs.paddingLeft||0)+parseFloat(cs.paddingRight||0);W=Math.min(W,1480);
-  var min=88+w.ser.length*46;min=Math.max(min,300);return Math.max(1,Math.min(4,Math.floor((W+44)/(min+44)),Math.ceil(n/8)))}
+  var min=Math.max(80+w.ser.length*44,300);gw=W;return Math.max(1,Math.min(4,Math.floor((W+44)/(min+44)),Math.ceil(n/8)))}
 function pick(w){var p=Q.order(w.people);if(flt==='!')p=p.filter(function(m){return Q.got(w,m.id)<w.ser.length});else if(flt)p=p.filter(function(m){return'g'+m.g===flt});return p}
 function grid(w){var g=$('#grid'),p=pick(w),hd=Q.heads(w),n=hd.length,by=Q.stats(w,flt&&flt!=='!'?p:null).by;
   if(!p.length){gcols=0;g.innerHTML='<p class="note" style="padding:26px 0">'+(w.people.length?(flt==='!'?'모두 다 냈어요.':'이 조에는 아무도 없어요.'):'이 주의 구성원이 없어요. 구성원에서 이름을 적으면 바로 나와요.')+'</p>';return}
   gcols=columns(w,p.length);var list=[],cur=null,any=w.people.some(function(m){return m.g});p.forEach(function(m){if(any&&m.g!==cur){cur=m.g;list.push({h:cur||'그 밖',g:cur})}list.push({m:m,g:m.g})});
-  var parts=window.QS.split(list,gcols),nl=Math.max.apply(null,p.map(function(m){return m.n.length}));
-  g.innerHTML=parts.map(function(a){return'<div class="tb'+(n>6?' s7':'')+'"'+(nl>3?' style="--nw:'+(n>6?78:92)+'px"':'')+'><div class="hd"><span class="nm"></span>'+hd.map(function(h){return'<button type="button" data-s="'+h.id+'" class="'+(h.day==='주일'?'sun':'')+'" aria-label="'+esc(h.name+' '+h.date)+'"><b>'+esc(h.name)+'</b><small>'+(n>6?h.num:h.date)+'</small><em>'+by[h.id]+'</em></button>'}).join('')+'</div>'+
-    a.map(function(r){return r.h!==undefined?'<div class="gp">'+esc(r.h)+'</div>':'<div class="rw" data-p="'+r.m.id+'"><button type="button" class="nm">'+esc(r.m.n)+'</button>'+hd.map(function(h){return'<button type="button" class="c" data-c="'+h.id+'" aria-label="'+esc(r.m.n+' '+h.name+' '+h.date)+'"><i></i>'+TICK+'</button>'}).join('')+'</div>'}).join('')+'</div>'}).join('');
+  var parts=window.QS.split(list,gcols),nl=Math.max.apply(null,p.map(function(m){return m.n.length})),nw=n>6?(nl>3?78:66):(nl>3?92:78);
+  /* 설교가 많아 칸이 너무 좁아지면 한 사람을 두 줄로 */
+  half=gw>0&&((gw-44*(gcols-1))/gcols-nw)/n<31?Math.ceil(n/2):0;
+  g.innerHTML=parts.map(function(a){return'<div class="tb'+(n>6?' s7':'')+(half?' two':'')+'" style="'+(nl>3?'--nw:'+nw+'px;':'')+(half?'--k:'+100/half+'%':'')+'"><div class="hd"><span class="nm"></span><div class="cs">'+hd.map(function(h){return'<button type="button" data-s="'+h.id+'" class="'+(h.day==='주일'?'sun':'')+'" aria-label="'+esc(h.name+' '+h.date)+'"><b>'+esc(h.name)+'</b><small>'+(n>6?h.num:h.date)+'</small><em>'+by[h.id]+'</em></button>'}).join('')+'</div></div>'+
+    a.map(function(r){return r.h!==undefined?'<div class="gp">'+esc(r.h)+'</div>':'<div class="rw" data-p="'+r.m.id+'"><button type="button" class="nm">'+esc(r.m.n)+'</button><div class="cs">'+hd.map(function(h){return'<button type="button" class="c" data-c="'+h.id+'" aria-label="'+esc(r.m.n+' '+h.name+' '+h.date)+'"><i></i>'+TICK+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'}).join('');
   $$('.rw',g).forEach(function(r){row(w,r)})}
 function row(w,r){var pid=r.dataset.p,c=$$('.c',r),k=0,v=c.map(function(x){var o=Q.has(w,pid,x.dataset.c);if(o)k++;return o});
-  c.forEach(function(x,i){x.className='c'+(v[i]?' on'+(v[i-1]?' l':'')+(v[i+1]?' r':''):'');x.setAttribute('aria-pressed',v[i])});r.className='rw'+(k?' any':'')+(k===c.length?' full':'')}
+  c.forEach(function(x,i){x.className='c'+(v[i]?' on'+(v[i-1]&&i!==half?' l':'')+(v[i+1]&&i+1!==half?' r':''):'');x.setAttribute('aria-pressed',v[i])});r.className='rw'+(k?' any':'')+(k===c.length?' full':'')}
 function counts(w){var by=Q.stats(w,flt&&flt!=='!'?pick(w):null).by;$$('.hd button',main).forEach(function(b){$('em',b).textContent=by[b.dataset.s]});sum(w)}
 main.addEventListener('click',function(e){var c=e.target.closest('.c,.nm,.hd button');if(!c||!main.contains(c)||!$('#grid'))return;var w=now();if(!w)return;
   if(w.closed){if(c.tagName==='BUTTON')toast('마감한 주예요.','다시 열기',function(){reopen(w)});return}
@@ -103,7 +105,7 @@ main.addEventListener('click',function(e){var c=e.target.closest('.c,.nm,.hd but
   else if(r)person(w,r.dataset.p);else if(c.dataset.s)sermon(w,c.dataset.s)});
 function on(s,f){var e=$(s,main);if(e)e.onclick=f}
 function bind(){on('[data-set]',settings);on('[data-back]',back)}
-var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){var w=now(),g=$('#grid');if(w&&g&&gcols&&columns(w,pick(w).length)!==gcols)grid(w)},120)});
+var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){var w=now(),g=$('#grid');if(w&&g&&gcols){var o=gw,c=columns(w,pick(w).length);if(c!==gcols||(w.ser.length>6&&gw!==o))grid(w)}},120)});
 
 /* 여러 칸을 한 번에 바꾸고, 되돌리기를 줘요 */
 function bulk(w,fn,msg){var was=JSON.stringify(w.on);fn();save();render();toast(msg,'되돌리기',function(){w.on=JSON.parse(was);save();render()})}
