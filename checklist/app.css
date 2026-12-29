@@ -184,6 +184,8 @@ input:focus,textarea:focus{border-color:var(--ink);outline:0}
 .cols button.on i,.cols.all i{background:var(--full)}.cols button.on em,.cols button.on small{color:var(--ink);font-weight:800}
 .cols button.open i{background:none;border:2px dashed var(--mid);border-bottom:0}
 .cols button:disabled{opacity:1}.many button em{font-size:11.5px}.cols.many{gap:3px}.many button small{font-size:10.5px}
+.rows,.recs{max-width:640px}
+@media(max-width:559px){.many .odd small,.many .hh .odd{visibility:hidden}.many button small{margin:0 -10px}.many .hh small{overflow:visible;margin:0 -8px;flex-basis:16px}.many .hh>:first-child{margin:0;flex-basis:72px}}
 .r{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;text-align:left}
 .r .l{flex:0 0 92px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r .l b{font-size:16px;font-weight:700}.r .l small{font-size:13px;color:var(--sub);margin-left:6px}.r .sun b{color:var(--accent)}.w .r .l{flex-basis:116px}
 .r .g{flex:1;height:12px;border-radius:4px;background:var(--empty);overflow:hidden}.r .g i{display:block;height:100%;background:var(--full);border-radius:4px;transition:width .3s var(--ease)}
