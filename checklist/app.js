@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.4.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='2.0.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -56,23 +56,23 @@ document.addEventListener('focusout',function(){setTimeout(function(){var a=docu
 function ask(title,text,yes,fn,red){sheet({title:title,body:text?'<p>'+text+'</p>':'',foot:'<button type="button" class="btn soft" data-n>그만두기</button><button type="button" class="btn'+(red?' hot':'')+'" data-y>'+esc(yes)+'</button>',on:function(p){$('[data-n]',p).onclick=function(){shut()};$('[data-y]',p).onclick=function(){shut(fn)}}})}
 
 /* ---------- 그리기 ---------- */
-function render(){$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===view.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+function render(){window.QS.dyes(S);$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===view.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view.tab==='people')people();else if(view.tab==='stat')stat();else if(view.tab==='past'&&!view.wk)past();else check();action()}
 function action(){if(view.tab==='stat'){act.hidden=!T.counted(S).length;act.className='hot';act.textContent='공유';return}var w=now();if(!w||(!w.people.length)){act.hidden=true;return}act.hidden=false;act.className=w.closed?'hot':'';act.textContent=w.closed?'공유':'마감'}
-act.onclick=function(){if(view.tab==='stat'){var k=sv.k,o={n:sv.n,on:{}};if(sm&&sm.key)o[{week:'w',month:'m',year:'y'}[k]]=sm.key;o.on[k==='person'?'rank':k==='week'&&sm&&sm.open?'table':k]=1;picker(o);return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
+act.onclick=function(){if(view.tab==='stat'){var k=sv.k,o={n:sv.n,on:{}};var kk={week:'w',month:'m',year:'y'}[k];if(kk&&sm&&sm.key)o[kk]=sm.key;o.on[k==='person'?'rank':k==='week'&&sm&&sm.open?'table':k]=1;picker(o);return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
 function title(t){return(t||S).dept||(t||B.teams.length>1?'이름 없는 팀':'QT Check List')}
 function topbar(bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),HOME=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 
 function check(){var w=now();
-  if(!w){var has=S.members.length;main.innerHTML='<div class="wrap">'+topbar()+'<div class="hello"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg>'+
+  if(!w){var has=S.members.length;main.innerHTML='<div class="wrap">'+topbar()+'<div class="hello"><svg viewBox="0 0 88 96" aria-hidden="true"><use href="#mark"/></svg>'+
     (has?'<h1>이번 주 설교를<br>정해 주세요</h1><p>구성원 '+has+'명이 준비됐어요.</p><button type="button" class="btn hot block" data-new>설교 갯수 정하기</button>'
       :'<h1>누구의 큐티를<br>체크할까요?</h1><p>구성원 이름부터 적어 주세요. 이 기기에만 저장돼요.</p><button type="button" class="btn hot block" data-people>구성원 적기</button>'+(B.teams.length>1?'':'<button type="button" class="btn soft block" style="margin-top:10px" data-load>백업 불러오기</button>')+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가해 주세요.</b> 사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 아래의 공유 단추에서 ‘홈 화면에 추가’를 누르면 돼요.</p>':''))+'</div></div>';
     on('[data-new]',function(){setup()});on('[data-people]',function(){go('people')});on('[data-load]',restore);bind();return}
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
   if(w.people.length>1&&(gs.length>1||w.people.length>8)){chips='<div class="chips" role="group" aria-label="골라 보기">'+chip('','전체')+chip('!','덜 낸 사람')+(gs.length>1?gs.map(function(g){return chip('g'+g,g||'그 밖')}).join(''):'')+'</div>'}
-  main.innerHTML='<div class="wide">'+topbar(old)+
+  main.innerHTML='<div class="wide"><div class="mini" id="mini" aria-hidden="true"></div>'+topbar(old)+
     '<div class="week"><h1><button type="button" class="weekbtn" data-wk>'+esc(Q.range(w,true))+ic('down')+'</button></h1>'+(w.closed?'<span class="tag">마감</span>':'')+'</div>'+
     '<div id="sum"></div>'+chips+'<div class="sheet'+(w.closed?' lock':'')+'" id="grid"></div>'+
     (w.closed&&!old?'<div class="end"><button type="button" class="btn soft" data-next>다음 주 시작</button></div>':'')+'</div>';
@@ -80,8 +80,11 @@ function check(){var w=now();
   $$('.chip',main).forEach(function(b){b.onclick=function(){flt=b.dataset.f;$$('.chip',main).forEach(function(x){x.setAttribute('aria-pressed',x===b)});grid(w)}})}
 function chip(v,l){return'<button type="button" class="chip" data-f="'+esc(v)+'" aria-pressed="'+(flt===v)+'">'+esc(l)+'</button>'}
 function sum(w){var t=Q.stats(w),e=$('#sum');if(!e)return;var n=e.firstChild;
-  if(n){var b=$$('.nums b',e);b[0].textContent=t.all;b[1].textContent=t.part;b[2].textContent=t.none;var i=$$('.bar i',e);i[0].style.flexGrow=t.all;i[1].style.flexGrow=t.part;i[2].style.flexGrow=t.none;return}
-  e.innerHTML='<div class="nums"><div class="a">모두 냄<b>'+t.all+'</b></div><div>일부<b>'+t.part+'</b></div><div>안 냄<b>'+t.none+'</b></div></div>'+bar(t)}
+  mini(w);if(n){var b=$$('.nums b',e);b[0].textContent=t.all;b[1].textContent=t.part;b[2].textContent=t.none;return}
+  e.innerHTML='<div class="nums"><div class="a">모두 냄<b>'+t.all+'</b></div><div>일부<b>'+t.part+'</b></div><div>안 냄<b>'+t.none+'</b></div></div>'}
+/* 체크할 때마다 자라는 끈. 사람 하나가 끈 하나 */
+function mini(w){var e=$('#mini'),n=w.ser.length,h=function(m){return 14+Q.got(w,m.id)/n*86+'%'};if(!e)return;var i=$$('i',e),p=Q.order(w.people);if(i.length===p.length){i.forEach(function(x,k){x.style.height=h(p[k])});return}
+  e.innerHTML=Q.groups(p).map(function(g){var a=p.filter(function(m){return m.g===g});return'<div style="'+T.dy(g)+';--n:'+a.length+';flex:'+a.length+' 1 0">'+a.map(function(m){return'<i style="height:'+h(m)+'"></i>'}).join('')+'</div>'}).join('')}
 
 var gcols=0,gw=0,half=0;
 function columns(w,n){var W=main.clientWidth,cs=getComputedStyle(main);W-=parseFloat(cs.paddingLeft||0)+parseFloat(cs.paddingRight||0);W=Math.min(W,1480);
@@ -94,7 +97,7 @@ function grid(w){var g=$('#grid'),p=pick(w),hd=Q.heads(w),n=hd.length,by=Q.stats
   /* 설교가 많아 칸이 너무 좁아지면 한 사람을 두 줄로 */
   half=gw>0&&((gw-44*(gcols-1))/gcols-nw)/n<31?Math.ceil(n/2):0;
   g.innerHTML=parts.map(function(a){return'<div class="tb'+(n>6?' s7':'')+(half?' two':'')+'" style="'+(nl>3?'--nw:'+nw+'px;':'')+(half?'--k:'+100/half+'%':'')+'"><div class="hd"><span class="nm"></span><div class="cs">'+hd.map(function(h){return'<button type="button" data-s="'+h.id+'" class="'+(h.day==='주일'?'sun':'')+'" aria-label="'+esc(h.name+' '+h.date)+'"><b>'+esc(h.name)+'</b><small>'+(n>6?h.num:h.date)+'</small><em>'+by[h.id]+'</em></button>'}).join('')+'</div></div>'+
-    a.map(function(r){return r.h!==undefined?'<div class="gp">'+esc(r.h)+'</div>':'<div class="rw" data-p="'+r.m.id+'"><button type="button" class="nm">'+esc(r.m.n)+'</button><div class="cs">'+hd.map(function(h){return'<button type="button" class="c" data-c="'+h.id+'" aria-label="'+esc(r.m.n+' '+h.name+' '+h.date)+'"><i></i>'+TICK+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'}).join('');
+    a.map(function(r){return r.h!==undefined?'<div class="gp" style="'+T.dy(r.g)+'">'+esc(r.h)+'</div>':'<div class="rw" style="'+T.dy(r.m.g)+'" data-p="'+r.m.id+'"><button type="button" class="nm">'+esc(r.m.n)+'</button><div class="cs">'+hd.map(function(h){return'<button type="button" class="c" data-c="'+h.id+'" aria-label="'+esc(r.m.n+' '+h.name+' '+h.date)+'"><i></i>'+TICK+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'}).join('');
   $$('.rw',g).forEach(function(r){row(w,r)})}
 function row(w,r){var pid=r.dataset.p,c=$$('.c',r),k=0,v=c.map(function(x){var o=Q.has(w,pid,x.dataset.c);if(o)k++;return o});
   c.forEach(function(x,i){x.className='c'+(v[i]?' on'+(v[i-1]&&i!==half?' l':'')+(v[i+1]&&i+1!==half?' r':''):'');x.setAttribute('aria-pressed',v[i])});r.className='rw'+(k?' any':'')+(k===c.length?' full':'')}
@@ -111,7 +114,7 @@ var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeou
 /* 여러 칸을 한 번에 바꾸고, 되돌리기를 줘요 */
 function bulk(w,fn,msg){var was=JSON.stringify(w.on);fn();save();render();toast(msg,'되돌리기',function(){w.on=JSON.parse(was);save();render()})}
 function menu(title,items){sheet({title:title,body:items.map(function(a,i){return'<button type="button" class="act'+(a[3]?' red':'')+'" data-i="'+i+'">'+ic(a[0])+'<span>'+esc(a[1])+'</span></button>'}).join(''),on:function(p){$$('[data-i]',p).forEach(function(b){b.onclick=function(){var a=items[+b.dataset.i];shut(a[2])}})}})}
-function person(w,pid){var m=w.people.filter(function(x){return x.id===pid})[0];if(!m)return;menu(m.n+(m.g?' · '+m.g:''),[
+function person(w,pid){var m=w.people.filter(function(x){return x.id===pid})[0];if(!m)return;menu(m.n+(m.g?', '+m.g:''),[
   ['check','모두 체크',function(){bulk(w,function(){w.ser.forEach(function(s){Q.set(w,pid,s.id,true)})},m.n+' 모두 체크했어요.')}],
   ['erase','체크 지우기',function(){bulk(w,function(){delete w.on[pid]},m.n+'의 체크를 지웠어요.')}],
   ['chart','지금까지 기록',function(){record(pid)}],
@@ -168,7 +171,7 @@ function picker(o){var z=T.cards(S,o),p,dead=0,run=0;if(!z.length)return;
   if(!chosen(z,o).length)o.on.table=1;
   function tile(t,sn){return'<button type="button" class="pt" data-i="'+esc(t.id)+'" aria-pressed="'+!!o.on[t.id]+'" aria-label="'+esc(sn+' '+t.l)+'"><span class="pv"><i class="ck">'+TICK+'</i>'+(t.m&&t.m.length>1?'<em>'+t.m.length+'장</em>':'')+'</span><b>'+esc(t.l)+'</b></button>'}
   function part(s){return'<section class="ps" data-s="'+s.k+'"><div class="ph"><h3>'+esc(s.t)+'</h3><button type="button" class="icon" data-mv="prev" aria-label="'+esc(s.t)+' 앞으로"'+(s.prev===null||s.prev===undefined?' disabled':'')+'>'+ic('back')+'</button><b>'+esc(s.v)+'</b><button type="button" class="icon" data-mv="next" aria-label="'+esc(s.t)+' 다음으로"'+(s.next===null||s.next===undefined?' disabled':'')+'>'+ic('next')+'</button></div><div class="pg">'+s.items.map(function(t){return tile(t,s.t)}).join('')+'</div>'+
-    (s.people?'<h4>한 사람씩 따로 · 지금까지 모두</h4><div class="pp"><button type="button" class="chip" data-all aria-pressed="'+s.people.every(function(t){return o.on[t.id]})+'">모두</button>'+s.people.map(function(t){return'<button type="button" class="chip" data-i="'+t.id+'" aria-pressed="'+!!o.on[t.id]+'">'+esc(t.l)+'</button>'}).join('')+'</div>':'')+'</section>'}
+    (s.people?'<h4>한 사람씩 따로 (지금까지 모두)</h4><div class="pp"><button type="button" class="chip" data-all aria-pressed="'+s.people.every(function(t){return o.on[t.id]})+'">모두</button>'+s.people.map(function(t){return'<button type="button" class="chip" data-i="'+t.id+'" aria-pressed="'+!!o.on[t.id]+'">'+esc(t.l)+'</button>'}).join('')+'</div>':'')+'</section>'}
   function count(){var n=chosen(z,o).length,b=$('[data-y]',p);b.disabled=!n;b.textContent=n?n+'장 만들기':'넣을 것을 골라 주세요'}
   /* 작은 그림은 화면이 멈추지 않게 한 장씩 */
   function thumbs(){var me=++run,q=[];z.forEach(function(s){s.items.forEach(function(t){q.push(t)})});window.QS.fonts().then(function next(){if(dead||me!==run)return;var t=q.shift();if(!t)return;var v=$$('.pt',p).filter(function(b){return b.dataset.i===t.id})[0];
@@ -212,30 +215,30 @@ function past(){var a=S.weeks.slice().sort(function(x,y){return x.ser[0].d<y.ser
   bind();$$('[data-w]',main).forEach(function(b){b.onclick=function(){if(last()&&b.dataset.w===last().id)go('check');else go('past',b.dataset.w)}})}
 
 /* ---------- 통계 ---------- */
-var sv,sm;function sv0(){sv={k:'week',w:null,m:null,y:null,n:12,sort:'top'};sm=null}sv0();
+var sv,sm;function sv0(){sv={k:'now',w:null,m:null,y:null,n:12,sort:'top'};sm=null}sv0();
 function stat(){var k=sv.k,wd=T.word(S),done=T.counted(S),h='',m=null,keep=main.scrollTop;
-  m=k==='week'?T.week(S,sv.w||(done.length?done[done.length-1].id:null)):k==='month'?T.period(S,'month',sv.m):k==='year'?T.period(S,'year',sv.y):k==='group'?T.group(S,sv.n):T.persons(S,sv.n,sv.sort);sm=m;
+  m=k==='now'?T.now(S):k==='week'?T.week(S,sv.w||(done.length?done[done.length-1].id:null)):k==='month'?T.period(S,'month',sv.m):k==='year'?T.period(S,'year',sv.y):k==='group'?T.group(S,sv.n):T.persons(S,sv.n,sv.sort);sm=m;
   var spans='<div class="chips" role="group" aria-label="기간">'+[[4,'최근 4주'],[12,'최근 12주'],[0,'전체']].map(function(a){return'<button type="button" class="chip" data-n="'+a[0]+'" aria-pressed="'+(sv.n===a[0])+'">'+a[1]+'</button>'}).join('')+(k==='person'?'<i class="gap"></i>'+[['top','많이 낸 순'],['name','이름 순']].map(function(a){return'<button type="button" class="chip" data-o="'+a[0]+'" aria-pressed="'+(sv.sort===a[0])+'">'+a[1]+'</button>'}).join(''):'')+'</div>';
   if(!m)h='<p class="note empty">'+(S.weeks.length?'한 주를 마감하면 여기에 통계가 쌓여요.':'체크를 시작하면 여기에 통계가 쌓여요.')+'</p>';
-  else if(k==='person')h=spans+'<div class="list who">'+m.p.map(function(p){return'<button type="button" class="li p" data-who="'+p.id+'"><span><b>'+esc(p.n)+'</b>'+(p.g?'<small>'+esc(p.g)+'</small>':'')+'</span><span class="strip" aria-hidden="true">'+p.c.map(function(c){return'<i class="'+(c?'h'+T.lv(c.v):'hx')+'"></i>'}).join('')+'</span><em>'+p.r+'%</em></button>'}).join('')+'</div>';
+  else if(k==='person')h=spans+'<div class="list ppl">'+m.p.map(function(p){return'<button type="button" class="li p" style="'+T.dy(p.g)+'" data-who="'+p.id+'"><span><b>'+esc(p.n)+'</b>'+(p.g?'<small>'+esc(p.g)+'</small>':'')+'</span><span class="strip" aria-hidden="true">'+p.c.map(function(c){return'<i'+(c?' style="--a:'+T.shade(c.v)+'"':'')+'></i>'}).join('')+'</span><em>'+p.r+'%</em></button>'}).join('')+'</div>';
   else if(m.none)h=spans+'<p class="note empty">구성원에서 '+wd+'를 나누면 '+wd+'끼리 비교해 볼 수 있어요.</p>';
-  else h=(k==='group'?spans:'')+T.hero(m,k==='group'?'':'<div class="per"><button type="button" class="icon" data-mv="prev" aria-label="앞으로"'+(m.prev?'':' disabled')+'>'+ic('back')+'</button><b>'+esc(m.title)+'</b><button type="button" class="icon" data-mv="next" aria-label="다음으로"'+(m.next?'':' disabled')+'>'+ic('next')+'</button></div>')+'<div class="secs">'+m.sec.map(T.sec).join('')+'</div>';
-  main.innerHTML='<div class="stat">'+topbar()+'<h1>통계</h1><div class="seg" role="group" aria-label="통계 종류">'+[['week','주간'],['month','월간'],['year','연간'],['group',wd],['person','개인']].map(function(a){return'<button type="button" data-k="'+a[0]+'" aria-pressed="'+(k===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'+h+'</div>';
-  bind();main.scrollTop=keep;action()}
+  else h=(k==='group'?spans:'')+T.hero(m,k==='group'||k==='now'?'':'<div class="per"><button type="button" class="icon" data-mv="prev" aria-label="앞으로"'+(m.prev?'':' disabled')+'>'+ic('back')+'</button><b>'+esc(m.title)+'</b><button type="button" class="icon" data-mv="next" aria-label="다음으로"'+(m.next?'':' disabled')+'>'+ic('next')+'</button></div>')+'<div class="secs">'+m.sec.map(T.sec).join('')+'</div>';
+  main.innerHTML='<div class="stat">'+topbar()+'<h1>통계</h1><div class="seg" role="group" aria-label="통계 종류">'+[['now','한눈에'],['week','주간'],['month','월간'],['year','연간'],['group',wd],['person','개인']].map(function(a){return'<button type="button" data-k="'+a[0]+'" aria-pressed="'+(k===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'+h+'</div>';
+  bind();main.scrollTop=keep;action();var sg=$('.seg [aria-pressed=true]',main),bx=sg&&sg.parentNode;if(bx&&bx.scrollWidth>bx.clientWidth)bx.scrollLeft=sg.offsetLeft-bx.offsetLeft-(bx.clientWidth-sg.offsetWidth)/2;var cb=$('.dots .cb',main);if(cb)cb.scrollLeft=cb.scrollWidth}
 main.addEventListener('click',function(e){if(view.tab!=='stat')return;var b=e.target.closest('button');if(!b)return;var d=b.dataset,top=true;
   if(d.k)sv.k=d.k;else if(d.n)sv.n=+d.n;else if(d.o)sv.sort=d.o;
   else if(d.mv)sv[{week:'w',month:'m',year:'y'}[sv.k]]=sm[d.mv];
-  else if(d.col){if(d.jump){sv.k='month';sv.m=d.col}else{sv[sv.k==='week'?'w':'m']=d.col;top=false}}
-  else if(d.go){sv.k='week';sv.w=d.go}else if(d.who){record(d.who);return}else if(d.tip){toast(d.tip);return}else return;
+  else if(d.col){if(d.jump){sv.k=d.jump;sv[d.jump==='month'?'m':'w']=d.col}else{sv[sv.k==='week'?'w':'m']=d.col;top=false}}
+  else if(d.go){sv.k='week';sv.w=d.go}else if(d.who){record(d.who);return}else if(d.k2)sv.k=d.k2;else if(d.tip){toast(d.tip);return}else return;
   if(top&&!d.mv&&!d.n&&!d.o)main.scrollTop=0;stat();var a=d.mv?$('[data-mv="'+d.mv+'"]:not(:disabled)',main):d.k?$('[data-k="'+d.k+'"]',main):d.col&&!d.jump?$('[data-col="'+d.col+'"]',main):null;if(a)a.focus({preventScroll:true})});
-function record(id){var p=T.person(S,id);sheet({title:p.n+(p.g?' · '+p.g:''),tall:!p.none,body:p.none?'<p class="note">한 주를 마감하면 여기에 기록이 쌓여요.</p>':'<div class="stat in1">'+T.hero(p)+T.cal(p.cal)+p.sec.map(T.sec).join('')+'</div>',foot:p.none?'':'<button type="button" class="btn hot" data-y>'+ic('share')+'기록 공유</button>',on:function(e){var c=$('.cb',e);if(c)c.scrollLeft=c.scrollWidth;var y=$('[data-y]',e);if(y)y.onclick=function(){maker(T.personCard(S,id).map(function(m){return{m:m}}),function(){record(id)})}}})}
+function record(id){var p=T.person(S,id);sheet({title:p.n+(p.g?', '+p.g:''),tall:!p.none,body:p.none?'<p class="note">한 주를 마감하면 여기에 기록이 쌓여요.</p>':'<div class="stat in1">'+T.hero(p)+T.cal(p.cal,p.g)+p.sec.map(T.sec).join('')+'</div>',foot:p.none?'':'<button type="button" class="btn hot" data-y>'+ic('share')+'기록 공유</button>',on:function(e){e.addEventListener('click',function(v){var b=v.target.closest('[data-tip]');if(b)toast(b.dataset.tip)});var c=$('.cb',e);if(c)c.scrollLeft=c.scrollWidth;var y=$('[data-y]',e);if(y)y.onclick=function(){maker(T.personCard(S,id).map(function(m){return{m:m}}),function(){record(id)})}}})}
 
 /* ---------- 구성원: 바꾸면 아직 마감 안 한 주에도 바로 반영 ---------- */
 function put(list){list.forEach(function(x){var m={id:Q.id(),n:x.n,g:x.g||''};S.members.push(m);open().forEach(function(w){w.people.push({id:m.id,n:m.n,g:m.g})})});save()}
 function people(){var gs=Q.groups(S.members),cur=null,any=S.members.some(function(m){return m.g});
   main.innerHTML='<div class="wrap">'+topbar()+'<h1>구성원'+(S.members.length?' '+S.members.length+'명':'')+'</h1><form class="adder"><input type="text" id="nm" maxlength="20" placeholder="이름" aria-label="이름" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" class="btn">넣기</button></form>'+
     '<div class="chips" role="group" aria-label="넣을 조">'+(any?gs.filter(Boolean).map(function(g){return'<button type="button" class="chip" data-g="'+esc(g)+'" aria-pressed="'+(lastG===g)+'">'+esc(g)+'</button>'}).join(''):'')+'<button type="button" class="chip" data-g2>+ 조 만들기</button><button type="button" class="chip" data-many>여러 명 한 번에</button></div>'+
-    '<div class="list" style="margin-top:6px">'+Q.order(S.members).map(function(m){var h='';if(any&&m.g!==cur){cur=m.g;h='<div class="gp">'+esc(m.g||'그 밖')+'</div>'}return h+'<button type="button" class="li p" data-m="'+m.id+'"><span><b>'+esc(m.n)+'</b></span>'+ic('next')+'</button>'}).join('')+'</div>'+
+    '<div class="list" style="margin-top:6px">'+Q.order(S.members).map(function(m){var h='';if(any&&m.g!==cur){cur=m.g;h='<div class="gp" style="'+T.dy(m.g)+'">'+esc(m.g||'그 밖')+'</div>'}return h+'<button type="button" class="li p" data-m="'+m.id+'"><span><b>'+esc(m.n)+'</b></span>'+ic('next')+'</button>'}).join('')+'</div>'+
     (S.members.length&&!last()?'<div class="end"><button type="button" class="btn hot" data-go>이번 주 체크 시작</button></div>':'')+'</div>';
   bind();on('[data-go]',function(){setup()});
   $('.adder',main).onsubmit=function(e){e.preventDefault();var i=$('#nm'),v=i.value.replace(/\s+/g,' ').trim();if(!v){i.focus();return}
@@ -256,7 +259,7 @@ function member(m){if(!m)return;var gs=Q.groups(S.members).filter(Boolean),live=
 
 /* ---------- 팀: 구성원, 체크, 통계가 팀마다 따로 ---------- */
 function use(t,msg){S=t;B.cur=t.id;flt='';lastG='';sv0();hush();save();if(view.wk)go('check');else{render();main.scrollTop=0}if(msg)toast(msg)}
-function state(t){var w=t.weeks[t.weeks.length-1],n=t.members.length;return(n?'구성원 '+n+'명':'구성원 없음')+(w?w.closed?' · 마감함':' · 체크하는 중':'')}
+function state(t){var w=t.weeks[t.weeks.length-1],n=t.members.length;return(n?'구성원 '+n+'명':'구성원 없음')+(w?w.closed?', 마감함':', 체크하는 중':'')}
 function teams(){sheet({title:'팀',body:'<div class="list tms">'+B.teams.map(function(t){var on=t===S;return'<div class="tm"><button type="button" class="li" data-u="'+t.id+'"'+(on?' aria-current="true"':'')+'><span><b>'+esc(title(t))+'</b><small>'+state(t)+'</small></span>'+(on?ic('check'):'')+'</button><button type="button" class="icon" data-e="'+t.id+'" aria-label="'+esc(title(t))+' 고치기">'+ic('edit')+'</button></div>'}).join('')+'</div>',
   foot:'<button type="button" class="btn hot" data-y>'+ic('plus')+'팀 만들기</button>',on:function(p){function of(id){return B.teams.filter(function(t){return t.id===id})[0]}
     $$('[data-u]',p).forEach(function(b){b.onclick=function(){var t=of(b.dataset.u);shut(function(){if(t!==S)use(t)})}});

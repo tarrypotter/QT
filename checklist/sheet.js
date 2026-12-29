@@ -27,7 +27,8 @@ function lie(c,x,y,w,h,col){var n=Math.min(h*.42,w*.5);c.fillStyle=col;c.beginPa
 function tick(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x-s*.4,y+s*.02);c.quadraticCurveTo(x-s*.27,y-s*.06,x-s*.2,y-s*.02);c.quadraticCurveTo(x-s*.12,y+s*.1,x-s*.08,y+s*.2);c.quadraticCurveTo(x+s*.12,y-s*.2,x+s*.44,y-s*.42);c.quadraticCurveTo(x+s*.14,y-s*.04,x-s*.03,y+s*.38);c.quadraticCurveTo(x-s*.08,y+s*.44,x-s*.14,y+s*.38);c.quadraticCurveTo(x-s*.22,y+s*.16,x-s*.4,y+s*.02);c.closePath();c.fill()}
 var GI={};
 function dyes(S){var a=[],p=S.members.slice();S.weeks.forEach(function(w){p=p.concat(w.people)});GI={};a=Q.groups(p);a.forEach(function(g,i){GI[g]=g?i:a.length>1?-1:0})}
-function dye(g){g=g||'';if(GI[g]===undefined){var n=Object.keys(GI).length;GI[g]=g?n:n?-1:0}return GI[g]<0?SLATE:DYE[GI[g]%DYE.length]}
+function di(g){g=g||'';if(GI[g]===undefined){var n=Object.keys(GI).length;GI[g]=g?n:n?-1:0}return GI[g]<0?-1:GI[g]%DYE.length}
+function dye(g){var i=di(g);return i<0?SLATE:DYE[i]}
 
 /* 줄 묶기: 조가 있으면 조 이름도 한 줄 */
 function rows(w){var o=[],g=null,any=w.people.some(function(m){return m.g});
@@ -116,5 +117,5 @@ function book(list,name,title,step){var js=[],shots=[],p=[];list.forEach(functio
   return fonts().then(function(){return each(p,step,function(f){var cv=f(),W=cv.width,H=cv.height;return blob(cv,'image/jpeg',.94).then(function(b){cv.width=cv.height=1;shots.push(b);return buf(b)}).then(function(a){js.push({b:new Uint8Array(a),w:W,h:H})})})}).then(function(){return{files:[{blob:pdf(js,title),name:name+'.pdf',type:'application/pdf'}],shots:shots}})}
 /* 체크표 한 장 */
 function sheet(w,dept,z){var ps=null,a=[];for(var i=0;i<count(w);i++)a.push(function(i){return function(){ps=ps||pages(w,dept,2*(z||1));return ps[i]}}(i));return{name:base(w,dept),png:function(){return image(w,dept,2*(z||1))},pdf:a}}
-window.QS={image:image,pages:pages,pdf:pdf,rows:rows,split:split,fonts:fonts,pngs:pngs,book:book,sheet:sheet,dyes:dyes,pen:{C:C,DYE:DYE,text:text,width:width,fit:fit,wrap:wrap,hang:hang,lie:lie,tick:tick,mix:mix,on:on,dye:dye,dyeInk:dyeInk,plain:plain,make:make}};
+window.QS={image:image,pages:pages,pdf:pdf,rows:rows,split:split,fonts:fonts,pngs:pngs,book:book,sheet:sheet,dyes:dyes,pen:{C:C,DYE:DYE,text:text,width:width,fit:fit,wrap:wrap,hang:hang,lie:lie,tick:tick,mix:mix,on:on,di:di,dye:dye,dyeInk:dyeInk,plain:plain,make:make}};
 })();
