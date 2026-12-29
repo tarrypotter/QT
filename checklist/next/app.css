@@ -214,7 +214,7 @@ input:focus,textarea:focus{border-color:var(--ink);outline:0}
 .r .l{flex:0 0 58px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r .l b{font-size:16px;font-weight:600}.r .l small{font-size:13px;color:var(--sub);margin-left:6px}.s .r .l{flex-basis:104px}.w .r .l{flex-basis:112px}
 .r .g{flex:1;height:14px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}.r .g i{display:block;height:100%;background:var(--c);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%);transition:width .3s var(--ease)}
 .r .v{flex:0 0 auto;min-width:46px;text-align:right;font:500 18px var(--serif)}
-.r .v i{font:600 12.5px "SUIT Variable",sans-serif;margin-left:6px;color:var(--sub);display:inline-block;min-width:26px}.r .v .up{color:var(--red)}
+.r .v i{font:600 12.5px "SUIT Variable",sans-serif;margin-left:6px;color:var(--sub);display:inline-block;min-width:28px;text-align:right}.rows .v{min-width:54px}.rows.d .v{min-width:88px}.r .v .up{color:var(--red)}
 button.r:active,.df:active,.says button:active,.care button:active{opacity:.55}
 .rows.big .r{flex-wrap:wrap;padding:12px 0;gap:6px 12px}.rows.big .l{flex:1 1 auto}.rows.big .l b{font:500 20px var(--serif)}.rows.big .g{order:3;flex:1 0 100%;height:18px}.rows.big .v{font-size:22px}
 .more{font-size:14px;color:var(--sub);padding-top:8px}

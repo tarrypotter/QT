@@ -85,7 +85,7 @@ function image(m,dept,scale,bg){if(m.k==='star')return poster(m,dept,scale);
     e.forEach(function(z){var q=z.q,v=q.e===null?'':Math.round(q.e*100)+'%',vw=wd(v,'s',27);X(G.fit(c,q.l,lw-32-vw,600,25),x+pw+22,z.y+9,600,25,q.avg?Z.sub:Z.rib?Z.ink:G.dyeInk(q.g));X(v,x+w,z.y+10,'s',27,Z.ink,'right')});
     y=Math.max(y+h,e[e.length-1].y+10)+34;var st=Math.ceil(n/7);s.cols.forEach(function(t,i){if((n-1-i)%st)return;X(t,X1(i),y,500,21,Z.sub,i?'center':'left')});return y}
   /* 한 해를 요일과 주로 */
-  function dots(s,x,y,w){var lb=58,n=s.cols.length,cz=Math.min(26,(w-lb)/n),h=Math.max(20,cz);s.cols.forEach(function(k,i){if(k&&(i<n-2))X(k,x+lb+cz*i,y+22,500,20,Z.sub)});y+=38;s.rows.forEach(function(r){X(r.l,x,y+h/2+8,600,22,r.l==='주일'?C.red:Z.sub);r.c.forEach(function(k,i){if(k)R(x+lb+cz*i,y,cz-2,h-2,G.mix(Z.bg,Z.fill,T.shade(k.v,1)))});y+=h});return y}
+  function dots(s,x,y,w){var f=T.scale(s.rows,1),lb=58,n=s.cols.length,cz=Math.min(26,(w-lb)/n),h=Math.max(20,cz);s.cols.forEach(function(k,i){if(k&&(i<n-2))X(k,x+lb+cz*i,y+22,500,20,Z.sub)});y+=38;s.rows.forEach(function(r){X(r.l,x,y+h/2+8,600,22,r.l==='주일'?C.red:Z.sub);r.c.forEach(function(k,i){if(k)R(x+lb+cz*i,y,cz-2,h-2,G.mix(Z.bg,Z.fill,f(k.v)))});y+=h});return y}
 
 
   function facts(s,x,y,w){s.r.forEach(function(r){X(r.l,x,y+28,500,26,Z.sub);var sw=wd(r.s,500,26);X(r.s,x+w,y+28,500,26,Z.sub,'right');var z=32;while(wd(r.r,'s',z)>w-sw-24-wd(r.l,500,26)-24&&z>20)z--;X(r.r,x+w-sw-20,y+29,'s',z,Z.ink,'right');y+=54});return y-20}
@@ -93,10 +93,10 @@ function image(m,dept,scale,bg){if(m.k==='star')return poster(m,dept,scale);
   function names(s,x,y,w){var a=x,l=y+30;s.n.forEach(function(n){var t=wd(n,'s',32);if(a>x&&a+t>x+w){a=x;l+=54}X(n,a,l,'s',32);a+=t+32});return l+4}
 
   /* 진한 정도로 보는 표. 기수마다 제 끈 색의 진하기 */
-  function heat(s,x,y,w){var nw=0,tw=0,n=s.cols.length;(s.all||s.rows).forEach(function(r){if(r.h!==undefined)return;nw=Math.max(nw,wd(r.l,600,27));if(r.r)tw=Math.max(tw,wd(r.r,'s',27)+30)});nw=Math.min(nw,w*.32)+22;var cw=Math.min((w-nw-tw)/n,150),x0=x+w-tw-cw*n;
+  function heat(s,x,y,w){var f=T.scale(s.all||s.rows,1),nw=0,tw=0,n=s.cols.length;(s.all||s.rows).forEach(function(r){if(r.h!==undefined)return;nw=Math.max(nw,wd(r.l,600,27));if(r.r)tw=Math.max(tw,wd(r.r,'s',27)+30)});nw=Math.min(nw,w*.32)+22;var cw=Math.min((w-nw-tw)/n,150),x0=x+w-tw-cw*n;
     s.cols.forEach(function(k,i){X(k,x0+cw*(i+.5),y+22,500,Math.min(22,cw*.33),Z.sub,'center')});y+=38;
     s.rows.forEach(function(r){if(r.h!==undefined){X(r.h,x,y+44,'s',28,G.dyeInk(r.g));y+=58;return}
-      var d=D(r.g);X(G.fit(c,r.l,nw-14,600,27),x,y+35,600,27);r.c.forEach(function(k,i){if(!k)return;var v=s.num===1?k.r/100:k.v,b=G.mix(Z.bg,d,v<=0?.05:s.num===1?Math.max(.1,Math.min(1,(v-.3)/.65)):.14+v*.86);R(x0+cw*i+1,y+1,cw-2,48,b);if(s.num)X(String(k.r),x0+cw*(i+.5),y+34,'s',Math.min(26,cw*.42),v<=0?Z.sub:G.on(b),'center')});
+      var d=D(r.g);X(G.fit(c,r.l,nw-14,600,27),x,y+35,600,27);r.c.forEach(function(k,i){if(!k)return;var v=s.num===1?k.r/100:k.v,b=G.mix(Z.bg,d,v<=0?.05:s.num===1?f(v):.14+v*.86);R(x0+cw*i+1,y+1,cw-2,48,b);if(s.num)X(String(k.r),x0+cw*(i+.5),y+34,'s',Math.min(26,cw*.42),v<=0?Z.sub:G.on(b),'center')});
       if(r.r)X(r.r,x+w,y+35,'s',27,Z.ink,'right');y+=50});return y-6}
 
   /* 낸 날이 이어지면 끈도 이어져요 */
