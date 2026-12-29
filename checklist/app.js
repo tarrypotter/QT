@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.2.1',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.2.2',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -60,7 +60,7 @@ function render(){$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===vi
   if(view.tab==='people')people();else if(view.tab==='stat')stat();else if(view.tab==='past'&&!view.wk)past();else check();action()}
 function action(){if(view.tab==='stat'){var m=sm;act.hidden=!m||!m.sec||!!m.open||!!m.none;act.className='hot';act.textContent='공유';return}var w=now();if(!w||(!w.people.length)){act.hidden=true;return}act.hidden=false;act.className=w.closed?'hot':'';act.textContent=w.closed?'공유':'마감'}
 act.onclick=function(){if(view.tab==='stat'){if(sm&&sm.sec)share(null,T.src(sm));return}var w=now();if(!w)return;w.closed?share(w):closing(w)};
-function title(t){t=t||S;return t.dept||(B.teams.length>1?'이름 없는 팀':'QT Check List')}
+function title(t){return(t||S).dept||(t||B.teams.length>1?'이름 없는 팀':'QT Check List')}
 function topbar(bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),HOME=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
@@ -233,7 +233,7 @@ function teams(){sheet({title:'팀',body:'<div class="list tms">'+B.teams.map(fu
 function editTeam(t){sheet({title:t?'팀 고치기':'팀 만들기',body:'<label class="lab" for="tn2">팀 이름</label><input type="text" id="tn2" maxlength="20" value="'+esc(t?t.dept:'')+'" placeholder="공유하는 표에 나와요" data-focus autocomplete="off">'+(t?'':'<p class="note">구성원, 체크, 통계는 팀마다 따로예요. 맨 위 팀 이름을 누르면 언제든 바꿀 수 있어요.</p>'),
   foot:(t&&B.teams.length>1?'<button type="button" class="btn red slim" data-d>지우기</button>':'')+'<button type="button" class="btn hot" data-y>'+(t?'저장':'만들기')+'</button>',on:function(p){var i=$('#tn2',p);
     function ok(){var v=i.value.replace(/\s+/g,' ').trim();if(!v){i.focus();return}
-      shut(function(){if(t){t.dept=v;save();render()}else{t=Q.blank(v);B.teams.push(t);use(t);if(!view.wk&&view.tab!=='people')go('check')}})}
+      shut(function(){if(t){t.dept=v;save();render()}else{/* 아무것도 안 적은 이름 없는 팀이 있으면 그 팀에 이름을 붙여요 */t=B.teams.filter(function(x){return!x.dept&&!x.members.length&&!x.weeks.length})[0];if(t)t.dept=v;else{t=Q.blank(v);B.teams.push(t)}use(t);if(!view.wk&&view.tab!=='people')go('check')}})}
     $('[data-y]',p).onclick=ok;i.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)ok()};
     var d=$('[data-d]',p);if(d)d.onclick=function(){shut(function(){ask('이 팀을 지울까요?',esc(title(t))+'의 구성원 '+t.members.length+'명과 '+t.weeks.length+'주의 체크가 모두 사라져요.','지우기',function(){var n=B.teams.indexOf(t),was=S;B.teams.splice(n,1);Q.forget();use(t===S?B.teams[Math.max(0,n-1)]:S);toast(title(t)+' 지웠어요.','되돌리기',function(){B.teams.splice(n,0,t);use(was)})},1)})}}})}
 
