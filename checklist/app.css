@@ -248,3 +248,6 @@ button.r:active{opacity:.6}
 }
 @media(max-width:359px){main{padding-left:12px;padding-right:12px}.chips{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}.tb{--nw:66px}.nums{gap:14px}#act{padding:0 16px}.ser .dt{width:98px}.ser .d{width:38px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.hr button:not(.hn){padding:0;white-space:nowrap}
+@media(max-width:559px){.num.many .hr>:first-child{flex-basis:52px}.num.many .hr button:not(.hn){font-size:10.5px;letter-spacing:-.02em}}
+@media(max-width:379px){.num.many .hr button:not(.hn){font-size:9.5px;letter-spacing:-.04em}}
