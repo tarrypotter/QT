@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='1.3.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='1.3.1',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -166,9 +166,9 @@ var TOP=60;
 function chosen(z,o){var a=[];z.forEach(function(s){s.items.concat(s.people||[]).forEach(function(t){if(!o.on[t.id])return;if(t.who&&!t.m)t.m=T.personCard(S,t.who);if(t.w)a.push({w:t.w});else t.m.forEach(function(m){a.push({m:m})})})});return a}
 function picker(o){var z=T.cards(S,o),p,dead=0,run=0;if(!z.length)return;
   if(!chosen(z,o).length)o.on.table=1;
-  function tile(t){return'<button type="button" class="pt" data-i="'+esc(t.id)+'" aria-pressed="'+!!o.on[t.id]+'"><span class="pv"><i class="ck">'+TICK+'</i>'+(t.m&&t.m.length>1?'<em>'+t.m.length+'장</em>':'')+'</span><b>'+esc(t.l)+'</b></button>'}
-  function part(s){return'<section class="ps" data-s="'+s.k+'"><div class="ph"><h3>'+esc(s.t)+'</h3><button type="button" class="icon" data-mv="prev" aria-label="'+esc(s.t)+' 앞으로"'+(s.prev===null||s.prev===undefined?' disabled':'')+'>'+ic('back')+'</button><b>'+esc(s.v)+'</b><button type="button" class="icon" data-mv="next" aria-label="'+esc(s.t)+' 다음으로"'+(s.next===null||s.next===undefined?' disabled':'')+'>'+ic('next')+'</button></div><div class="pg">'+s.items.map(tile).join('')+'</div>'+
-    (s.people?'<h4>한 사람씩 따로</h4><div class="pp"><button type="button" class="chip" data-all aria-pressed="'+s.people.every(function(t){return o.on[t.id]})+'">모두</button>'+s.people.map(function(t){return'<button type="button" class="chip" data-i="'+t.id+'" aria-pressed="'+!!o.on[t.id]+'">'+esc(t.l)+'</button>'}).join('')+'</div>':'')+'</section>'}
+  function tile(t,sn){return'<button type="button" class="pt" data-i="'+esc(t.id)+'" aria-pressed="'+!!o.on[t.id]+'" aria-label="'+esc(sn+' '+t.l)+'"><span class="pv"><i class="ck">'+TICK+'</i>'+(t.m&&t.m.length>1?'<em>'+t.m.length+'장</em>':'')+'</span><b>'+esc(t.l)+'</b></button>'}
+  function part(s){return'<section class="ps" data-s="'+s.k+'"><div class="ph"><h3>'+esc(s.t)+'</h3><button type="button" class="icon" data-mv="prev" aria-label="'+esc(s.t)+' 앞으로"'+(s.prev===null||s.prev===undefined?' disabled':'')+'>'+ic('back')+'</button><b>'+esc(s.v)+'</b><button type="button" class="icon" data-mv="next" aria-label="'+esc(s.t)+' 다음으로"'+(s.next===null||s.next===undefined?' disabled':'')+'>'+ic('next')+'</button></div><div class="pg">'+s.items.map(function(t){return tile(t,s.t)}).join('')+'</div>'+
+    (s.people?'<h4>한 사람씩 따로 · 지금까지 모두</h4><div class="pp"><button type="button" class="chip" data-all aria-pressed="'+s.people.every(function(t){return o.on[t.id]})+'">모두</button>'+s.people.map(function(t){return'<button type="button" class="chip" data-i="'+t.id+'" aria-pressed="'+!!o.on[t.id]+'">'+esc(t.l)+'</button>'}).join('')+'</div>':'')+'</section>'}
   function count(){var n=chosen(z,o).length,b=$('[data-y]',p);b.disabled=!n;b.textContent=n?n+'장 만들기':'넣을 것을 골라 주세요'}
   /* 작은 그림은 화면이 멈추지 않게 한 장씩 */
   function thumbs(){var me=++run,q=[];z.forEach(function(s){s.items.forEach(function(t){q.push(t)})});window.QS.fonts().then(function next(){if(dead||me!==run)return;var t=q.shift();if(!t)return;var v=$$('.pt',p).filter(function(b){return b.dataset.i===t.id})[0];

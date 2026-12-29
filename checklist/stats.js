@@ -111,9 +111,9 @@ function cards(S,o){var ws=counted(S),out=[];if(!ws.length)return out;
   var w=ws.filter(function(x){return x.id===o.w})[0]||ws[ws.length-1],i=ws.indexOf(w),a=agg(S,[w]),R=Q.range(w,true);o.w=w.id;
   out.push({k:'w',t:'한 주',v:R,prev:i?ws[i-1].id:null,next:i<ws.length-1?ws[i+1].id:null,items:[{id:'table',l:'체크표',w:w},{id:'week',l:'주간 통계',m:[week(S,w.id)]},{id:'star',l:'모두 낸 사람',m:star(a.full,R,'설교 '+w.ser.length+'편의 큐티를 모두 냈어요',a.people.length)}]});
   var p=period(S,'month',o.m||month(w)),mw=ws.filter(function(x){return month(x)===p.key}),ma=agg(S,mw);o.m=p.key;
-  out.push({k:'m',t:'한 달',v:p.title,prev:p.prev,next:p.next,items:[{id:'month',l:'월간 통계',m:[p]},{id:'mgrid',l:'월간 체크표',m:monthGrid(S,mw,p)},{id:'mstar',l:'한 달 모두 낸 사람',m:mw.length>1?star(ma.full,p.title,'설교 '+ma.ser+'편의 큐티를 모두 냈어요',ma.people.length):[]}]});
+  out.push({k:'m',t:'한 달',v:p.title,prev:p.prev,next:p.next,items:[{id:'month',l:'월간 통계',m:[p]},{id:'mgrid',l:'월간 체크표',m:monthGrid(S,mw,p)},{id:'mstar',l:'모두 낸 사람',m:mw.length>1?star(ma.full,p.title,'설교 '+ma.ser+'편의 큐티를 모두 냈어요',ma.people.length):[]}]});
   var y=period(S,'year',o.y||year(w)),yw=ws.filter(function(x){return year(x)===y.key}),ya=agg(S,yw);o.y=y.key;
-  out.push({k:'y',t:'한 해',v:y.title,prev:y.prev,next:y.next,items:[{id:'year',l:'연간 통계',m:[y]},{id:'ygrid',l:'연간 체크표',m:yearGrid(S,yw,y)},{id:'ystar',l:'한 해 모두 낸 사람',m:yw.length>mw.length?star(ya.full,y.title,'설교 '+ya.ser+'편의 큐티를 모두 냈어요',ya.people.length):[]}]});
+  out.push({k:'y',t:'한 해',v:y.title,prev:y.prev,next:y.next,items:[{id:'year',l:'연간 통계',m:[y]},{id:'ygrid',l:'연간 체크표',m:yearGrid(S,yw,y)},{id:'ystar',l:'모두 낸 사람',m:yw.length>mw.length?star(ya.full,y.title,'설교 '+ya.ser+'편의 큐티를 모두 냈어요',ya.people.length):[]}]});
   var ns=[4,12,0].filter(function(n){return!n||n<ws.length}),ni=ns.indexOf(o.n);if(ni<0)ni=ns.length-1;o.n=ns[ni];var sp=span(S,o.n),nm=spanName(sp,o.n),pv=ni?ns[ni-1]:null,nx=ni<ns.length-1?ns[ni+1]:null,g=group(S,o.n),sa=agg(S,sp);
   if(!g.none)out.push({k:'n',t:word(S),v:nm,prev:pv,next:nx,all:1,items:[{id:'group',l:g.name,m:[g]}].concat(sa.groups.map(function(x){return{id:'g:'+x.g,l:gname(x.g),m:groupCard(S,sp,x.g,g)}}))});
   out.push({k:g.none?'n':'n2',t:'개인',v:nm,prev:pv,next:nx,items:[{id:'rank',l:'개인 제출률',m:rank(S,sp,nm)}],
@@ -169,7 +169,7 @@ var DK='#3a1204';
 function poster(m,dept,scale){var W=1080,P=76,I=W-P*2,n=m.p.length,k=n<4?[1,118,150]:n<7?[1,86,118]:n<17?[2,62,92]:n<46?[3,48,74]:[4,38,60],c=G.make(8,8).getContext('2d'),gs=Q.groups(m.p),many=gs.length>1,H=0;
   function run(d){var y=112;function T(t,x,yy,w,s,col,al){if(d)G.text(c,t,x,yy,w,s,col,al)}
     if(d)G.mark(c,P-5,y-32,40,'#fff','#ffc3a6');T(G.fit(c,dept||'QT Check List',I*.6,700,34),P+42,y,700,34,DK);if(dept)T('QT Check List',W-P,y,600,24,DK,'right');
-    y+=164;T('모두 낸 사람',P-4,y,800,112,'#fff');y+=66;T(m.title,P,y,800,40,DK);y+=48;T(m.sub,P,y,600,30,DK);
+    y+=164;T('모두 낸 사람',P-4,y,800,112,'#fff');y+=76;T(m.title,P,y,800,40,DK);y+=48;T(m.sub,P,y,600,30,DK);
     var cw=I/k[0];y+=many?34:46;gs.forEach(function(g){var a=m.p.filter(function(p){return p.g===g});if(many){y+=62;T(gname(g),P,y,700,30,DK);y+=4}
       a.forEach(function(p,i){if(i%k[0]===0)y+=k[2];T(G.fit(c,p.n,cw-20,800,k[1]),P+cw*(i%k[0]),y,800,k[1],'#fff')});y+=10});
     y+=120;H=Math.max(H,1080,y+64);y=H-70;if(d){c.fillStyle='rgba(58,18,4,.28)';c.fillRect(P,y-58,I,2)}T(m.of+'명 중 '+n+'명',P,y,700,30,DK)}
