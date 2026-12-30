@@ -246,12 +246,12 @@ main>div>.secs{padding:0}
 .blk{padding:19px var(--gut) 22px;min-width:0}
 .blk h2{font-size:19px;line-height:1.25;margin-bottom:13px}
 .cols{position:relative;display:flex;margin:0 -12px;padding-top:21px}
-.cols svg{position:absolute;left:0;top:26px;width:100%;height:93px;overflow:visible}.cols path,.lns path{fill:none;stroke:var(--ink);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.cols svg{position:absolute;left:0;top:21px;width:100%;height:93px;overflow:visible}.cols path,.lns path{fill:none;stroke:var(--ink);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .cols .av{stroke:var(--sub);stroke-width:2;stroke-dasharray:1 7}
 .cols button{position:relative;flex:1 1 0;min-width:0}
 .cols button span{display:block;position:relative;height:93px}
 .cols button i{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:var(--ink)}
-.cols button em{position:absolute;left:-12px;right:-12px;margin-bottom:9px;font-style:normal;font-weight:800;font-size:14.5px;line-height:1;letter-spacing:-.03em;text-align:center;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg)}
+.cols button em{position:absolute;left:-12px;right:-12px;margin-bottom:9px;font-style:normal;font-weight:800;font-size:14.5px;line-height:1;letter-spacing:-.03em;text-align:center;text-shadow:2px 0 var(--bg),-2px 0 var(--bg),0 2px var(--bg),0 -2px var(--bg),2px 2px var(--bg),-2px 2px var(--bg),2px -2px var(--bg),-2px -2px var(--bg),4px 0 var(--bg),-4px 0 var(--bg)}
 .cols button.lo em{margin-bottom:-22px}.cols button.sr em{transform:translateX(9px)}.cols button.sl em{transform:translateX(-9px)}
 .cols button small{display:block;font-size:13px;font-weight:600;color:var(--sub);padding:18px 0 4px;white-space:nowrap;text-align:center}
 .cols button.on i{width:20px;height:20px;margin:0 0 -10px -10px;box-shadow:inset 0 0 0 6px var(--ink);background:var(--bg)}.cols button.on em{font-size:22.5px;margin-bottom:15px}.cols button.on em::after{content:"%";font-size:.7em}.cols button.on small{color:var(--ink);font-weight:800}
@@ -349,8 +349,8 @@ main>div>.secs{padding:0}
  :root{--gut:36px}
  #app{flex-direction:row}
  #nav{flex-direction:column;align-items:stretch;width:104px;padding:14px 0 calc(22px + var(--sb))}
- .tabs{flex-direction:column;flex:none;gap:6px;margin:0;padding:0;max-width:none}.tabs button{flex:none;height:62px;padding:13px 0 0;font-size:13.5px}.tabs svg{width:25px;height:25px}.tabs span{margin-top:4px}
- .tabs button::before{left:0;top:5px;width:76px;height:42px;margin:0;transform:translateX(-101%);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}
+ .tabs{flex-direction:column;flex:none;gap:6px;margin:0;padding:0;max-width:none}.tabs button{flex:none;height:62px;padding:13px 0 0;font-size:13.5px}.tabs svg{width:25px;height:25px}.tabs span{margin-top:7px}
+ .tabs button::before{left:0;top:6px;width:76px;height:38px;margin:0;transform:translateX(-101%);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}
  #act{margin:auto 0 0;align-self:flex-end;height:50px;padding:0 20px 0 30px}
  .top{min-height:52px;padding-top:10px}
  .mini{height:64px;gap:8px}.mini div{max-width:calc(var(--n)*22px)}.mini i{max-width:20px}
