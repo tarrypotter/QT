@@ -63,6 +63,7 @@ main>div>*{padding-left:max(var(--gut),calc((100% - var(--mw))/2));padding-right
 .top .rt{display:flex;align-items:center;margin-left:auto;margin-right:-9px}
 .top .rt .lnk{min-height:40px;font-size:13px;margin-right:8px;white-space:nowrap}
 .top .back{margin-left:-11px}
+.hub{flex:none;display:flex;align-items:center;min-height:40px;margin:0 8px 0 -7px;padding-right:12px;font-size:14px;font-weight:600;color:var(--K);position:relative}.hub svg{width:19px;height:19px}.hub::after{content:"";position:absolute;right:0;top:13px;bottom:13px;width:1px;background:var(--LN)}.hub:active{opacity:.6}
 h1{font-size:21px;line-height:1.3}
 .week{display:flex;align-items:center;gap:8px;min-height:36px}
 .weekbtn{display:flex;align-items:center;gap:3px;min-height:36px;text-align:left}.weekbtn svg{width:19px;height:19px;flex:none;color:var(--KS)}

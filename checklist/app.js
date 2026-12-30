@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='2.8.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='2.8.1',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',who=''/* 고른 조, 고른 상태(A 모두, P 일부, N 안 냄) */,pos={},lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -94,7 +94,7 @@ var APP='QT Check List';
 function title(t){return(t||S).dept||(t||B.teams.length>1?'이름 없는 팀':APP)}
 /* 팀 이름이 없으면 앱 이름. 왼쪽 메뉴에 앱 이름이 보이는 넓은 화면에서는 '팀'으로(css의 .un, .al) */
 function label(){var n=title();return(n===APP?'<span class="un">'+APP+'</span><span class="al">팀</span>':'<span>'+esc(n)+'</span>')+ic('down')}
-function topbar(bk,tag,rt){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog">'+label()+'</button>'+(tag||'')+'<span class="rt">'+(DEMO?'<a class="lnk" href="./">예시 닫기</a>':'')+(rt||'')+'<button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></span></div>'}
+function topbar(bk,tag,rt){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':HUB?'<a class="hub" href="https://tarrypotter.github.io/sejong/#/home">'+ic('back')+'앱 모음</a>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog">'+label()+'</button>'+(tag||'')+'<span class="rt">'+(DEMO?'<a class="lnk" href="./">예시 닫기</a>':'')+(rt||'')+'<button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></span></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),HOME=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 
@@ -362,6 +362,9 @@ function restore(){var i=document.createElement('input');i.type='file';i.accept=
 
 /* ---------- 시작 ---------- */
 $$('[data-tab]',nav).forEach(function(b){b.onclick=function(){hush();go(b.dataset.tab)}});
+/* 세종월드교회 앱 모음에서 열었을 때만 왼쪽 위에 '앱 모음' 돌아가기. 앱 모음 안 화면으로 열리면 위에 이미 있어서 안 보여요 */
+var HUB=0;try{var fu=new URL(location.href);if(fu.searchParams.get('from')==='sejong'){sessionStorage.setItem('sejong-from','1');fu.searchParams.delete('from');history.replaceState(history.state,'',fu.pathname+fu.search+fu.hash)}HUB=sessionStorage.getItem('sejong-from')==='1'&&window.self===window.top}catch(e){}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.hub');if(a){e.preventDefault();location.replace(a.href)}});
 var u=new URLSearchParams(location.search),dn=parseInt(u.get('demo'),10);
 function boot(b){B=b;S=Q.current(b);var k=st();if(!history.state||!history.state.qc||history.state.pop)history.replaceState({qc:1,tab:'check',wk:null,d:0},'');k=st();view={tab:k.tab,wk:k.wk&&week(k.wk)?k.wk:null};paintTheme();render()}
 if(u.has('demo')){DEMO=1;var tn=Math.max(1,Math.min(12,parseInt(u.get('t'),10)||1)),ts=[];for(var ti=0;ti<tn;ti++){var de=Q.demo(Math.max(1,Math.min(200,(dn||30)-ti*3)),Math.max(1,Math.min(10,parseInt(u.get('s'),10)||5)),ti?ti%2:u.has('closed'),Math.min(120,parseInt(u.get('w'),10)||3));if(ti)de.dept='예시 '+(ti+1)+'팀';ts.push(de)}boot(Q.book(ts))}
