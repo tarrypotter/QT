@@ -245,7 +245,7 @@ function past(){var a=byDate().reverse(),yr=new Date().getFullYear(),h='',cur=''
 
 /* ---------- 통계 ---------- */
 var sv,sm;function sv0(){sv={k:'now',w:null,m:null,y:null,n:12,sort:'top'};sm=null}sv0();
-function stat(){var k=sv.k,wd=T.word(S),done=T.counted(S),h='',m=null,keep=main.scrollTop;
+function stat(){hue();var k=sv.k,wd=T.word(S),done=T.counted(S),h='',m=null,keep=main.scrollTop;
   m=k==='now'?T.now(S):k==='week'?T.week(S,sv.w||(done.length?done[done.length-1].id:null)):k==='month'?T.period(S,'month',sv.m):k==='year'?T.period(S,'year',sv.y):k==='group'?T.group(S,sv.n):T.persons(S,sv.n,sv.sort);sm=m;
   var spans='<div class="chips" role="group" aria-label="기간">'+[[4,'최근 4주'],[12,'최근 12주'],[0,'전체']].map(function(a){return'<button type="button" class="chip" data-n="'+a[0]+'" aria-pressed="'+(sv.n===a[0])+'">'+a[1]+'</button>'}).join('')+(k==='person'?'<i class="gap"></i>'+[['top','많이 낸 순'],['name','이름 순']].map(function(a){return'<button type="button" class="chip" data-o="'+a[0]+'" aria-pressed="'+(sv.sort===a[0])+'">'+a[1]+'</button>'}).join(''):'')+'</div>';
   if(!m)h='<p class="empty">'+(S.weeks.length?'한 주를 마감하면 여기에 통계가 쌓여요.':'체크를 시작하면 여기에 통계가 쌓여요.')+'</p>';
