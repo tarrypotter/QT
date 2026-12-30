@@ -119,7 +119,7 @@ h1{font-size:38px;line-height:1.16}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chips .gap{flex:0 0 10px}
 
-.tip{display:flex;align-items:center;gap:14px;margin-top:0;padding-top:12px;padding-bottom:12px;font-size:15px;font-weight:600;line-height:1.45;background:var(--soft)}.tip span{flex:1}.tip button{flex:none;min-height:44px;font-weight:800;padding:0 2px;color:var(--red)}
+.tip{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:12px;padding-bottom:12px;font-size:15px;font-weight:600;line-height:1.45;background:var(--soft)}.tip span{flex:1}.tip button{flex:none;min-height:44px;font-weight:800;padding:0 2px;color:var(--red)}
 
 /* 사람 하나가 끈 하나 */
 .mini{display:flex;gap:7px;height:64px;align-items:flex-start}
@@ -193,8 +193,8 @@ h1{font-size:38px;line-height:1.16}
 .li>svg{width:20px;height:20px;flex:none}
 .mo{display:flex;align-items:baseline;justify-content:space-between;font-size:34px;line-height:1.15;padding-top:26px;padding-bottom:12px;color:var(--K)}.mo small{font-size:16px;font-weight:700;letter-spacing:-.01em}
 main .list.wks{padding:0;margin:0}
-.wkl{position:relative;padding:0 max(var(--px),calc((100% - var(--mw))/2)) 16px;gap:0 14px;flex-wrap:wrap;align-items:flex-end}
-.wkl .fr{order:-1;flex:none;width:100%;height:44px;margin-bottom:12px;color:inherit}.fr path{fill:var(--c);stroke:none}
+.wkl{position:relative;padding:58px max(var(--px),calc((100% - var(--mw))/2)) 16px;align-items:flex-end}
+.wkl .fr{position:absolute;top:0;left:max(var(--px),calc((100% - var(--mw))/2));width:calc(100% - 2*max(var(--px),calc((100% - var(--mw))/2)));height:44px}.fr path{fill:var(--c);stroke:none}
 .wkl b{font-size:22px;line-height:1.25}.wkl small{color:inherit}.wkl em{font-style:normal;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.04em}.wkl em i{font-style:normal;font-size:.6em;margin-left:1px}
 .nmg{padding-bottom:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:0 8px}.nmg .li{min-height:48px;padding:0}.nmg .li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px;font-weight:700}
 .pgp{background:var(--l);color:var(--k)}.pgp .gp{padding-top:16px;padding-bottom:4px;color:inherit}.pgp:nth-of-type(even){background:var(--bg)}
@@ -286,14 +286,14 @@ main>div>.secs{padding:0}
 .po small{display:block;font-size:15px;font-weight:800;padding-top:7px;white-space:nowrap}.po small i{background:none!important;color:var(--sub)!important;padding:0;font-size:12px;font-weight:600}
 /* 왼쪽 끝에서 나오는 막대. 이름은 막대 안에 */
 .rows{margin:0 0 0 calc(-1*var(--px))}
-.r{position:relative;display:flex;align-items:center;width:100%;height:46px;margin-bottom:5px;text-align:left;white-space:nowrap}
-.r>i{position:absolute;left:0;top:0;bottom:0;background:var(--c);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}.r>i.lo{opacity:1;background:var(--soft)}
-.r .l{position:relative;flex:none;overflow:hidden;text-overflow:ellipsis;padding-left:var(--px);color:var(--o);font-weight:800;font-size:17px;letter-spacing:-.02em}.r .l b{font-weight:800}.r .l small{font-size:13px;font-weight:600;margin-left:7px}
-.r.lo .l{color:var(--ink)}
-.r .v{position:relative;margin-left:auto;font-weight:800;font-size:18px;letter-spacing:-.03em}
-.r.out>i{width:var(--w)}.r.out .l{margin-left:var(--w);padding-left:9px;color:var(--ink)}
-.r .v i{font-style:normal;font-weight:700;font-size:13px;margin-left:7px;color:var(--sub);display:inline-block;min-width:32px;text-align:right;letter-spacing:0}
-button.r:active,.says button:active,.care button:active,.ce button:active{opacity:.55}
+.rows .r{position:relative;display:flex;align-items:center;width:100%;height:46px;margin-bottom:5px;text-align:left;white-space:nowrap}
+.rows .r>i{position:absolute;left:0;top:0;bottom:0;background:var(--c);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}.rows .r>i.lo{opacity:1;background:var(--soft)}
+.rows .r .l{position:relative;flex:none;overflow:hidden;text-overflow:ellipsis;padding-left:var(--px);color:var(--o);font-weight:800;font-size:17px;letter-spacing:-.02em}.rows .r .l b{font-weight:800}.rows .r .l small{font-size:13px;font-weight:600;margin-left:7px}
+.rows .r.lo .l{color:var(--ink)}
+.rows .r .v{position:relative;margin-left:auto;font-weight:800;font-size:18px;letter-spacing:-.03em}
+.rows .r.out>i{width:var(--w)}.rows .r.out .l{margin-left:var(--w);padding-left:9px;color:var(--ink)}
+.rows .r .v i{font-style:normal;font-weight:700;font-size:13px;margin-left:7px;color:var(--sub);display:inline-block;min-width:32px;text-align:right;letter-spacing:0}
+.rows button.r:active,.says button:active,.care button:active,.ce button:active{opacity:.55}
 .more{font-size:15px;font-weight:600;color:var(--sub);padding-top:8px}.rows .more{padding-left:var(--px)}
 /* 숫자를 크게, 세 칸씩 */
 .ce{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}.ce button{text-align:left;min-width:0;color:inherit}.ce em{display:block;font-style:normal;font-weight:800;font-size:39px;line-height:1;letter-spacing:-.05em;color:var(--k)}.ce b{display:block;margin-top:6px;font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ce small{display:block;font-size:13.5px;font-weight:600;color:var(--sub);white-space:nowrap}
@@ -375,7 +375,7 @@ button.r:active,.says button:active,.care button:active,.ce button:active{opacit
  .mini{height:92px;gap:10px}.mini div{max-width:calc(var(--n)*28px)}.mini i{max-width:26px}
  h1{font-size:54px}.weekbtn svg{width:30px;height:30px}.nums b{font-size:62px}.nums>[data-h]{flex-basis:160px;font-size:17px}.hb{padding-bottom:26px}.nums [aria-pressed=true]::after{bottom:-26px;width:34px;height:16px}
  .hello h1{font-size:60px}.sheet{padding-top:10px}
- .mo{font-size:42px}.wkl .fr{height:58px}.wkl em{font-size:46px}.wkl b{font-size:25px}
+ .mo{font-size:42px}.wkl{padding-top:76px}.wkl .fr{height:60px}.wkl em{font-size:46px}.wkl b{font-size:25px}
  .stat>.seg{gap:30px}.stat>.seg button{font-size:21px;height:58px}
  #layer{align-items:center}
  .pop{max-height:calc(100% - 64px);transform:translateY(24px);opacity:0;transition:transform .25s var(--ease),opacity .18s}
