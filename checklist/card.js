@@ -27,12 +27,14 @@ function parts(m,ncol){
 
   /* 꺾은선. 주가 적으면 낮게 */
   function cols(s,x,y){var k=T.trim(s.c),n=k.length,h=n<4?110:n<7?150:200,cw=I/n,vs=k.filter(function(q){return q.v!==null}).map(function(q){return q.v}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),sp=Math.max(hi-lo,.2),mid=(lo+hi)/2,cur=-1,pen=0;y+=30;
-    function Y(v){return y+h/2-(v-mid)/sp*h*.8}function xs(i){return x+cw*(i+.5)}function val(i){return k[i]&&k[i].v!==null?k[i].v:null}
+    function Y(v){return y+h-lowest-((v-mid)/sp+.5)*(h*.9-lowest)}function xs(i){return x+cw*(i+.5)}function val(i){return k[i]&&k[i].v!==null?k[i].v:null}function dip(i){var v=val(i);return i!==cur&&v!==null&&val(i-1)!==null&&val(i+1)!==null&&val(i-1)>v&&val(i+1)>v}
     k.forEach(function(q,i){if(q.on)cur=i});if(cur<0&&hi>0)k.forEach(function(q,i){if(q.v===hi)cur=i});
+    /* 숫자를 점 아래에 적는 날이 있으면, 날짜와 겹치지 않게 바닥을 띄워요 */
+    var lowest=k.some(function(q,i){return dip(i)})?44:h*.1;
     hair(x,y,I);hair(x,y+h/2,I);hair(x,y+h,I,C.grid);
     if(dr){if(s.avg){c.strokeStyle=C.sub;c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(x,Y(s.avg.v));c.lineTo(x+I,Y(s.avg.v));c.stroke();c.setLineDash([])}
       c.strokeStyle=C.main;c.lineWidth=4;c.lineJoin=c.lineCap='round';c.beginPath();k.forEach(function(q,i){if(q.v===null){pen=0;return}if(pen)c.lineTo(xs(i),Y(q.v));else c.moveTo(xs(i),Y(q.v));pen=1});c.stroke()}
-    k.forEach(function(q,i){var on=i===cur,z=on?28:24,t;if(q.v!==null){t=String(q.r)+(on?'%':'');var dip=!on&&val(i-1)!==null&&val(i+1)!==null&&val(i-1)>q.v&&val(i+1)>q.v,ty=dip?Y(q.v)+34:Y(q.v)-18,tw=wd(t,on?'s':600,z);R(xs(i)-tw/2-4,ty-z*.82,tw+8,z,C.paper);R(xs(i)-10,Y(q.v)-10,20,20,C.paper,10);R(xs(i)-(on?9:7),Y(q.v)-(on?9:7),on?18:14,on?18:14,on?C.top:C.main,9);X(t,xs(i),ty,on?'s':600,z,on?C.ink:C.sub,'center')}X(q.l,xs(i),y+h+36,on?700:500,n>8?22:24,on?C.ink:C.sub,'center')});return y+h+46}
+    k.forEach(function(q,i){var on=i===cur,z=on?28:24,t;if(q.v!==null){t=String(q.r)+(on?'%':'');var ty=dip(i)?Y(q.v)+34:Y(q.v)-18,tw=wd(t,on?'s':600,z);R(xs(i)-tw/2-4,ty-z*.82,tw+8,z,C.paper);R(xs(i)-10,Y(q.v)-10,20,20,C.paper,10);R(xs(i)-(on?9:7),Y(q.v)-(on?9:7),on?18:14,on?18:14,on?C.top:C.main,9);X(t,xs(i),ty,on?'s':600,z,on?C.ink:C.sub,'center')}X(q.l,xs(i),y+h+36,on?700:500,n>8?22:24,on?C.ink:C.sub,'center')});return y+h+46}
 
   /* 요일이나 달 */
   function posts(s,x,y){var n=s.r.length,h=150,cw=I/n,bw=Math.min(84,cw-14),hi=T.peak(s.r),mx=Math.max.apply(null,s.r.map(function(r){return r.v}))||1,b=y+h+34;

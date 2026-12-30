@@ -19,13 +19,16 @@ function hero(m,nav){var s=m.diff?'<small>'+esc(m.diff)+'</small>':'';return'<di
 /* 주가 적으면 낮게 그려서 휑하지 않게 */
 function tall(n){return n<4?64:n<7?88:120}
 function trim(c){while(c.length>4&&c[0].v===null)c=c.slice(1);return c}
-function cols(s){var c=trim(s.c),n=c.length,cut=s.c.length-n,on=-1,vs=c.filter(function(x){return x.v!==null}).map(function(x){return x.v}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),sp=Math.max(hi-lo,.2),mid=(lo+hi)/2,Y=function(v){return 50+(v-mid)/sp*80},path='',pen=0;
+function cols(s){var c=trim(s.c),n=c.length,cut=s.c.length-n,on=-1,vs=c.filter(function(x){return x.v!==null}).map(function(x){return x.v}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),sp=Math.max(hi-lo,.2),mid=(lo+hi)/2,low=10,Y=function(v){return low+((v-mid)/sp+.5)*(90-low)},path='',pen=0;
   c.forEach(function(x,i){if(x.on)on=i});if(on<0)c.forEach(function(x,i){if(x.v!==null&&x.v===hi&&hi>0)on=i});
-  c.forEach(function(x,i){if(x.v===null){pen=0;return}path+=(pen?'L':'M')+((i+.5)/n*100).toFixed(2)+' '+(100-Y(x.v)).toFixed(2);pen=1});
   function v(i){return c[i]&&c[i].v!==null?c[i].v:null}
+  function dip(i){return i!==on&&v(i)!==null&&v(i-1)!==null&&v(i+1)!==null&&v(i-1)>v(i)&&v(i+1)>v(i)}
+  /* 숫자를 점 아래에 적는 날이 있으면, 날짜와 겹치지 않게 바닥을 띄워요 */
+  if(c.some(function(x,i){return dip(i)}))low=24/tall(n)*100;
+  c.forEach(function(x,i){if(x.v===null){pen=0;return}path+=(pen?'L':'M')+((i+.5)/n*100).toFixed(2)+' '+(100-Y(x.v)).toFixed(2);pen=1});
   return'<div class="cols'+(n>8?' many':'')+'" style="--h:'+tall(n)+'px"><div class="ln"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+(s.avg?'<path class="av" d="M.6 '+(100-Y(s.avg.v)).toFixed(2)+'H99.4"/>':'')+'<path d="'+path+'"/></svg>'+c.map(function(x,i){
-    var t=x.tip+' '+(x.v===null?'기록 없음':x.r+'%')+(x.open?', 체크 중':''),dip=i!==on&&v(i-1)!==null&&v(i+1)!==null&&v(i-1)>x.v&&v(i+1)>x.v;
-    return'<button type="button" class="'+(i===on?'on':'')+(x.open?' open':'')+(dip?' lo':'')+(s.jump!=='month'&&(on-i)%2?' odd':'')+'" data-col="'+esc(x.key)+'"'+(s.jump?' data-jump="'+s.jump+'"':'')+(x.v===null?' disabled':'')+' aria-label="'+esc(t)+'"'+(x.on?' aria-current="true"':'')+'><span>'+(x.v===null?'':'<i style="bottom:'+Y(x.v).toFixed(1)+'%"></i><em style="bottom:'+Y(x.v).toFixed(1)+'%">'+x.r+'</em>')+'</span><small>'+esc(x.l)+'</small></button>'}).join('')+'</div>'}
+    var t=x.tip+' '+(x.v===null?'기록 없음':x.r+'%')+(x.open?', 체크 중':'');
+    return'<button type="button" class="'+(i===on?'on':'')+(x.open?' open':'')+(dip(i)?' lo':'')+(s.jump!=='month'&&(on-i)%2?' odd':'')+'" data-col="'+esc(x.key)+'"'+(s.jump?' data-jump="'+s.jump+'"':'')+(x.v===null?' disabled':'')+' aria-label="'+esc(t)+'"'+(x.on?' aria-current="true"':'')+'><span>'+(x.v===null?'':'<i style="bottom:'+Y(x.v).toFixed(1)+'%"></i><em style="bottom:'+Y(x.v).toFixed(1)+'%">'+x.r+'</em>')+'</span><small>'+esc(x.l)+'</small></button>'}).join('')+'</div>'}
 
 /* 가장 높은 막대 하나둘만 진하게. 보이는 숫자로 견줘요 */
 function peak(r){var hi=0,k=0,i;for(i=0;i<r.length;i++)hi=Math.max(hi,Math.round(r[i].v*100));for(i=0;i<r.length;i++)if(Math.round(r[i].v*100)===hi)k++;return k===r.length||k>2?0:hi}
