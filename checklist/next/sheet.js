@@ -96,7 +96,7 @@ function pages(w,dept,scale){var W=1240,H=1754,P=84,m=make(8,8).getContext('2d')
   scale=scale||2;
   parts.forEach(function(list,pi){var cv=make(W*scale,H*scale),c=cv.getContext('2d');c.scale(scale,scale);c.fillStyle='#fff';c.fillRect(0,0,W,H);
     var y=head(c,w,dept,P,W-P*2,1,W)+50,fy=H-60,cg=64,cols=two?split(list,2):[list],most=Math.max.apply(null,cols.map(function(a){return a.length})),cw=(W-P*2-(two?cg:0))/(two?2:1);
-    var room=fy-y-60-56,rh=Math.min(two?52:58,room/most),ts=Math.min(28,rh*.58),nw=nameWidth(c,w,ts);if((cw-nw)/n<30)nw=Math.max(ts*3,cw-30*n);
+    var room=fy-y-60-56,rh=Math.min(60,room/most),ts=Math.min(30,rh*.56),nw=nameWidth(c,w,ts);if((cw-nw)/n<30)nw=Math.max(ts*3,cw-30*n);
     cols.forEach(function(a,i){table(c,w,a,hd,P+(cw+cg)*i,y,cw,rh,{ts:ts,nw:nw,cap:hd.length<5?230:150})});
     foot(c,w,P,fy,W-P*2,.92,parts.length>1?'   '+(pi+1)+' / '+parts.length:'');out.push(cv)});return out}
 

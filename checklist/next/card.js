@@ -128,18 +128,18 @@ function image(m,dept,scale){if(m.k==='star')return poster(m,dept,scale);
   var p=parts(m,dept,W),H=p.H+FOOT,y=p.H,a;p.bands.forEach(function(b){H+=b.h});a=canvas(W,H,scale);p.head(a[1]);p.bands.forEach(function(b){p.band(a[1],b,0,y);y+=b.h});p.foot(a[1],y);return a[0]}
 
 /* 모두 낸 사람: 진한 바탕에 이름만 */
-function poster(m,dept,scale,min){var Z=G.pal('D'),n=m.p.length,c=G.make(8,8).getContext('2d'),gs=Q.groups(m.p),many=gs.length>1,H=0,dr=0,GW=190,add=0;min=min||860;
+function poster(m,dept,scale,min){var Z=G.pal('D'),n=m.p.length,c=G.make(8,8).getContext('2d'),gs=Q.groups(m.p),many=gs.length>1,H=0,dr=0,GW=190;min=min||860;
   function X(t,x,y,w,s,col,al){if(dr)G.text(c,t,x,y,w,s,col||Z.ink,al)}
   /* 긴 이름은 조금 줄여서 */
   function nm(t,x,y,max,z){var q=z;while(G.width(c,t,'s',q)>max&&q>z*.6)q-=2;X(G.fit(c,t,max,'s',q),x-z*.03,y,'s',q)}
   function run(){var b=String(n),bs=b.length>2?88:116,gh=350;if(dr){G.hang(c,W-P-GW,0,GW,gh,Z.fill);X(b,W-P-GW/2,gh-104,'s',bs,Z.bg,'center');X('명',W-P-GW/2,gh-60,'s',31,Z.bg,'center')}
-    X('모두 낸 사람',P-3,176,'s',106);var s=34,y=236;while(G.width(c,m.title,700,s)>I-GW-30&&s>22)s-=2;X(m.title,P,y,600,s,Z.sub);y=gh+(many?0:-10)+add;
+    X('모두 낸 사람',P-3,176,'s',106);var s=34,y=236;while(G.width(c,m.title,700,s)>I-GW-30&&s>22)s-=2;X(m.title,P,y,600,s,Z.sub);y=gh+(many?0:-10);
     var k=many?n<25?[3,58,88]:n<49?[4,48,72]:[5,40,60]:n<3?[1,138,170]:n<5?[1,108,140]:n<9?[2,84,116]:n<25?[3,58,88]:n<49?[4,48,72]:[5,40,60];
     if(many)gs.forEach(function(g){var a=m.p.filter(function(p){return(p.g||'')===(g||'')});y+=52;X(T.gname(g),P,y,'s',30,Z.sub);y+=6;a.forEach(function(p,i){if(i%k[0]===0)y+=k[2]*(i?1:.86);nm(p.n,P+I/k[0]*(i%k[0]),y,I/k[0]-22,k[1])});y+=14});
     else{y+=30;m.p.forEach(function(p,i){if(i%k[0]===0)y+=k[2];nm(p.n,P+I/k[0]*(i%k[0]),y,I/k[0]-20,k[1])})}
-    if(!dr&&!add&&y+150<min)add=min-150-y;H=Math.max(min,y+150);
+    H=Math.max(min,y+150);
     X('QT Check List',P+36,H-50,700,24);X((dept?dept+'  ':'')+'설교 '+m.ser+'편, '+m.of+'명',W-P,H-50,600,24,Z.sub,'right');if(dr)G.mark(c,P,H-50,1,Z.fill)}
-  run();run();var a=canvas(W,H,scale);c=a[1];c.fillStyle=Z.bg;c.fillRect(0,0,W,H);dr=1;run();return a[0]}
+  run();var a=canvas(W,H,scale);c=a[1];c.fillStyle=Z.bg;c.fillRect(0,0,W,H);dr=1;run();return a[0]}
 
 /* 바탕색 */
 function ground(m){return m.k==='star'||m.k==='gcard'?C.deep:C.pale}
