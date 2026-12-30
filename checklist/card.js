@@ -36,24 +36,25 @@ function parts(m,ncol){
   /* 왼쪽 눈금: 자료가 들어가는 구간을 두세 칸으로 */
   function ticks(vs){var lo=Math.min.apply(null,vs)*100,hi=Math.max.apply(null,vs)*100,st=[10,20,25,50].filter(function(q){return Math.ceil(hi/q-.001)-Math.floor(lo/q+.001)<=3})[0]||50,a=Math.floor(lo/st+.001)*st,b=Math.ceil(hi/st-.001)*st,o=[],v;while(b-a<st*2){if(b<100)b+=st;else a-=st}for(v=a;v<=b;v+=st)o.push(v);return o}
   function scaleY(tk,y,h){var a=tk[0],b=tk[tk.length-1];return function(v){return y+h-(v*100-a)/(b-a)*h}}
-  /* 눈금 줄. 글자가 놓인 자리(gap: [왼쪽, 오른쪽, 위, 아래])에서는 줄을 끊어요 */
-  function grids(tk,Y,x,w,gap){tk.forEach(function(v,i){var q=Y(v/100),a=x+68,e=x+w;N(v+'%',x+54,q+7,400,20,C.sub,'right');(gap||[]).forEach(function(g){if(g[2]<q+3&&g[3]>q-3){hair(a,q,g[0]-a,i?C.hair:C.ink);a=g[1]}});hair(a,q,e-a,i?C.hair:C.ink)})}
+  function grids(tk,Y,x,w){tk.forEach(function(v,i){var q=Y(v/100);N(v+'%',x+54,q+7,400,20,C.sub,'right');hair(x+68,q,w-68,i?C.hair:C.ink)})}
   function path(p,col,lw,dash){if(!dr)return;var pen=0;c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.lineCap=dash?'butt':'round';c.setLineDash(dash||[]);c.beginPath();p.forEach(function(q){if(!q){pen=0;return}if(pen)c.lineTo(q[0],q[1]);else c.moveTo(q[0],q[1]);pen=1});c.stroke();c.setLineDash([])}
 
-  /* 꺾은선. 숫자는 선과 점선을 피해 점 위나 아래, 더 가까운 쪽에 */
+  /* 꺾은선. 숫자는 꺾은선, 눈금 줄, 평균 줄을 모두 피해 점 위나 아래, 더 가까운 쪽에 */
   function cols(s,x,y){var k=T.trim(s.c),n=k.length,h=n<4?130:n<7?170:210,rx=s.avg?112:0,ax=68,pw=I-ax-rx,cw=pw/n,vs=k.filter(function(q){return q.v!==null}).map(function(q){return q.v}),hi=Math.max.apply(null,vs),cur=-1;y+=26;
     k.forEach(function(q,i){if(q.on)cur=i});if(cur<0&&hi>0)k.forEach(function(q,i){if(q.v===hi)cur=i});
-    var tk=ticks(vs),st=tk[1]-tk[0];
-    /* 움푹 들어간 점의 숫자를 아래에 적을 자리가 없으면 눈금을 한 칸 더 내려요 */
-    if(tk[0]>0&&tk.length<5&&k.some(function(q,i){var a=k[i-1],b=k[i+1];return q.v!==null&&(a&&a.v>q.v||b&&b.v>q.v)&&!(a&&a.v<q.v||b&&b.v<q.v)&&(q.v*100-tk[0])/(tk[tk.length-1]-tk[0])*h<42}))tk.unshift(tk[0]-st);
-    var Y=scaleY(tk,y,h),lb=[],av=s.avg?Y(s.avg.v):null,p=k.map(function(q,i){return q.v===null?null:[x+ax+cw*(i+.5),Y(q.v)]});
-    if(av!==null){path([[x+ax,av],[x+I-rx,av]],C.sub,1.5,[5,6]);var at=Math.round(s.avg.v*100)+'%';N(at,x+I,av+7,600,21,C.ink,'right');X('평균',x+I-nd(at,600,21)-7,av+7,400,21,C.sub,'right')}
+    var av=null,p,Y,rows=[],best=null,put=k.map(function(q,i){var on=i===cur,z=on?27:22,w=on?800:500,t=q.r+(on&&n<11?'%':'');return{t:t,z:z,w:w,ch:z*.74,tw:nd(t,w,z)}});
     /* 가로로 a부터 b까지, 선이 지나는 가장 높은 곳과 낮은 곳 */
-    function span(a,b){var lo=1e9,up=-1e9;function put(v){lo=Math.min(lo,v);up=Math.max(up,v)}p.forEach(function(q,i){if(!q)return;if(q[0]>=a&&q[0]<=b)put(q[1]);var r=p[i+1];if(r)[a,b].forEach(function(e){if(e>q[0]&&e<r[0])put(q[1]+(r[1]-q[1])*(e-q[0])/(r[0]-q[0]))})});return[lo,up]}
-    function place(i,tw,z){var q=p[i],ch=z*.74,g=span(q[0]-tw/2-5,q[0]+tw/2+5),up=g[0]-13,dn=g[1]+13+ch;
-      function off(b,d){return av!==null&&b>av-5&&b-ch<av+5?d<0?av-7:av+7+ch:b}up=off(up,-1);dn=off(dn,1);return q[1]-up<=dn-ch-q[1]+(dn>y+h-8?500:4)?up:dn}
-    k.forEach(function(q,i){if(!p[i])return;var on=i===cur,z=on?27:22,w=on?800:500,t=q.r+(on&&n<11?'%':''),tw=nd(t,w,z),b=place(i,tw,z);lb.push([p[i][0]-tw/2-6,p[i][0]+tw/2+6,b-z*.74,b]);N(t,p[i][0],b,w,z,on?C.point:C.sub,'center')});
-    grids(tk,Y,x,I-rx,lb);path(p,C.ink,2.75);
+    function span(a,b){var lo=1e9,up=-1e9;function add(v){lo=Math.min(lo,v);up=Math.max(up,v)}p.forEach(function(q,i){if(!q)return;if(q[0]>=a&&q[0]<=b)add(q[1]);var r=p[i+1];if(r)[a,b].forEach(function(e){if(e>q[0]&&e<r[0])add(q[1]+(r[1]-q[1])*(e-q[0])/(r[0]-q[0]))})});return[lo,up]}
+    /* 줄에 닿으면 줄을 넘어갈 때까지 바깥으로 */
+    function clear(b,ch,d){for(var i=d<0?rows.length-1:0;i>=0&&i<rows.length;i+=d){var r=rows[i];if(b>r-6&&b-ch<r+6)b=d<0?r-6:r+6+ch}return b}
+    function place(i){var q=p[i],o=put[i],g=span(q[0]-o.tw/2-5,q[0]+o.tw/2+5),up=clear(g[0]-12,o.ch,-1),dn=clear(g[1]+12+o.ch,o.ch,1),a=q[1]-up+(up-o.ch<y-34?900:0),b=dn-o.ch-q[1]+(dn>y+h-6?900:4);return a<=b?[up,a]:[dn,b]}
+    function lay(tk,ht){h=ht;Y=scaleY(tk,y,h);av=s.avg?Y(s.avg.v):null;p=k.map(function(q,i){return q.v===null?null:[x+ax+cw*(i+.5),Y(q.v)]});rows=tk.map(function(v){return Y(v/100)}).concat(av===null?[]:[av]).sort(function(a,b){return a-b});var c=0,l=p.map(function(q,i){if(!q)return null;var r=place(i),e=Math.max(0,r[1]-14);c+=e*e;return r[0]});return{tk:tk,h:ht,l:l,c:c}}
+    /* 숫자가 점에서 가장 덜 떨어지는 눈금과 높이를 골라요 */
+    var t0=ticks(vs),st=t0[1]-t0[0],lo=t0[0],up=t0[t0.length-1],h0=h;[t0,lo>0&&t0.length<5?[lo-st].concat(t0):0,up<100&&t0.length<5?t0.concat(up+st):0].forEach(function(tk,j){if(tk)[0,15,30,45].forEach(function(a){var r=lay(tk,h0+a);r.c+=j*60+a*2;if(!best||r.c<best.c)best=r})});
+    var tk=best.tk,at0=lay(tk,best.h).l;
+    if(av!==null){path([[x+ax,av],[x+I-rx,av]],C.sub,1.5,[5,6]);var at=Math.round(s.avg.v*100)+'%';N(at,x+I,av+7,600,21,C.ink,'right');X('평균',x+I-nd(at,600,21)-7,av+7,400,21,C.sub,'right')}
+    k.forEach(function(q,i){if(!p[i])return;var o=put[i];N(o.t,p[i][0],at0[i],o.w,o.z,i===cur?C.point:C.sub,'center')});
+    grids(tk,Y,x,I-rx);path(p,C.ink,2.75);
     k.forEach(function(q,i){var on=i===cur;if(p[i]){dot(p[i][0],p[i][1],on?7:4,on?C.point:C.ink)}N(q.l,x+ax+cw*(i+.5),y+h+34,on?700:400,n>8?20:22,on?C.ink:C.sub,'center')});return y+h+40}
 
   /* 요일이나 달. 가장 높은 막대만 진하게 */
