@@ -241,7 +241,7 @@ function past(){var a=byDate().reverse(),yr=new Date().getFullYear(),h='',cur=''
   function mon(w){return w.ser[0].d.slice(0,7)}
   function rate(l){var c=l.filter(function(w){return w.closed}),x=0,y=0;c.forEach(function(w){var t=Q.stats(w);x+=t.hit;y+=t.max});return y?Math.round(x/y*100)+'%':''}
   a.forEach(function(w){var t=Q.stats(w),k=mon(w),y=+k.slice(0,4),l;if(k!==cur){cur=k;l=rate(a.filter(function(x){return mon(x)===k}));h+=(h?'</div>':'')+'<h2 class="mo">'+(y!==yr?y+'년 ':'')+(+k.slice(5))+'월'+(l?'<small>평균 '+l+'</small>':'')+'</h2><div class="list wks">'}
-    h+='<button type="button" class="li wkl" data-w="'+w.id+'"><span><b>'+esc(Q.range(w,true))+'</b><small>'+(w.closed?'':'체크 중, ')+'모두 냄 '+t.all+', 일부 '+t.part+', 안 냄 '+t.none+'</small></span>'+bar(t)+'<em>'+(T.pct(t.hit,t.max)||0)+'<i>%</i></em></button>'});
+    h+='<button type="button" class="li wkl" data-w="'+w.id+'"><span><b>'+esc(Q.range(w,true))+(w.closed?'':'<u>체크 중</u>')+'</b><small>모두 냄 '+t.all+', 일부 '+t.part+', 안 냄 '+t.none+'</small></span>'+bar(t)+'<em>'+(T.pct(t.hit,t.max)||0)+'<i>%</i></em></button>'});
   main.innerHTML='<div class="wrap past"><header class="hb">'+topbar()+'<h1>지난 주</h1></header>'+(h?h+'</div>':'<p class="empty">기록 없음</p>')+'</div>';
   bind();$$('[data-w]',main).forEach(function(b){b.onclick=function(){if(last()&&b.dataset.w===last().id)go('check');else go('past',b.dataset.w)}})}
 

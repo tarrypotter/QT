@@ -34,7 +34,7 @@ b{font-weight:700}
 main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column}
 main>div{flex:1 0 auto;padding-bottom:28px;position:relative}
 main>div>*{padding-left:max(var(--gut),calc((100% - var(--mw))/2));padding-right:max(var(--gut),calc((100% - var(--mw))/2))}
-.wrap{--mw:760px}.wide{--mw:1480px}.stat{--mw:1120px}
+.wrap{--mw:760px}.wide{--mw:1480px}.stat{--mw:1200px}
 
 /* 메뉴: 휴대폰은 아래, 넓은 화면은 왼쪽 */
 #nav{position:relative;z-index:4;display:flex;align-items:center;padding-bottom:var(--sb);background:var(--bg);border-top:1px solid var(--LS)}
@@ -155,7 +155,7 @@ h1{font-size:21px;line-height:1.3}
 .wks,.nmg{border:1px solid var(--LS);border-radius:var(--r);overflow:hidden}
 main .list.wks{padding:0;margin:0 max(var(--gut),calc((100% - var(--mw))/2))}
 .wkl{min-height:58px;padding:8px 14px;border-bottom:1px solid var(--LS)}.wkl:last-child{border:0}
-.wkl .bar{flex:0 0 26%}.wkl em{flex:0 0 46px;text-align:right;font-size:15px;font-weight:700}.wkl em i{font-size:12.5px;font-weight:500;color:var(--KS)}
+.wkl u{margin-left:7px;padding:1px 6px;border-radius:4px;background:var(--S);color:var(--KS);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}.wkl .bar{flex:0 0 24%}.wkl em{flex:0 0 46px;text-align:right;font-size:15px;font-weight:700}.wkl em i{font-size:12.5px;font-weight:500;color:var(--KS)}
 
 /* 구성원 */
 .adder{display:flex;gap:8px;margin-top:8px}.adder .btn{height:44px}
