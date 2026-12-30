@@ -51,7 +51,7 @@ main>div{padding-top:10px}
 
 /* 위쪽 */
 .top{display:flex;align-items:center;min-height:44px;gap:4px}
-.top .dept{flex:0 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:3px;font-weight:600;color:var(--sub)}.top .dept span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .dept svg{width:17px;height:17px;flex:none}.top .dept:active{opacity:.55}.top .icon:last-child{margin-left:auto;margin-right:-11px;color:var(--sub)}
+.top .dept{flex:0 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:3px;font-weight:600;color:var(--sub)}.top .dept span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .dept svg{width:17px;height:17px;flex:none}.top .dept:active{opacity:.55}.top .rt{display:flex;margin-left:auto;margin-right:-11px}.top .rt .icon{color:var(--sub)}.top .tag{margin-left:8px;flex:none}
 .top .back{margin-left:-13px}
 h1{font-size:32px;line-height:1.25;letter-spacing:-.01em}
 .week{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -72,7 +72,6 @@ h1{font-size:32px;line-height:1.25;letter-spacing:-.01em}
 .chip[aria-pressed=true]{background:var(--ink);box-shadow:none;color:var(--bg)}
 .chips .gap{flex:0 0 1px;background:var(--line);margin:8px 3px}
 
-.flip{display:flex;margin-left:auto;margin-right:-11px}.flip .icon{color:var(--sub)}
 .tip{display:flex;align-items:center;gap:16px;margin-top:14px;padding:11px 0 11px 14px;border-left:3px solid var(--ink);font-size:14.5px;line-height:1.45;max-width:640px}.tip span{flex:1}.tip button{flex:none;min-height:44px;font-weight:700;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 
 /* 사람 하나가 끈 하나 */

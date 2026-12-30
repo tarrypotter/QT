@@ -66,7 +66,7 @@ function over(w){var t=Q.stats(w);return Q.iso(new Date())>=w.ser[w.ser.length-1
 function action(){var st=view.tab==='stat'&&T.counted(S).length,w=st?null:aim();act.hidden=!st&&!w;if(act.hidden)return;var c=st||w.closed;act.className=c?'hot':over(w)?'':'calm';act.textContent=c?'공유':'마감'}
 act.onclick=function(){if(view.tab==='stat'&&T.counted(S).length){var k=sv.k,o={n:sv.n,on:{}};var kk={week:'w',month:'m',year:'y'}[k];if(kk&&sm&&sm.key)o[kk]=sm.key;o.on[k==='person'?'rank':k==='week'&&sm&&sm.open?'table':k]=1;picker(o);return}var w=aim();if(!w)return;w.closed?share(w):closing(w)};
 function title(t){return(t||S).dept||(t||B.teams.length>1?'이름 없는 팀':'QT Check List')}
-function topbar(bk){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button><button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></div>'}
+function topbar(bk,tag,rt){return'<div class="top">'+(bk?'<button type="button" class="icon back" data-back aria-label="뒤로">'+ic('back')+'</button>':'')+'<button type="button" class="dept" data-tm aria-haspopup="dialog"><span>'+esc(title())+'</span>'+ic('down')+'</button>'+(tag||'')+'<span class="rt">'+(rt||'')+'<button type="button" class="icon" data-set aria-label="설정">'+ic('gear')+'</button></span></div>'}
 function bar(t){return'<div class="bar"><i class="f" style="flex-grow:'+t.all+'"></i><i class="p" style="flex-grow:'+t.part+'"></i><i class="n" style="flex-grow:'+t.none+'"></i></div>'}
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),HOME=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 
@@ -78,9 +78,8 @@ function check(){var w=now();
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
   if(gs.length>1)chips='<div class="chips" role="group" aria-label="조 고르기">'+chip('','전체')+gs.map(function(g){return chip('g'+g,g||'그 밖')}).join('')+'</div>';
   var wa=byDate(),wi=wa.indexOf(w);
-  main.innerHTML='<div class="wide"><div class="mini" id="mini" aria-hidden="true"></div>'+topbar(old)+
-    '<div class="week"><h1><button type="button" class="weekbtn" data-wk>'+esc(Q.range(w,true))+ic('down')+'</button></h1>'+(w.closed?'<span class="tag">마감</span>':'')+
-    (old?'<span class="flip"><button type="button" class="icon" data-fl="-1" aria-label="앞 주"'+(wi<1?' disabled':'')+'>'+ic('back')+'</button><button type="button" class="icon" data-fl="1" aria-label="다음 주"'+(wi>wa.length-2?' disabled':'')+'>'+ic('next')+'</button></span>':'')+'</div>'+
+  main.innerHTML='<div class="wide"><div class="mini" id="mini" aria-hidden="true"></div>'+topbar(old,w.closed?'<span class="tag">마감</span>':'',old?'<button type="button" class="icon" data-fl="-1" aria-label="앞 주"'+(wi<1?' disabled':'')+'>'+ic('back')+'</button><button type="button" class="icon" data-fl="1" aria-label="다음 주"'+(wi>wa.length-2?' disabled':'')+'>'+ic('next')+'</button>':'')+
+    '<div class="week"><h1><button type="button" class="weekbtn" data-wk>'+esc(Q.range(w,true))+ic('down')+'</button></h1>'+'</div>'+
     '<div id="sum"></div>'+chips+(!w.closed&&w.people.length>1&&w.ser.length>1&&!tipped()?'<p class="tip"><span>칸을 누른 채 옆으로 밀면 이어서 체크돼요. 위의 날짜를 누르면 모두 체크할 수 있어요.</span><button type="button" data-tipx>알겠어요</button></p>':'')+'<div class="sheet'+(w.closed?' lock':'')+'" id="grid"></div></div>';
   sum(w);grid(w);bind();on('[data-wk]',function(){weekMenu(w)});on('[data-next]',function(){setup(null,w)});on('[data-tipx]',tip);
   $$('[data-fl]',main).forEach(function(b){b.onclick=function(){var t=wa[wi+ +b.dataset.fl],s=st();if(!t)return;s={qc:1,tab:'past',wk:t.id,d:s.d};history.replaceState(s,'');show(s);var f=$('[data-fl="'+b.dataset.fl+'"]:not(:disabled)',main);if(f)f.focus({preventScroll:true})}});
