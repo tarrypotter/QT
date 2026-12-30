@@ -79,7 +79,7 @@ function blank(){var h='<div><span>이름</span>'+['수','목','금','토','주�
 function check(){var w=now();
   if(!w){var has=S.members.length,eg='<a class="lnk" href="?demo=30&amp;s=5">예시 화면 보기</a>';main.innerHTML='<div class="wide">'+topbar()+'<div class="hello">'+
     (has?'<h1>이번 주 설교 등록</h1><p>구성원 '+has+'명</p><div class="go"><button type="button" class="btn" data-new>설교 갯수 정하기</button>'+eg+'</div>'
-      :'<h1>구성원 추가</h1><p>등록된 구성원 없음. 기록은 이 기기에만 저장</p><div class="go"><button type="button" class="btn" data-people>구성원 추가</button>'+(B.teams.length>1?'':'<button type="button" class="btn soft" data-load>백업 불러오기</button>')+eg+'</div>'+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가</b><br>사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 공유 단추에서 ‘홈 화면에 추가’를 선택하세요.</p>':''))+blank()+'</div></div>';
+      :'<h1>등록된 구성원 없음</h1><p>이름을 추가하면 아래 표에 나옴. 기록은 이 기기에만 저장</p><div class="go"><button type="button" class="btn" data-people>구성원 추가</button>'+(B.teams.length>1?'':'<button type="button" class="btn soft" data-load>백업 불러오기</button>')+eg+'</div>'+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가</b><br>사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 공유 단추에서 ‘홈 화면에 추가’를 선택하세요.</p>':''))+blank()+'</div></div>';
     on('[data-new]',function(){setup()});on('[data-people]',function(){go('people')});on('[data-load]',restore);bind();return}
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
   if(gs.length>1)chips='<div class="chips" role="group" aria-label="조 고르기">'+chip('','전체')+gs.map(function(g){return chip('g'+g,g||'그 밖')}).join('')+'</div>';
