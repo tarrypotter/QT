@@ -365,3 +365,10 @@ main .list.ppl{display:grid;grid-template-columns:minmax(0,1fr);padding:0;margin
  .pop.tall:not(.wd){max-width:640px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* 시작 화면 */
+#launch{display:none;position:fixed;inset:0;z-index:999;background:#1c2b24;-webkit-user-select:none;user-select:none}
+#launch.on{display:block}#launch.off{opacity:0;pointer-events:none;transition:opacity .3s ease}
+#launch svg{position:absolute;left:50%;top:50%;width:220px;height:170px;margin:-56px 0 0 -110px;transform:translateY(var(--y,0));fill:initial;stroke:none}
+@media(prefers-reduced-motion:reduce){#launch.off{transition:none}}
+@media print{#launch{display:none!important}}

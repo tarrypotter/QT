@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='2.5.1',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='2.6.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',who=''/* 고른 조, 고른 상태(A 모두, P 일부, N 안 냄) */,pos={},lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -82,7 +82,7 @@ function look(a,at){if(!pop||peek||!a.length)return;var el=document.createElemen
 function seen(list){return list.map(function(x){return x.w?{t:'체크표, '+Q.range(x.w,true),make:function(){return window.QS.image(x.w,S.dept,1.6)}}:{t:x.m.name+', '+x.m.title,make:function(){return T.image(x.m,S.dept,1.6)}}})}
 
 /* ---------- 그리기 ---------- */
-function tint(){var c=getComputedStyle(document.body).backgroundColor;if(c)$('meta[name=theme-color]').content=c}
+function tint(){if($('#launch:not(.off)'))return;var c=getComputedStyle(document.body).backgroundColor;if(c)$('meta[name=theme-color]').content=c}
 function render(){window.QS.dyes(S);$$('[data-tab]',nav).forEach(function(b){if(b.dataset.tab===view.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view.tab==='people')people();else if(view.tab==='stat')stat();else if(view.tab==='past'&&!view.wk)past();else check();action()}
 /* 오른쪽 아래 단추는 어느 화면에서나 같은 자리에. 통계에서는 통계 공유, 나머지는 보고 있는 주(없으면 이번 주)의 마감이나 공유 */
