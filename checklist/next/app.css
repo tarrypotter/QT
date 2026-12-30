@@ -254,8 +254,8 @@ main>div>.secs{padding:0}
 .cols button em{position:absolute;left:-12px;right:-12px;margin-bottom:9px;font-style:normal;font-weight:800;font-size:14.5px;line-height:1;letter-spacing:-.03em;text-align:center;text-shadow:2px 0 var(--bg),-2px 0 var(--bg),0 2px var(--bg),0 -2px var(--bg),2px 2px var(--bg),-2px 2px var(--bg),2px -2px var(--bg),-2px -2px var(--bg),4px 0 var(--bg),-4px 0 var(--bg)}
 .cols button.lo em{margin-bottom:-22px}.cols button.sr em{transform:translateX(9px)}.cols button.sl em{transform:translateX(-9px)}
 .cols button small{display:block;font-size:13px;font-weight:600;color:var(--sub);padding:18px 0 4px;white-space:nowrap;text-align:center}
-.cols button.on i{width:20px;height:20px;margin:0 0 -10px -10px;box-shadow:inset 0 0 0 6px var(--ink);background:var(--bg)}.cols button.on em{font-size:22.5px;margin-bottom:15px}.cols button.on em::after{content:"%";font-size:.7em}.cols button.on small{color:var(--ink);font-weight:800}
-.cols button.on:last-child em{left:auto;right:3px;text-align:right}.cols button.on:nth-child(2) em{right:auto;left:3px}
+.cols button.on i{width:20px;height:20px;margin:0 0 -10px -10px;box-shadow:inset 0 0 0 6px var(--ink);background:var(--bg)}.cols button.on em{font-size:22.5px;margin-bottom:15px}.cols button.on em::after{content:"%";font-size:.7em;text-shadow:none}.cols button.on small{color:var(--ink);font-weight:800}
+.cols button.on:last-child em{left:auto;right:3px;text-align:right}.cols button.on:nth-child(2) em{right:auto;left:3px}.cols button.on:last-child:nth-child(-n+6) em,.cols button.on:nth-child(2):nth-last-child(-n+5) em{left:-12px;right:-12px;text-align:center}
 .cols button.open i{background:var(--bg);box-shadow:inset 0 0 0 3px var(--ink)}
 .cols button:disabled{opacity:1}.many button em{font-size:13.5px}.many button.on em{font-size:21px}.many button small{font-size:12px}
 @media(max-width:559px){.many .odd small,.many .odd em,.many .hh .odd{visibility:hidden}.many button small{margin:0 -12px}.many .hh small{overflow:visible;margin:0 -8px;flex-basis:16px}.many .hh>:first-child{margin:0;flex-basis:54px}}
