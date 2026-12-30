@@ -136,7 +136,17 @@ h1{font-size:21px;line-height:1.3}
 /* 빈 화면: 빈 출석부 한 장 */
 .hello{padding-top:8px}
 .hello p{color:var(--KS);font-size:14.5px;margin-top:4px}
-.hello .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.hello .lnk{margin-left:6px}
+.hello .go{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:10px}
+.gd{list-style:none;margin:14px 0 0;padding:0;border:1px solid var(--LS);border-radius:var(--r)}
+.gd li{display:flex;gap:12px;padding:14px;border-bottom:1px solid var(--LS);color:var(--KS)}.gd li:last-child{border:0}
+.gd li>i{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13.5px;font-weight:700;box-shadow:inset 0 0 0 1px var(--LN)}
+.gd li>div{flex:1;min-width:0}.gd h2{font-size:15.5px;line-height:26px;font-weight:600}
+.gd .now{color:var(--K);padding-bottom:18px}.gd .now>i{background:var(--E);color:var(--F);box-shadow:none}.gd .now h2{font-size:16.5px;font-weight:700}
+.gd .now p{margin:2px 0 12px}.gd .now .note{margin:8px 0 14px;font-size:13px}.gd .now .adder{margin:0}.gd textarea{height:158px}.gd .now>div>.btn{width:100%;min-height:46px}
+.gd .ok{align-items:center;padding:9px 14px}.gd .ok>i{background:var(--S);color:var(--D);box-shadow:none}.gd .ok>i svg{width:17px;height:17px;stroke-width:2.4}
+.gd .ok>div{display:flex;align-items:baseline;gap:10px}.gd .ok h2{flex:none;font-size:14.5px;font-weight:500}.gd .ok b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:var(--K)}
+@media(max-width:899px){.hello .void{display:none}}
+@media(min-width:900px){.hello{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:0 36px;align-items:start}.hello .void{margin-top:44px}}
 .hello .hint{margin-top:14px;padding:10px 12px;border:1px solid var(--LS);border-radius:var(--r);font-size:13.5px}.hint b{color:var(--K)}
 .void{margin-top:20px;border:1px solid var(--LS);border-radius:var(--r);overflow:hidden}
 .void div{display:flex;height:42px;border-bottom:1px solid var(--LS)}.void div:last-child{border:0}

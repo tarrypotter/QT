@@ -1,7 +1,7 @@
 /* QT Check List — 화면 */
 (function(){
 'use strict';
-var VER='2.6.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var VER='2.7.0',Q=window.QC,T=window.QT,B=null,S=null,/* B는 팀들 모두, S는 지금 보는 팀 */DEMO=null,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var main=$('#main'),nav=$('#nav'),act=$('#act'),layer=$('#layer'),toastEl=$('#toast');
 var view={tab:'check',wk:null},flt='',who=''/* 고른 조, 고른 상태(A 모두, P 일부, N 안 냄) */,pos={},lastG='';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -100,11 +100,22 @@ var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIn
 
 /* 빈 출석부: 아직 아무것도 없을 때 표가 들어올 자리 */
 function blank(){var h='<div><span>이름</span>'+['수','목','금','토','주일','합계'].map(function(d){return'<span'+(d==='주일'?' class="sun"':'')+'>'+d+'</span>'}).join('')+'</div>',r='<div>'+Array(8).join('<span></span>')+'</div>';return'<div class="void" aria-hidden="true">'+h+Array(8).join(r)+'</div>'}
+/* 처음 쓸 때 안내: 팀, 구성원, 체크 시작을 차례로. 지금 할 것만 펼치고, 한 것은 한 줄로 접어요 */
+function guide(foc){var n=S.members.length,st=n?3:S.dept?2:1;
+  function step(k,t,v,body){var ok=k<st;return'<li class="'+(ok?'ok':k===st?'now':'')+'"'+(k===st?' aria-current="step"':'')+'><i>'+(ok?ic('check'):k)+'</i><div><h2>'+t+'</h2>'+(ok?'<b>'+v+'</b>':'')+(k===st?body:'')+'</div>'+(ok?'<button type="button" class="lnk" data-s'+k+'>'+(k===1?'고치기':'더 넣기')+'</button>':'')+'</li>'}
+  main.innerHTML='<div class="wide">'+topbar()+'<div class="hello"><div><h1>시작하기</h1>'+
+    (IOS&&!HOME&&st===1?'<p class="hint"><b>홈 화면에 먼저 추가</b><br>사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 공유 단추에서 ‘홈 화면에 추가’를 선택하세요.</p>':'')+'<ol class="gd">'+
+    step(1,'팀 만들기',esc(S.dept||'이름 없는 팀'),'<p>공유하는 표 맨 위에 적힐 이름</p><form class="adder" data-f1><input type="text" id="g1" maxlength="20" placeholder="예: 사랑 청년부" aria-label="팀 이름" autocomplete="off" enterkeyhint="next"><button type="submit" class="btn">만들기</button></form>')+
+    step(2,'구성원 넣기',n+'명','<p>한 줄에 한 명씩. 명단을 복사해서 붙여넣어도 돼요</p><textarea id="g2" aria-label="구성원 이름" placeholder="'+esc('10기\n김하늘\n이바다\n\n11기\n박가람')+'"></textarea><p class="note">‘10기’처럼 적은 줄 아래는 그 조로 들어가요</p><button type="button" class="btn" data-g2 disabled>이름을 적어 주세요</button>')+
+    step(3,'체크 시작하기','','<p>이번 주 설교 갯수를 정하면 체크표가 나와요. 다 체크한 뒤 ‘마감’을 누르면 공유할 수 있어요</p><button type="button" class="btn" data-new>설교 갯수 정하기</button>')+
+    '</ol><div class="go">'+(B.teams.length>1||n?'':'<button type="button" class="lnk" data-load>백업 불러오기</button>')+'<a class="lnk" href="?demo=30&amp;s=5">예시 화면 보기</a></div></div>'+blank()+'</div></div>';
+  bind();on('[data-load]',restore);on('[data-new]',function(){setup()});on('[data-s1]',function(){editTeam(S)});on('[data-s2]',function(){go('people')});
+  var f=$('[data-f1]',main),t=$('#g2'),b=$('[data-g2]',main),l=[];
+  if(f)f.onsubmit=function(e){e.preventDefault();var i=$('#g1'),v=i.value.replace(/\s+/g,' ').trim();if(!v){i.focus();return}S.dept=v;save();guide(1)};
+  if(t){t.oninput=function(){l=Q.parse(t.value,'');b.disabled=!l.length;b.textContent=l.length?l.length+'명 넣기':'이름을 적어 주세요'};b.onclick=function(){if(l.length){put(l);guide(1);toast(l.length+'명 추가')}}}
+  if(foc){var e=t||$('[data-new]',main);if(e)e.focus({preventScroll:true});e=$('.gd .now',main);if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'})}}
 function check(){var w=now();
-  if(!w){var has=S.members.length,eg='<a class="lnk" href="?demo=30&amp;s=5">예시 화면 보기</a>';main.innerHTML='<div class="wide">'+topbar()+'<div class="hello">'+
-    (has?'<h1>이번 주 설교 등록</h1><p>구성원 '+has+'명</p><div class="go"><button type="button" class="btn" data-new>설교 갯수 정하기</button>'+eg+'</div>'
-      :'<h1>등록된 구성원 없음</h1><p>이름을 추가하면 아래 표에 나옴. 기록은 이 기기에만 저장</p><div class="go"><button type="button" class="btn" data-people>구성원 추가</button>'+(B.teams.length>1?'':'<button type="button" class="btn soft" data-load>백업 불러오기</button>')+eg+'</div>'+(IOS&&!HOME?'<p class="hint"><b>홈 화면에 먼저 추가</b><br>사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 공유 단추에서 ‘홈 화면에 추가’를 선택하세요.</p>':''))+blank()+'</div></div>';
-    on('[data-new]',function(){setup()});on('[data-people]',function(){go('people')});on('[data-load]',restore);bind();return}
+  if(!w){guide();return}
   var gs=Q.groups(w.people),chips='',old=view.tab==='past',t=Q.stats(w);
   if(gs.length>1)chips='<div class="chips" role="group" aria-label="조 고르기">'+chip('','전체')+gs.map(function(g){return chip('g'+g,g||'그 밖')}).join('')+'</div>';
   var wa=byDate(),wi=wa.indexOf(w);
