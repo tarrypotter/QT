@@ -113,7 +113,7 @@ h1{font-size:21px;line-height:1.3}
 .rw.any .nm{color:var(--K);font-weight:600}.rw.full .nm{font-weight:700}
 .rw .tt{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--K)}.rw:not(.any) .tt{color:var(--KS);font-weight:500}.rw.full .tt{font-weight:800}
 .cs{flex:1;min-width:0;display:flex;position:relative}
-.two .cs{flex-wrap:wrap}.two .cs>*{flex:0 0 var(--k2);height:36px}.two .hd .cs>*{height:auto}.two .rw{height:73px}
+.two .cs{flex-wrap:wrap}.two .cs>*{flex:0 0 var(--k2);height:36px}.two .hd .cs>*{height:auto}.two .rw{height:73px}.two .rw .cs{background:linear-gradient(var(--LS),var(--LS)) 0 36px/100% 1px no-repeat}.two .c:last-child{border-right:1px solid var(--LN)}
 .c{flex:1;min-width:0;position:relative;touch-action:pan-y;border-left:1px solid var(--LN)}
 .c i{position:absolute;inset:2px;border-radius:3px;transition:background .12s}
 .c:active i{background:var(--S)}
@@ -236,6 +236,7 @@ input:focus,textarea:focus{outline:0;border-color:var(--D);box-shadow:0 0 0 1px 
 .po>span i{display:block;width:min(100%,44px);margin:0 auto;background:var(--W);border-radius:3px 3px 0 0}.po.on>span i{background:var(--D)}
 .po em{font-weight:600;font-size:12.5px;padding-bottom:4px}.po.on em{font-weight:700;font-size:13.5px}
 .po small{display:block;font-size:13px;color:var(--KS);padding-top:6px;white-space:nowrap}.po small.sun{color:var(--red)}.po small i{font-size:12px}
+@media(max-width:559px){.posts.tw{gap:4px}.tw small i{display:block;line-height:1.2}.tw .po em{font-size:12px}}
 /* 이름, 막대, 값이 한 줄 */
 .rows .r{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:36px;text-align:left;color:inherit;white-space:nowrap;border-bottom:1px solid var(--LS)}.rows .r:last-of-type{border-bottom:0}
 .rows .l{flex:0 0 var(--lw,88px);min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}.rows .l small{font-size:12.5px;font-weight:500;color:var(--KS);margin-left:6px}
@@ -301,6 +302,7 @@ main .list.ppl{display:grid;grid-template-columns:minmax(0,1fr);padding:0;margin
 @media(max-width:379px){.kpi>*{padding-left:9px;padding-right:4px}.kpi b{font-size:17px}.kpi span{font-size:12px}h1{font-size:19.5px}.seg{gap:15px}.lns ul{flex-basis:92px}}
 @media(max-width:559px){.num.many .hr>:first-child{flex-basis:44px;font-size:12.5px}.num.many .hr{gap:2px;margin-bottom:2px}.num.many .h{font-size:12px;letter-spacing:-.04em}.num.many .ht{flex-basis:36px;font-size:12.5px}}
 @media(max-width:379px){.num.many .h{font-size:11px}}
+@media(max-width:349px){.wkl .bar,.week .tag{display:none}}
 @media(max-width:359px){:root{--gut:12px}.tb{--nw:62px;--tw:34px}.rw .nm{font-size:13.5px}#act{padding:0 14px;margin-right:10px}.ser .dt{width:94px}.ser .d{width:34px}}
 
 /* 가로로 누운 휴대폰: 왼쪽에 좁은 기둥 */
