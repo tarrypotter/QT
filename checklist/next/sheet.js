@@ -21,8 +21,17 @@ function mix(a,b,t){a=rgb(a);b=rgb(b);return'#'+a.map(function(x,i){return('0'+M
 function lum(h){var a=rgb(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
 function on(h){var l=lum(h);return 1.05/(l+.05)>=(l+.05)/(lum(C.ink)+.05)?'#ffffff':C.ink}
 /* 가름끈: 내려온 끈과 옆으로 누운 끈. 끝은 제비꼬리로 잘라요 */
-function hang(c,x,y,w,h,col){var n=Math.min(w*.42,h*.5,34);c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h);c.lineTo(x+w/2,y+h-n);c.lineTo(x,y+h);c.closePath();c.fill()}
+function hang(c,x,y,w,h,col){var n=Math.min(w*.42,h*.5,34);c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h);c.lineTo(x+w/2,y+h-n);c.lineTo(x,y+h);c.closePath();c.fill();if(w>=44)weave(c,x,y,w,h,n,col)}
+/* 넓은 끈에는 가로로 도드라진 올과 양쪽 가장자리의 박음선 */
+function weave(c,x,y,w,h,n,col){var d=mix(col,C.ink,.13),l=mix(col,'#ffffff',lum(col)>.3?.5:.34),e=Math.max(5,Math.min(11,w*.065)),t=w>150?2:1.5,i;
+  c.save();c.clip();c.fillStyle=d;for(i=y+3;i<y+h;i+=6)c.fillRect(x,i,w,1.2);
+  c.strokeStyle=l;c.lineWidth=t;c.lineJoin='miter';var k=e*2.1*n/(w/2);c.beginPath();c.moveTo(x+e,y);c.lineTo(x+e,y+h-n*e/(w/2)-e*.95-1);c.lineTo(x+w/2,y+h-n-e*1.25);c.lineTo(x+w-e,y+h-n*e/(w/2)-e*.95-1);c.lineTo(x+w-e,y);c.stroke();c.restore()}
+/* 오른쪽 위에 걸리는 끈. 낸 비율이 적혀 있어요. k는 크기 */
+function tag(c,xr,rate,col,k){var w=(rate===null?62:138)*k,h=(rate===null?206:236)*k;hang(c,xr-w,0,w,h,col);if(rate===null)return w;
+  var o=on(col),b=String(rate),s=(b.length>2?42:54)*k,z=s*.58,bw=width(c,b,'s',s),pw=width(c,'%','s',z),x=xr-w/2-(bw+pw)/2,y=146*k;text(c,b,x,y,'s',s,o);text(c,'%',x+bw,y,'s',z,o);return w}
 function lie(c,x,y,w,h,col){var n=Math.min(h*.42,w*.5);c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w-n,y+h/2);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.closePath();c.fill()}
+/* 누운 끈의 위아래 박음선 */
+function seam(c,x,y,w,h,col){var n=Math.min(h*.42,w*.5),e=h*.1,l=mix(col,'#ffffff',lum(col)>.3?.5:.34);c.strokeStyle=l;c.lineWidth=1.5;c.lineJoin='miter';c.beginPath();c.moveTo(x,y+e);c.lineTo(x+w-e*2.6,y+e);c.lineTo(x+w-n-e*1.3,y+h/2);c.lineTo(x+w-e*2.6,y+h-e);c.lineTo(x,y+h-e);c.stroke()}
 /* 손으로 그은 듯 끝이 가늘어지는 체크 */
 function tick(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.moveTo(x-s*.4,y+s*.02);c.quadraticCurveTo(x-s*.27,y-s*.06,x-s*.2,y-s*.02);c.quadraticCurveTo(x-s*.12,y+s*.1,x-s*.08,y+s*.2);c.quadraticCurveTo(x+s*.12,y-s*.2,x+s*.44,y-s*.42);c.quadraticCurveTo(x+s*.14,y-s*.04,x-s*.03,y+s*.38);c.quadraticCurveTo(x-s*.08,y+s*.44,x-s*.14,y+s*.38);c.quadraticCurveTo(x-s*.22,y+s*.16,x-s*.4,y+s*.02);c.closePath();c.fill()}
 var GI={};
@@ -48,8 +57,8 @@ function table(c,w,list,hd,x,y,W,rh,o){/* 표 한 칸. 높이를 돌려줘요. �
     if(it.h!==undefined){text(c,it.h,x,y+rh*.62+ts*.3,'s',ts*.98,dyeInk(it.g));y+=rh;c.fillStyle=C.line;c.fillRect(x,y-1,W,1.5);return}
     var m=it.m,k=Q.got(w,m.id),full=k===n,mid=y+rh/2-1,col=dye(m.g);
     text(c,fit(c,m.n,nw-ts*.35,full?700:500,ts),x,mid+ts*.36,full?700:500,ts,k?C.ink:C.sub);
-    c.fillStyle=C.line;c.fillRect(x,y+rh-1,W,1.5);if(full)lie(c,tx,mid-th/2,tw*n,th,col);
-    hd.forEach(function(h,i){var cx=tx+tw*(i+.5);if(full)tick(c,cx-(i===n-1?th*.12:0),mid,Math.min(th*.62,tw*.6),on(col));else if(Q.has(w,m.id,h.id))tick(c,cx,mid,Math.min(th*.74,tw*.66),C.ink);else{c.fillStyle=C.dot;c.beginPath();c.arc(cx,mid,Math.max(2.4,ts*.085),0,7);c.fill()}});
+    c.fillStyle=C.line;c.fillRect(x,y+rh-1,W,1.5);if(full){lie(c,tx,mid-th/2,tw*n,th,col);if(th>=24)seam(c,tx,mid-th/2,tw*n,th,col)}
+    hd.forEach(function(h,i){var cx=tx+tw*(i+.5);if(full)tick(c,cx-(i===n-1?th*.2:0),mid,Math.min(th*.62,tw*.6),on(col));else if(Q.has(w,m.id,h.id))tick(c,cx,mid,Math.min(th*.74,tw*.66),C.ink);else{c.fillStyle=C.dot;c.beginPath();c.arc(cx,mid,Math.max(2.4,ts*.085),0,7);c.fill()}});
     y+=rh});
   return y-y0+ds*2+18}
 function plain(){return Object.keys(GI).length<2&&!Object.keys(GI)[0]}
@@ -62,9 +71,9 @@ function nameWidth(c,w,ts){var m=0;w.people.forEach(function(p){m=Math.max(m,wid
 function say(w,dept){var t=Q.stats(w),n=w.ser.length;
   if(t.all===t.n)return(dept?dept+' ':'')+t.n+'명이 설교 '+n+'편의 큐티를 '+(t.n>1?'모두 빠짐없이 냈어요.':'빠짐없이 냈어요.');
   return(dept?dept+' ':'')+t.n+'명 가운데 '+[['모두 낸 사람은 ',t.all],['일부 낸 사람은 ',t.part],['안 낸 사람은 ',t.none]].filter(function(a){return a[1]}).map(function(a){return a[0]+a[1]+'명'}).join(', ')+'이에요.'}
-function head(c,w,dept,x,W,k){/* 제목과 문장, 오른쪽 위에 끈 하나. k는 크기 */
-  hang(c,x+W-62*k,0,62*k,206*k,C.red);var y=168*k,s=88*k,t=Q.range(w,true);while(width(c,t,'s',s)>W-110*k)s-=2;text(c,t,x-3*k,y,'s',s,C.ink);
-  y+=18*k;wrap(c,say(w,dept),W-150*k,500,31*k).forEach(function(l){y+=46*k;text(c,l,x,y,500,31*k,C.sub)});return y}
+function head(c,w,dept,x,W,k){/* 제목과 문장, 오른쪽 위에 낸 비율이 적힌 끈 하나. k는 크기 */
+  var a=Q.stats(w);tag(c,x+W,window.QT.pct(a.hit,a.max),C.red,k);var y=168*k,s=88*k,t=Q.range(w,true);while(width(c,t,'s',s)>W-180*k)s-=2;text(c,t,x-3*k,y,'s',s,C.ink);
+  y+=18*k;wrap(c,say(w,dept),W-170*k,500,31*k).forEach(function(l){y+=46*k;text(c,l,x,y,500,31*k,C.sub)});return y}
 function foot(c,w,x,y,W,k,pg){var st=Q.stats(w),t=Q.heads(w).map(function(h){return h.name+' '+st.by[h.id]+'명'}).join('    '),d=w.closed?new Date(w.closed):null,r=(d?(d.getMonth()+1)+'월 '+d.getDate()+'일 마감':'')+(pg||''),z=24*k,rw=width(c,r,500,z),s=z;
   while(width(c,t,600,s)>W-rw-30*k&&s>15*k)s-=k;text(c,t,x,y,600,s,C.ink);text(c,r,x+W,y,500,z,C.sub,'right')}
 
@@ -117,5 +126,5 @@ function book(list,name,title,step){var js=[],shots=[],p=[];list.forEach(functio
   return fonts().then(function(){return each(p,step,function(f){var cv=f(),W=cv.width,H=cv.height;return blob(cv,'image/jpeg',.94).then(function(b){cv.width=cv.height=1;shots.push(b);return buf(b)}).then(function(a){js.push({b:new Uint8Array(a),w:W,h:H})})})}).then(function(){return{files:[{blob:pdf(js,title),name:name+'.pdf',type:'application/pdf'}],shots:shots}})}
 /* 체크표 한 장 */
 function sheet(w,dept,z){var ps=null,a=[];for(var i=0;i<count(w);i++)a.push(function(i){return function(){ps=ps||pages(w,dept,2*(z||1));return ps[i]}}(i));return{name:base(w,dept),png:function(){return image(w,dept,2*(z||1))},pdf:a}}
-window.QS={image:image,pages:pages,pdf:pdf,rows:rows,split:split,fonts:fonts,pngs:pngs,book:book,sheet:sheet,dyes:dyes,pen:{C:C,DYE:DYE,text:text,width:width,fit:fit,wrap:wrap,hang:hang,lie:lie,tick:tick,mix:mix,on:on,di:di,dye:dye,dyeInk:dyeInk,plain:plain,make:make}};
+window.QS={image:image,pages:pages,pdf:pdf,rows:rows,split:split,fonts:fonts,pngs:pngs,book:book,sheet:sheet,dyes:dyes,pen:{C:C,DYE:DYE,text:text,width:width,fit:fit,wrap:wrap,hang:hang,lie:lie,tag:tag,tick:tick,mix:mix,on:on,di:di,dye:dye,dyeInk:dyeInk,plain:plain,make:make}};
 })();
