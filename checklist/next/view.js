@@ -9,10 +9,10 @@ function delta(d){return!d?'<i></i>':'<i>'+(d>0?'+':'−')+Math.abs(d)+'</i>'}
 
 /* ---------- 맨 위: 제목과 요약 줄 ---------- */
 /* 요약 줄의 네 칸. 공유하는 그림도 같은 것을 써요 */
-function kpi(m){var o=[{l:'제출률',v:String(m.rate||0),u:'%'},{l:'낸 큐티',v:T.num(m.hit),u:'/'+T.num(m.max)}],p=m.ppl;
+function kpi(m){var o=[{l:'제출률',v:String(m.rate||0),u:'%'},{l:'낸 큐티',v:T.num(m.hit),u:m.max>9999?'편':'/'+T.num(m.max)}],p=m.ppl;
   if(!p)return o.concat([{l:'연속 제출',v:String(m.now),u:'주'},{l:'모두 낸 주',v:String(m.fw),u:'주'}]);
   return o.concat([{l:'모두 냄',v:String(p.filter(function(x){return x.v>=1}).length),u:'명'},{l:'안 냄',v:String(p.filter(function(x){return!x.v}).length),u:'명'}])}
-function strip(o){return'<div class="kpi">'+o.map(function(x){return'<div><span>'+esc(x.l)+'</span><b>'+esc(x.v)+'<small>'+esc(x.u)+'</small></b></div>'}).join('')+'</div>'}
+function strip(o){return'<div class="kpi'+(o.some(function(x){return(x.v+x.u).length>8})?' lg':'')+'">'+o.map(function(x){return'<div><span>'+esc(x.l)+'</span><b>'+esc(x.v)+'<small>'+esc(x.u)+'</small></b></div>'}).join('')+'</div>'}
 function hero(m,nav){var s=m.diff?'<small>'+esc(m.diff)+'</small>':'';return'<div class="hero">'+(nav?nav(s):'<strong class="ttl">'+esc(m.title||m.n||'')+s+'</strong>')+strip(kpi(m))+'</div>'}
 
 /* ---------- 그래프 ---------- */
