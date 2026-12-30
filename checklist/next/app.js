@@ -211,7 +211,7 @@ function picker(o){var z=T.cards(S,o),p,dead=0,run=0;if(!z.length)return;
         var f=$('[data-s="'+k+'"] [data-mv="'+d.mv+'"]',p);if(f.disabled)f=$('[data-s="'+k+'"] [data-mv]:not(:disabled)',p);if(f)f.focus({preventScroll:true})}
       else if(d.y!==undefined){o.top=$('.in',p).scrollTop;if(o.keep&&!DEMO){var ids=[];z.forEach(function(x){x.items.forEach(function(t){if(o.on[t.id])ids.push(t.id)})});try{localStorage.setItem('qtcheck-share',JSON.stringify(ids))}catch(x){}}maker(chosen(z,o),function(){picker(o)})}})}})}
 /* 고른 장을 그리는 방법과 파일 이름 */
-function plan(list){var n=list.length,q=n>30?.6:n>8?.75:1;return list.map(function(x,i){var r;if(x.w)r=window.QS.sheet(x.w,S.dept,q);else r={name:T.base(x.m,S.dept),png:function(){return T.image(x.m,S.dept,2*q)},pdf:T.pages(x.m,S.dept,q)};if(n>1)r.name=r.name.replace('QT-Check-List_','QT-Check-List_'+('0'+(i+1)).slice(-2)+'_')+(x.w?'_체크표':'');return r})}
+function plan(list){var n=list.length,q=n>30?.6:n>8?.75:1;return list.map(function(x,i){var r;if(x.w)r=window.QS.sheet(x.w,S.dept,q);else r={name:T.base(x.m,S.dept),png:function(){return T.image(x.m,S.dept,2*q)},pdf:function(){return T.pages(x.m,S.dept,q)}};if(n>1)r.name=r.name.replace('QT-Check-List_','QT-Check-List_'+('0'+(i+1)).slice(-2)+'_')+(x.w?'_체크표':'');return r})}
 var LOT=10;/* 안드로이드는 한 번에 파일 10개까지만 공유돼요 */
 function maker(list,bk){var kind='png',got={},urls=[],dead=false,lot=0,p,jobs=plan(list),many=jobs.length>1,one=jobs[0].name,dep=S.dept;
   function link(b){var u=URL.createObjectURL(b);urls.push(u);return u}
