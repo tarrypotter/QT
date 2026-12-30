@@ -107,7 +107,7 @@ function guide(foc){var n=S.members.length,st=n?3:S.dept?2:1;
     (IOS&&!HOME&&st===1?'<p class="hint"><b>홈 화면에 먼저 추가</b><br>사파리에 적은 이름은 홈 화면 앱으로 옮겨지지 않아요. 사파리 공유 단추에서 ‘홈 화면에 추가’를 선택하세요.</p>':'')+'<ol class="gd">'+
     step(1,'팀 만들기',esc(S.dept||'이름 없는 팀'),'<p>공유하는 표 맨 위에 적힐 이름</p><form class="adder" data-f1><input type="text" id="g1" maxlength="20" placeholder="예: 사랑 청년부" aria-label="팀 이름" autocomplete="off" enterkeyhint="next"><button type="submit" class="btn">만들기</button></form>')+
     step(2,'구성원 넣기',n+'명','<p>한 줄에 한 명씩. 명단을 복사해서 붙여넣어도 돼요</p><textarea id="g2" aria-label="구성원 이름" placeholder="'+esc('10기\n김하늘\n이바다\n\n11기\n박가람')+'"></textarea><p class="note">‘10기’처럼 적은 줄 아래는 그 조로 들어가요</p><button type="button" class="btn" data-g2 disabled>이름을 적어 주세요</button>')+
-    step(3,'체크 시작하기','','<p>이번 주 설교 갯수를 정하면 체크표가 나와요. 다 체크하면 ‘마감’을 누르고 공유하면 끝</p><button type="button" class="btn" data-new>설교 갯수 정하기</button>')+
+    step(3,'체크 시작하기','','<p>이번 주 설교 갯수를 정하면 체크표가 나와요. 다 체크한 뒤 ‘마감’을 누르면 공유할 수 있어요</p><button type="button" class="btn" data-new>설교 갯수 정하기</button>')+
     '</ol><div class="go">'+(B.teams.length>1||n?'':'<button type="button" class="lnk" data-load>백업 불러오기</button>')+'<a class="lnk" href="?demo=30&amp;s=5">예시 화면 보기</a></div></div>'+blank()+'</div></div>';
   bind();on('[data-load]',restore);on('[data-new]',function(){setup()});on('[data-s1]',function(){editTeam(S)});on('[data-s2]',function(){go('people')});
   var f=$('[data-f1]',main),t=$('#g2'),b=$('[data-g2]',main),l=[];
