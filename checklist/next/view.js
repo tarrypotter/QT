@@ -6,7 +6,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.cha
 /* 숫자와 토씨가 다른 줄로 갈라지지 않게 */
 function tie(s){return esc(s).replace(/([%\d])(?=[가-힣])/g,'$1\u2060')}
 /* 기수 색: css의 --d0…--d7, 기수 없는 사람은 --dx */
-function dy(g){var i=P.di(g);i=i<0?'x':i;return'--c:var(--d'+i+');--o:var(--o'+i+');--l:var(--l'+i+');--k:var(--k'+i+')'}
+function dy(g){var i=P.di(g);i=i<0?'x':i;return'--c:var(--d'+i+');--o:var(--o'+i+');--l:var(--l'+i+');--k:var(--k'+i+');--p:var(--p'+i+')'}
 function hc(g){var i=P.di(g);return'h'+(i<0?'x':i)}
 function delta(d){return d===null||d===undefined||!d?'<i></i>':'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'</i>'}
 function who(x,cls,html,label){return x.id?'<button type="button" class="'+cls+'" data-who="'+x.id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+html+'</button>':'<span class="'+cls+'">'+html+'</span>'}

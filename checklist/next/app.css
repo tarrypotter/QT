@@ -2,38 +2,38 @@
 /* 색: 성경책 가름끈 여덟 가지(--d)와 저마다의 밝은 짝(--l). 화면은 그 두 색을 크게 나눠 써요.
    --l 밝은 바탕, --k 그 위의 글자, --e 진한 바탕, --f 그 위의 글자, --o 끈 위의 글자 */
 :root{--bg:#fff;--card:#fff;--ink:#1b1f27;--sub:#5d6570;--line:#e6e8eb;--soft:#f1f2f4;--press:#e3e5e9;--box:#c3c8cf;--red:#a81f32;--shade:rgba(20,25,33,.5);--gold-t:#7d5c1b;color-scheme:light;
- --d0:#a81f32;--o0:#fff;--l0:#f9d5d1;--k0:#9b1d2e;--ks0:#a93946;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#eebcbb;--es0:#b33747;
- --d1:#1f5a48;--o1:#fff;--l1:#cde6d5;--k1:#1f5a48;--ks1:#366c5a;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#b5d2c1;--es1:#366c5a;
- --d2:#24407a;--o2:#fff;--l2:#cddbf7;--k2:#24407a;--ks2:#445d92;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#b5c5e6;--es2:#3a548a;
- --d3:#c4922c;--o3:#14181f;--l3:#f9e3a3;--k3:#4d3403;--ks3:#78602b;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#f2d892;--es3:#d7ae56;
- --d4:#6a2c5c;--o4:#fff;--l4:#ecd1e6;--k4:#6a2c5c;--ks4:#814a75;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#dabad3;--es4:#7b416e;
- --d5:#2b7383;--o5:#fff;--l5:#c6e6ea;--k5:#225c69;--ks5:#316875;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#b0d6dc;--es5:#3f8290;
- --d6:#8a4a2e;--o6:#fff;--l6:#f4d7c3;--k6:#794128;--ks6:#875139;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#e5c3ae;--es6:#985c41;
- --d7:#5d6a2c;--o7:#fff;--l7:#e3e9ba;--k7:#505b26;--ks7:#5f6935;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#d0d7a6;--es7:#6e7b3e;
- --dx:#4a535f;--ox:#fff;--lx:#dee3e9;--kx:#4a535f;--ksx:#5c6470;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#c9cfd6;--esx:#5d6671;
+ --d0:#a81f32;--o0:#fff;--l0:#f9d5d1;--k0:#9b1d2e;--ks0:#a93946;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#eebcbb;--es0:#b33747;--p0:#f9d5d1;
+ --d1:#1f5a48;--o1:#fff;--l1:#cde6d5;--k1:#1f5a48;--ks1:#366c5a;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#b5d2c1;--es1:#366c5a;--p1:#cde6d5;
+ --d2:#24407a;--o2:#fff;--l2:#cddbf7;--k2:#24407a;--ks2:#445d92;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#b5c5e6;--es2:#3a548a;--p2:#cddbf7;
+ --d3:#c4922c;--o3:#14181f;--l3:#f9e3a3;--k3:#4d3403;--ks3:#78602b;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#f2d892;--es3:#d7ae56;--p3:#f9e3a3;
+ --d4:#6a2c5c;--o4:#fff;--l4:#ecd1e6;--k4:#6a2c5c;--ks4:#814a75;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#dabad3;--es4:#7b416e;--p4:#ecd1e6;
+ --d5:#2b7383;--o5:#fff;--l5:#c6e6ea;--k5:#225c69;--ks5:#316875;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#b0d6dc;--es5:#3f8290;--p5:#c6e6ea;
+ --d6:#8a4a2e;--o6:#fff;--l6:#f4d7c3;--k6:#794128;--ks6:#875139;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#e5c3ae;--es6:#985c41;--p6:#f4d7c3;
+ --d7:#5d6a2c;--o7:#fff;--l7:#e3e9ba;--k7:#505b26;--ks7:#5f6935;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#d0d7a6;--es7:#6e7b3e;--p7:#e3e9ba;
+ --dx:#4a535f;--ox:#fff;--lx:#dee3e9;--kx:#4a535f;--ksx:#5c6470;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#c9cfd6;--esx:#5d6671;--px:#dee3e9;
  --c:var(--d0);--o:var(--o0);--l:var(--l0);--k:var(--k0);--px:20px;
  --st:0px;--sb:0px;--sl:0px;--sr:0px;--ease:cubic-bezier(.2,.8,.2,1)}
 @supports(padding:env(safe-area-inset-top)){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right)}}
 :root[data-theme=dark]{--bg:#12161c;--card:#1a2028;--ink:#eef0f3;--sub:#a3acb6;--line:#2b333d;--soft:#222932;--press:#303945;--box:#55616e;--red:#ec8494;--shade:rgba(0,0,0,.66);--gold-t:#dcae52;color-scheme:dark;
- --d0:#e2647a;--o0:#14181f;--l0:#421720;--k0:#f9d5d1;--ks0:#c29c9c;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#652834;--es0:#b33747;
- --d1:#55ad90;--o1:#14181f;--l1:#143629;--k1:#cde6d5;--ks1:#96b1a1;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#225040;--es1:#366c5a;
- --d2:#7f9de0;--o2:#14181f;--l2:#192b52;--k2:#cddbf7;--ks2:#97a6c6;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#2f4471;--es2:#3a548a;
- --d3:#dcae52;--o3:#14181f;--l3:#40300f;--k3:#f9e3a3;--ks3:#c2ad77;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#624c1e;--es3:#d7ae56;
- --d4:#c684b6;--o4:#14181f;--l4:#3b1c34;--k4:#ecd1e6;--ks4:#b79bb1;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#5a3351;--es4:#7b416e;
- --d5:#62b7c8;--o5:#14181f;--l5:#14373f;--k5:#c6e6ea;--ks5:#91b2b7;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#25535d;--es5:#3f8290;
- --d6:#d3936f;--o6:#14181f;--l6:#42271a;--k6:#f4d7c3;--ks6:#bfa290;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#623f2d;--es6:#985c41;
- --d7:#a5b55c;--o7:#14181f;--l7:#2f3712;--k7:#e3e9ba;--ks7:#adb488;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#495322;--es7:#6e7b3e;
- --dx:#97a2af;--ox:#14181f;--lx:#2a323b;--kx:#dee3e9;--ksx:#a8aeb5;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#424b55;--esx:#5d6671}
+ --d0:#e2647a;--o0:#14181f;--l0:#421720;--k0:#f9d5d1;--ks0:#c29c9c;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#652834;--es0:#b33747;--p0:#722e3b;
+ --d1:#55ad90;--o1:#14181f;--l1:#143629;--k1:#cde6d5;--ks1:#96b1a1;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#225040;--es1:#366c5a;--p1:#285a48;
+ --d2:#7f9de0;--o2:#14181f;--l2:#192b52;--k2:#cddbf7;--ks2:#97a6c6;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#2f4471;--es2:#3a548a;--p2:#384d7d;
+ --d3:#dcae52;--o3:#14181f;--l3:#40300f;--k3:#f9e3a3;--ks3:#c2ad77;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#624c1e;--es3:#d7ae56;--p3:#6f5623;
+ --d4:#c684b6;--o4:#14181f;--l4:#3b1c34;--k4:#ecd1e6;--ks4:#b79bb1;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#5a3351;--es4:#7b416e;--p4:#653b5b;
+ --d5:#62b7c8;--o5:#14181f;--l5:#14373f;--k5:#c6e6ea;--ks5:#91b2b7;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#25535d;--es5:#3f8290;--p5:#2b5d68;
+ --d6:#d3936f;--o6:#14181f;--l6:#42271a;--k6:#f4d7c3;--ks6:#bfa290;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#623f2d;--es6:#985c41;--p6:#6e4734;
+ --d7:#a5b55c;--o7:#14181f;--l7:#2f3712;--k7:#e3e9ba;--ks7:#adb488;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#495322;--es7:#6e7b3e;--p7:#525d28;
+ --dx:#97a2af;--ox:#14181f;--lx:#2a323b;--kx:#dee3e9;--ksx:#a8aeb5;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#424b55;--esx:#5d6671;--px:#4b545e}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12161c;--card:#1a2028;--ink:#eef0f3;--sub:#a3acb6;--line:#2b333d;--soft:#222932;--press:#303945;--box:#55616e;--red:#ec8494;--shade:rgba(0,0,0,.66);--gold-t:#dcae52;color-scheme:dark;
- --d0:#e2647a;--o0:#14181f;--l0:#421720;--k0:#f9d5d1;--ks0:#c29c9c;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#652834;--es0:#b33747;
- --d1:#55ad90;--o1:#14181f;--l1:#143629;--k1:#cde6d5;--ks1:#96b1a1;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#225040;--es1:#366c5a;
- --d2:#7f9de0;--o2:#14181f;--l2:#192b52;--k2:#cddbf7;--ks2:#97a6c6;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#2f4471;--es2:#3a548a;
- --d3:#dcae52;--o3:#14181f;--l3:#40300f;--k3:#f9e3a3;--ks3:#c2ad77;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#624c1e;--es3:#d7ae56;
- --d4:#c684b6;--o4:#14181f;--l4:#3b1c34;--k4:#ecd1e6;--ks4:#b79bb1;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#5a3351;--es4:#7b416e;
- --d5:#62b7c8;--o5:#14181f;--l5:#14373f;--k5:#c6e6ea;--ks5:#91b2b7;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#25535d;--es5:#3f8290;
- --d6:#d3936f;--o6:#14181f;--l6:#42271a;--k6:#f4d7c3;--ks6:#bfa290;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#623f2d;--es6:#985c41;
- --d7:#a5b55c;--o7:#14181f;--l7:#2f3712;--k7:#e3e9ba;--ks7:#adb488;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#495322;--es7:#6e7b3e;
- --dx:#97a2af;--ox:#14181f;--lx:#2a323b;--kx:#dee3e9;--ksx:#a8aeb5;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#424b55;--esx:#5d6671}}
+ --d0:#e2647a;--o0:#14181f;--l0:#421720;--k0:#f9d5d1;--ks0:#c29c9c;--e0:#a81f32;--f0:#fbe0dd;--fs0:#efc5c5;--ls0:#652834;--es0:#b33747;--p0:#722e3b;
+ --d1:#55ad90;--o1:#14181f;--l1:#143629;--k1:#cde6d5;--ks1:#96b1a1;--e1:#1f5a48;--f1:#d0e8d8;--fs1:#adccbb;--ls1:#225040;--es1:#366c5a;--p1:#285a48;
+ --d2:#7f9de0;--o2:#14181f;--l2:#192b52;--k2:#cddbf7;--ks2:#97a6c6;--e2:#24407a;--f2:#cddbf7;--fs2:#9eb0d4;--ls2:#2f4471;--es2:#3a548a;--p2:#384d7d;
+ --d3:#dcae52;--o3:#14181f;--l3:#40300f;--k3:#f9e3a3;--ks3:#c2ad77;--e3:#c4922c;--f3:#2b1c02;--fs3:#422e08;--ls3:#624c1e;--es3:#d7ae56;--p3:#6f5623;
+ --d4:#c684b6;--o4:#14181f;--l4:#3b1c34;--k4:#ecd1e6;--ks4:#b79bb1;--e4:#6a2c5c;--f4:#ecd1e6;--fs4:#cca8c4;--ls4:#5a3351;--es4:#7b416e;--p4:#653b5b;
+ --d5:#62b7c8;--o5:#14181f;--l5:#14373f;--k5:#c6e6ea;--ks5:#91b2b7;--e5:#2b7383;--f5:#ffffff;--fs5:#e8f0f1;--ls5:#25535d;--es5:#3f8290;--p5:#2b5d68;
+ --d6:#d3936f;--o6:#14181f;--l6:#42271a;--k6:#f4d7c3;--ks6:#bfa290;--e6:#8a4a2e;--f6:#fbefe7;--fs6:#e7d1c6;--ls6:#623f2d;--es6:#985c41;--p6:#6e4734;
+ --d7:#a5b55c;--o7:#14181f;--l7:#2f3712;--k7:#e3e9ba;--ks7:#adb488;--e7:#5d6a2c;--f7:#ffffff;--fs7:#e3e6db;--ls7:#495322;--es7:#6e7b3e;--p7:#525d28;
+ --dx:#97a2af;--ox:#14181f;--lx:#2a323b;--kx:#dee3e9;--ksx:#a8aeb5;--ex:#4a535f;--fx:#e4e8ed;--fsx:#c4c9cf;--lsx:#424b55;--esx:#5d6671;--px:#4b545e}}
 /* 화면이 쓰는 색 짝. body와 통계 띠에 붙어요 */
 .h0{--L:var(--l0);--K:var(--k0);--KS:var(--ks0);--E:var(--e0);--F:var(--f0);--FS:var(--fs0);--LS:var(--ls0);--ES:var(--es0);--D:var(--d0);--O:var(--o0)}
 .h1{--L:var(--l1);--K:var(--k1);--KS:var(--ks1);--E:var(--e1);--F:var(--f1);--FS:var(--fs1);--LS:var(--ls1);--ES:var(--es1);--D:var(--d1);--O:var(--o1)}
@@ -162,7 +162,7 @@ h1{font-size:38px;line-height:1.16}
 .c:active i{background:var(--press)}
 @media(hover:hover){.rw:hover .nm{color:var(--ink)}.c:not(.on):hover i{background:var(--press)}.tabs button:hover{color:var(--K)}.icon:hover,.hd button:hover{background:var(--soft)}.lock .c:not(.on):hover i{background:var(--box)}}
 .c svg{position:absolute;left:50%;top:50%;width:25px;height:25px;margin:-13px 0 0 -13px;opacity:0;transform:scale(.3) rotate(-14deg);transition:transform .26s var(--ease),opacity .1s;color:var(--k);max-width:96%;stroke:none}
-.c.on i{background:var(--l)}.c.on.l i{left:0}.c.on.r i{right:0}
+.c.on i{background:var(--p)}.c.on.l i{left:0}.c.on.r i{right:0}
 .c.on:not(.r) i{-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
 .c.on svg{opacity:1;transform:none}
 .full .cs{position:relative}.full .cs::before{content:"";position:absolute;left:1.5px;right:0;top:4px;bottom:4px;background:var(--c);animation:lay .3s var(--ease);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%)}
