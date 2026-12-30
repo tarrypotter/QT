@@ -105,7 +105,7 @@ h1{font-size:38px;line-height:1.16}
 .tag{font-size:14px;font-weight:800;color:var(--F);background:var(--E);padding:3px 17px 3px 9px;-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
 .nums{display:flex;align-items:flex-end;margin:12px 0 0}
 .nums>[data-h],.nums>div{position:relative;flex:0 1 128px;min-height:62px;text-align:left;white-space:nowrap;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
-.nums b{display:block;font-size:46px;line-height:1.02;font-variant-numeric:tabular-nums}
+.nums b{display:block;font-size:46px;line-height:1.02;margin-left:-2px}
 .nums>[data-h]:active{opacity:.55}
 .nums:has([aria-pressed=true]) [aria-pressed=false]{opacity:.45}
 .nums [aria-pressed=true]::after{content:"";position:absolute;left:1px;bottom:-20px;width:26px;height:13px;background:var(--E);-webkit-clip-path:polygon(0 100%,50% 0,100% 100%);clip-path:polygon(0 100%,50% 0,100% 100%)}
@@ -358,7 +358,7 @@ main>div>.secs{padding:0}
  #app{flex-direction:row}
  #nav{flex-direction:column;padding:4px 0 calc(8px + var(--sb));width:88px}
  .tabs{flex-direction:column;flex:1;width:100%;margin:0;padding:0;max-width:none}.tabs button{flex:1 1 0;height:auto;padding:0;justify-content:center;gap:1px}.tabs span{margin:0}#act{align-self:flex-end;padding:0 14px 0 24px;height:44px;font-size:16px}
- .tabs button::before{left:0;top:50%;width:60px;height:34px;margin:-26px 0 0;transform:translateX(-101%);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
+ .tabs button::before{left:0;top:50%;width:62px;height:28px;margin:-24px 0 0;transform:translateX(-101%);-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
  #toast{bottom:calc(14px + var(--sb))}
  .dr p{height:120px}.tb .gp{position:static}
  .wide .hb{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;padding-bottom:10px}.wide .mini{display:none}.wide .top{order:3;margin-left:auto;min-width:0;max-width:34%}.wide h1{font-size:25px}.wide .week{padding:0}.wide .nums{margin:0}.wide .nums>[data-h]{min-height:44px;flex:0 0 auto;margin-right:16px;display:flex;align-items:center;flex-direction:row-reverse;gap:5px}.wide .nums b{font-size:28px}.wide .nums [aria-pressed=true]::after{bottom:-10px;height:8px;width:16px}
