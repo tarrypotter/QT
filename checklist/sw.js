@@ -1,6 +1,6 @@
 /* QT Check List — 인터넷이 없어도 열리게. 이 폴더의 파일만 다루고, 다른 앱의 캐시는 건드리지 않아요. */
-const CACHE='qtcheck-2.8.1';
-const FILES=['./','./app.css?v=2.8.1','./core.js?v=2.8.1','./sheet.js?v=2.8.1','./stats.js?v=2.8.1','./view.js?v=2.8.1','./card.js?v=2.8.1','./app.js?v=2.8.1','./suit.woff2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-32.png','./apple-touch-icon.png'];
+const CACHE='qtcheck-2.8.2';
+const FILES=['./','./app.css?v=2.8.2','./core.js?v=2.8.2','./sheet.js?v=2.8.2','./stats.js?v=2.8.2','./view.js?v=2.8.2','./card.js?v=2.8.2','./app.js?v=2.8.2','./suit.woff2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-32.png','./apple-touch-icon.png'];
 const fill=(fresh)=>caches.open(CACHE).then((c)=>Promise.all(FILES.map(async(u)=>{if(!fresh&&await c.match(u))return;try{const r=await fetch(u,{cache:'reload'});if(r.ok)await c.put(u,r)}catch(e){}})));
 self.addEventListener('install',(e)=>e.waitUntil(fill(true).then(()=>self.skipWaiting())));
 self.addEventListener('activate',(e)=>e.waitUntil(caches.keys().then((k)=>Promise.all(k.filter((x)=>x.startsWith('qtcheck-')&&x!==CACHE).map((x)=>caches.delete(x)))).then(()=>self.clients.claim())));
