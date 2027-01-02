@@ -37,12 +37,38 @@ def fetch_segments(video_id):
 SLICE_SECONDS = 600  # 긴 음성은 10분씩 끊어 인식한다. 30분 넘게 한 번에 돌리면 VAD 상태가 무너져 뒤쪽 말소리를 놓치는 일이 있다(2026-12-26).
 
 
+def av_open_compat():
+    """PyAV 19부터 av.open에서 metadata_errors 인자가 없어져 faster-whisper 1.2.1의 decode_audio가 TypeError로 깨진다(2027-01-02).
+
+    faster-whisper가 부르는 av.open에서 그 인자만 떼어 낸다. PyAV 18 이하면 아무것도 하지 않는다.
+    """
+    import inspect
+    import av
+    real_open = av.open
+    try:
+        supports = 'metadata_errors' in inspect.signature(real_open).parameters
+    except (TypeError, ValueError):  # PyAV 19는 내장 함수라 signature를 읽지 못한다 → 버전으로 판단
+        try:
+            supports = int(str(av.__version__).split('.')[0]) < 19
+        except ValueError:
+            supports = False
+    if supports:
+        return
+
+    def open_without_metadata_errors(*args, **kwargs):
+        kwargs.pop('metadata_errors', None)
+        return real_open(*args, **kwargs)
+
+    av.open = open_without_metadata_errors
+
+
 def recognise(audio, model_name, cache):
     if cache.exists():
         print('음성인식 캐시 사용:', cache, flush=True)
         return json.loads(cache.read_text())
     from faster_whisper import WhisperModel
     from faster_whisper.audio import decode_audio
+    av_open_compat()
     print(f'음성인식 시작 (모델 {model_name}) — 설교 길이에 따라 수 분 걸립니다.', flush=True)
     model = WhisperModel(model_name, device='cpu', compute_type='int8')
     samples = decode_audio(str(audio), sampling_rate=16000)
